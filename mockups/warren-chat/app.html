@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Warren IA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#060c17; --p1:#0a1424; --p2:#0e1b30; --p3:#13233d;
+  --line:rgba(214,226,244,.09); --line2:rgba(214,226,244,.16);
+  --ink:#f3f6fb; --champ:#e9d3a0; --champ2:#f3e3bd; --gold:#f2c94c;
+  --gm1:#c9a24f; --gm2:#e6cb8a;
+  --pos:#56c793; --neg:#f07b70;
+  --serif:'Instrument Serif','DM Serif Display',Georgia,serif;
+  --sans:'Instrument Sans','IBM Plex Sans',system-ui,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+  --ease:cubic-bezier(.2,.75,.2,1);
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:400 14px/1.55 var(--sans);-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+::selection{background:rgba(242,201,76,.26)}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ── shell ───────────────────────────── */
+.w{display:grid;grid-template-columns:256px 1fr;height:100%}
+.rail{display:flex;flex-direction:column;background:var(--p1);border-right:1px solid var(--line);min-height:0}
+.main{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative;
+  background:radial-gradient(900px 420px at 50% -120px, rgba(201,162,79,.07), transparent 70%), var(--bg)}
+
+/* marca */
+.brand{display:flex;align-items:center;gap:10px;padding:18px 18px 14px}
+.mark{width:30px;height:30px;border-radius:50%;border:1px solid var(--gm2);display:grid;place-items:center;font:400 17px/1 var(--serif);color:var(--gm2);flex:none;
+  background:radial-gradient(circle at 30% 25%, rgba(230,203,138,.18), transparent 60%)}
+.brand b{font:400 21px/1 var(--serif);letter-spacing:-.01em;font-weight:400}
+.brand small{display:block;font:600 9.5px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--champ);margin-top:4px}
+
+.new{margin:4px 14px 12px;display:flex;align-items:center;gap:9px;height:38px;padding:0 12px;border:1px solid var(--line2);border-radius:10px;font-weight:500;font-size:13.5px;transition:border-color .2s,background-color .2s}
+.new:hover{border-color:rgba(230,203,138,.5);background:rgba(230,203,138,.04)}
+.new kbd{margin-left:auto;font:500 10.5px var(--mono);color:var(--champ);border:1px solid var(--line2);border-radius:5px;padding:1px 5px}
+
+.hist{flex:1;overflow-y:auto;padding:0 8px 12px}
+.hist::-webkit-scrollbar{width:4px}.hist::-webkit-scrollbar-thumb{background:var(--line2);border-radius:2px}
+.hg{font:600 10px/1 var(--sans);letter-spacing:.15em;text-transform:uppercase;color:var(--champ);padding:16px 10px 8px}
+.hi{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:7px 10px;border-radius:8px;font-size:13px;color:var(--ink);position:relative;transition:background-color .15s}
+.hi span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hi:hover{background:rgba(214,226,244,.05)}
+.hi.on{background:rgba(230,203,138,.08)}
+.hi.on::before{content:'';position:absolute;left:0;top:8px;bottom:8px;width:2px;border-radius:2px;background:var(--gm2)}
+.hi img,.hi .tk{width:18px;height:18px;border-radius:5px;flex:none;background:#fff;object-fit:contain;padding:1px}
+.hi .tk{background:none;border:1px solid var(--line2);display:grid;place-items:center;color:var(--champ);padding:0}
+.hi .tk svg{width:11px;height:11px}
+
+.quota{border-top:1px solid var(--line);padding:14px 18px 16px}
+.quota-row{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px}
+.quota-row b{font:500 12px var(--mono)}
+.qbar{height:2px;background:var(--line2);border-radius:2px;margin:9px 0 10px;overflow:hidden}
+.qbar i{display:block;height:100%;width:87%;background:linear-gradient(90deg,var(--gm1),var(--gm2))}
+.plan{display:flex;align-items:center;gap:8px;font-size:12.5px}
+.plan em{font:600 9.5px var(--sans);font-style:normal;letter-spacing:.14em;text-transform:uppercase;color:var(--champ2);border:1px solid rgba(230,203,138,.45);border-radius:999px;padding:3px 7px}
+
+/* barra superior */
+.top{display:flex;align-items:center;gap:10px;height:56px;padding:0 18px;border-bottom:1px solid transparent;flex:none;transition:border-color .3s}
+.main.chatting .top{border-bottom-color:var(--line)}
+.menu{display:none;width:34px;height:34px;border-radius:9px;place-items:center;color:var(--champ)}
+.ttl{flex:1;min-width:0;font-size:13.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .3s}
+.main.chatting .ttl{opacity:1}
+.ib{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:var(--champ);transition:background-color .15s,color .15s}
+.ib:hover{background:rgba(214,226,244,.06);color:var(--ink)}
+.live{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--champ2);padding:0 6px}
+.live i{width:6px;height:6px;border-radius:50%;background:var(--pos);box-shadow:0 0 0 3px rgba(86,199,147,.16)}
+
+/* scroll */
+.scroll{flex:1;overflow-y:auto;min-height:0;scroll-behavior:smooth}
+.scroll::-webkit-scrollbar{width:6px}.scroll::-webkit-scrollbar-thumb{background:var(--line2);border-radius:3px}
+.col{max-width:740px;margin:0 auto;padding:0 24px}
+
+/* ── estado vacío ───────────────────── */
+.hero{padding:9vh 0 28px;text-align:center}
+.hero .mark{width:44px;height:44px;font-size:24px;margin:0 auto 22px}
+.hero h1{font:400 38px/1.1 var(--serif);letter-spacing:-.022em;margin:0 0 10px}
+.hero h1 em{color:var(--gm2)}
+.hero p{margin:0;font-size:14px;color:var(--champ2)}
+
+/* composer */
+.comp{background:var(--p1);border:1px solid var(--line2);border-radius:16px;padding:14px 14px 10px 16px;transition:border-color .2s,box-shadow .2s;box-shadow:0 18px 50px -24px rgba(0,0,0,.7)}
+.comp:focus-within{border-color:rgba(230,203,138,.45);box-shadow:0 0 0 4px rgba(230,203,138,.06),0 18px 50px -24px rgba(0,0,0,.7)}
+.comp textarea{width:100%;resize:none;border:0;outline:0;background:none;color:var(--ink);font:400 15px/1.5 var(--sans);min-height:26px;max-height:160px}
+.comp textarea::placeholder{color:var(--champ)}
+.cbar{display:flex;align-items:center;gap:6px;margin-top:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1px solid var(--line2);border-radius:999px;font-size:12.5px;color:var(--ink);transition:border-color .15s,background-color .15s}
+.chip:hover{border-color:rgba(230,203,138,.45)}
+.chip svg{color:var(--champ)}
+.mode{display:inline-flex;margin-left:auto;border:1px solid var(--line2);border-radius:999px;padding:2px;height:30px}
+.mode button{padding:0 11px;border-radius:999px;font-size:12px;color:var(--champ);transition:background-color .2s,color .2s}
+.mode button.on{background:rgba(230,203,138,.12);color:var(--ink)}
+.send{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(150deg,var(--gm2),var(--gm1));color:#0a1322;transition:transform .15s var(--ease),filter .2s}
+.send:hover{filter:brightness(1.08)}.send:active{transform:scale(.94)}
+.send svg{stroke-width:2.2}
+.hint{display:flex;justify-content:space-between;font-size:11.5px;color:var(--champ);padding:8px 4px 0}
+
+/* sugerencias */
+.sugs{margin-top:34px}
+.sugs h2{font:600 10px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--champ);margin:0 0 6px 2px}
+.sug{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:13px 4px;border-bottom:1px solid var(--line);transition:padding .25s var(--ease)}
+.sug:hover{padding-left:10px}
+.sug .lg{display:flex;flex:none;width:40px}
+.sug .lg img{width:24px;height:24px;border-radius:6px;background:#fff;padding:2px;object-fit:contain}
+.sug .lg img+img{margin-left:-8px;box-shadow:0 0 0 2px var(--bg)}
+.sug .lg .tk{width:24px;height:24px;border-radius:6px;border:1px solid var(--line2);display:grid;place-items:center;color:var(--champ)}
+.sug .tx{flex:1;min-width:0}
+.sug .tx b{display:block;font-weight:500;font-size:14px}
+.sug .tx small{display:block;font-size:12px;color:var(--champ);margin-top:1px}
+.sug .ar{color:var(--champ);transition:transform .25s var(--ease),color .2s}
+.sug:hover .ar{transform:translateX(3px);color:var(--gm2)}
+.trust{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin:30px 0 40px;font-size:12px;color:var(--champ2)}
+.trust span{display:inline-flex;align-items:center;gap:7px}
+.trust i{width:4px;height:4px;border-radius:50%;background:var(--gm2)}
+
+/* ── conversación ───────────────────── */
+.thread{padding:28px 0 24px;display:flex;flex-direction:column;gap:26px}
+.u{align-self:flex-end;max-width:80%;background:var(--p2);border:1px solid var(--line);padding:10px 15px;border-radius:16px 16px 4px 16px;font-size:14.5px}
+.a{display:grid;grid-template-columns:30px 1fr;gap:14px}
+.a .mark{width:30px;height:30px;font-size:16px}
+.who{display:flex;align-items:baseline;gap:10px;margin:4px 0 12px;font-size:13px}
+.who b{font-weight:600}
+.who span{font:400 11.5px var(--mono);color:var(--champ)}
+
+.steps{border:1px solid var(--line);border-radius:12px;background:rgba(214,226,244,.02);margin-bottom:20px;overflow:hidden}
+.steps-h{display:flex;align-items:center;gap:10px;width:100%;padding:10px 14px;font-size:12.5px;color:var(--champ2)}
+.steps-h .chev{margin-left:auto;color:var(--champ);transition:transform .25s var(--ease)}
+.steps.closed .chev{transform:rotate(-90deg)}
+.steps ol{list-style:none;margin:0;padding:0 14px 12px;display:flex;flex-direction:column;gap:7px;border-top:1px solid var(--line);padding-top:11px}
+.steps.closed ol{display:none}
+.steps li{display:flex;align-items:center;gap:10px;font-size:12.5px;opacity:0;transform:translateY(4px);transition:opacity .35s var(--ease),transform .35s var(--ease)}
+.steps li.in{opacity:1;transform:none}
+.steps li .st{width:16px;height:16px;border-radius:50%;display:grid;place-items:center;flex:none;border:1px solid var(--line2)}
+.steps li.done .st{border-color:rgba(86,199,147,.5);color:var(--pos)}
+.steps li.run .st::after{content:'';width:6px;height:6px;border-radius:50%;background:var(--gm2);animation:pl 1s ease-in-out infinite}
+.steps li em{font-style:normal;margin-left:auto;font:400 11.5px var(--mono);color:var(--champ)}
+@keyframes pl{50%{opacity:.3}}
+.spin{width:12px;height:12px;border-radius:50%;border:1.5px solid rgba(230,203,138,.3);border-top-color:var(--gm2);animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+.ans>*{opacity:0;transform:translateY(8px);filter:blur(4px);transition:opacity .55s var(--ease),transform .55s var(--ease),filter .55s var(--ease)}
+.ans>.in{opacity:1;transform:none;filter:none}
+.ans h3{font:400 24px/1.2 var(--serif);letter-spacing:-.018em;margin:0 0 16px;text-wrap:balance}
+.ans p{margin:0 0 14px;font-size:14.5px;line-height:1.68}
+.ans p strong{font-weight:600}
+sup.c{font:500 9.5px var(--mono);color:var(--gm2);border:1px solid rgba(230,203,138,.4);border-radius:4px;padding:0 3px;margin-left:2px;cursor:pointer;vertical-align:2px}
+
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:12px;margin:0 0 20px;overflow:hidden}
+.kpi{padding:13px 14px;border-left:1px solid var(--line)}
+.kpi:first-child{border-left:0}
+.kpi small{display:block;font:600 9.5px/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--champ);margin-bottom:7px}
+.kpi b{font:500 19px/1 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.kpi b.pos{color:var(--pos)}
+.kpi.fv{background:linear-gradient(180deg,rgba(230,203,138,.07),transparent)}
+
+.gauge{margin:0 0 22px;padding:16px 16px 12px;border:1px solid var(--line);border-radius:12px}
+.gauge-h{display:flex;justify-content:space-between;font:600 9.5px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--champ);margin-bottom:40px}
+.track{position:relative;height:4px;border-radius:2px;background:var(--line2);margin:0 6px}
+.track .fill{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:linear-gradient(90deg,rgba(86,199,147,.25),var(--pos));width:0;transition:width 1.2s var(--ease)}
+.pin{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;transform:translate(-50%,-50%);border:2px solid var(--bg)}
+.pin span{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);white-space:nowrap;font:500 11.5px var(--mono);color:var(--ink)}
+.pin span small{display:block;font:600 9px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--champ);text-align:center}
+.pin.p{background:var(--ink)} .pin.f{background:var(--gm2)}
+.scale{display:flex;justify-content:space-between;font:400 11px var(--mono);color:var(--champ);margin:12px 0 0}
+
+.tbl{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 20px}
+.tbl table{width:100%;border-collapse:collapse;font-size:13.5px}
+.tbl th{font:600 9.5px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--champ);text-align:left;padding:10px 14px;background:rgba(214,226,244,.025);border-bottom:1px solid var(--line)}
+.tbl td{padding:10px 14px;border-bottom:1px solid var(--line)}
+.tbl tr:last-child td{border-bottom:0}
+.tbl .n{text-align:right;white-space:nowrap;font:500 13px var(--mono);font-variant-numeric:tabular-nums}
+.tbl .pos{color:var(--pos)}
+.tbl td:last-child{color:var(--champ2);font-size:12.5px}
+
+.watch{margin:0 0 20px;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+.watch li{display:flex;gap:12px;font-size:14px;line-height:1.6}
+.watch li::before{content:'';flex:none;width:6px;height:6px;border-radius:50%;margin-top:9px;border:1px solid var(--gm2)}
+.lbl{font:600 10px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--champ);margin:4px 0 12px}
+
+.srcs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.src{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 11px 0 6px;border:1px solid var(--line);border-radius:8px;font-size:12px;transition:border-color .15s}
+.src:hover{border-color:rgba(230,203,138,.4)}
+.src b{font:500 10px var(--mono);color:var(--gm2);border:1px solid rgba(230,203,138,.4);border-radius:4px;padding:0 4px}
+.src img{width:16px;height:16px;border-radius:4px;background:#fff;padding:1px}
+
+.acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-top:14px;border-top:1px solid var(--line)}
+.btn{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 13px;border-radius:9px;border:1px solid var(--line2);font-size:13px;font-weight:500;transition:border-color .15s,background-color .15s}
+.btn:hover{border-color:rgba(230,203,138,.5);background:rgba(230,203,138,.04)}
+.btn.gold{border-color:rgba(230,203,138,.55);color:var(--champ2)}
+.btn.gold svg{color:var(--gm2)}
+.acts .sp{flex:1}
+.acts .ib{width:32px;height:32px}
+
+.fups{display:flex;flex-direction:column;margin-top:22px}
+.fup{display:flex;align-items:center;gap:12px;text-align:left;padding:11px 2px;border-top:1px solid var(--line);font-size:13.5px;transition:padding .25s var(--ease),color .2s}
+.fup:hover{padding-left:8px;color:var(--champ2)}
+.fup svg{color:var(--gm2)}
+.disc{font-size:11.5px;color:var(--champ);margin:20px 0 0}
+
+/* composer abajo cuando hay chat */
+.dock{flex:none;padding:0 0 16px;background:linear-gradient(180deg,transparent,var(--bg) 30%)}
+.dock .comp{padding:10px 10px 8px 14px}
+.dock .hint{justify-content:center}
+.main:not(.chatting) .dock{display:none}
+.main.chatting .empty{display:none}
+.main:not(.chatting) .thread{display:none}
+
+.toast{position:absolute;left:50%;bottom:24px;transform:translate(-50%,12px);opacity:0;background:var(--p3);border:1px solid var(--line2);border-radius:10px;padding:9px 14px;font-size:12.5px;transition:opacity .25s,transform .25s var(--ease);pointer-events:none;z-index:5}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+.scrim{display:none}
+
+/* ── celular ───────────────────────── */
+@media (max-width:760px){
+  .w{grid-template-columns:1fr}
+  .rail{position:fixed;inset:0 auto 0 0;width:82%;max-width:300px;z-index:20;transform:translateX(-100%);transition:transform .35s var(--ease)}
+  .w.nav .rail{transform:none}
+  .scrim{display:block;position:fixed;inset:0;background:rgba(3,7,14,.6);z-index:15;opacity:0;pointer-events:none;transition:opacity .3s}
+  .w.nav .scrim{opacity:1;pointer-events:auto}
+  .menu{display:grid}
+  .top{padding:0 10px;height:52px}
+  .live{display:none}
+  .col{padding:0 16px}
+  .hero{padding:5vh 0 22px}
+  .hero h1{font-size:31px}
+  .kpis{grid-template-columns:1fr 1fr}
+  .kpi:nth-child(3){border-left:0}
+  .kpi:nth-child(n+3){border-top:1px solid var(--line)}
+  .ans h3{font-size:22px}
+  .a{grid-template-columns:1fr}
+  .a>.mark{display:none}
+  .hint .k{display:none}
+  .chip .t{display:none}
+  .chip{padding:0 8px}
+  .tbl td:last-child,.tbl th:last-child{display:none}
+  .acts .btn .t2{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="w" id="w">
+  <div class="scrim" onclick="nav(false)"></div>
+
+  <aside class="rail">
+    <div class="brand">
+      <div class="mark">W</div>
+      <div><b>Warren</b><small>Analista IA</small></div>
+    </div>
+    <button class="new" onclick="reset()">
+      <svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      Nueva conversación <kbd>N</kbd>
+    </button>
+    <div class="hist">
+      <div class="hg">Hoy</div>
+      <button class="hi on" id="hNow"><img src="../../assets/logos/nvda.png" alt=""><span>NVIDIA después del 3T</span></button>
+      <button class="hi"><span class="tk"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M12 3a9 9 0 0 1 9 9h-9z"/></svg></span><span>Riesgo de mi cartera</span></button>
+      <div class="hg">Ayer</div>
+      <button class="hi"><img src="../../assets/logos/ma.png" alt=""><span>Mastercard vs Visa</span></button>
+      <button class="hi"><img src="../../assets/logos/ggal.png" alt=""><span>Tasas y bancos argentinos</span></button>
+      <div class="hg">Esta semana</div>
+      <button class="hi"><img src="../../assets/logos/ko.png" alt=""><span>¿KO sigue siendo defensiva?</span></button>
+      <button class="hi"><img src="../../assets/logos/ypf.png" alt=""><span>YPF con riesgo país en 600</span></button>
+      <button class="hi"><img src="../../assets/logos/meli.png" alt=""><span>MELI: margen y crédito</span></button>
+    </div>
+    <div class="quota">
+      <div class="quota-row"><span>Consultas del mes</span><b>87 / 100</b></div>
+      <div class="qbar"><i></i></div>
+      <div class="plan"><em>Pro</em> Se renuevan el 1 de diciembre</div>
+    </div>
+  </aside>
+
+  <main class="main" id="main">
+    <header class="top">
+      <button class="menu" onclick="nav(true)" aria-label="Conversaciones"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+      <div class="ttl">NVIDIA después del 3T</div>
+      <span class="live"><i></i>Datos de mercado en vivo</span>
+      <button class="ib" title="Compartir"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button>
+      <button class="ib" title="Cerrar"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </header>
+
+    <div class="scroll" id="scroll">
+      <!-- vacío -->
+      <div class="col empty">
+        <div class="hero">
+          <div class="mark">W</div>
+          <h1>¿Qué analizamos <em>hoy</em>?</h1>
+          <p>Empresas, tu cartera o la macro. Te respondo con números, fuentes y una conclusión.</p>
+        </div>
+        <div class="comp" id="comp1">
+          <textarea rows="1" placeholder="Preguntale a Warren por una empresa, un CEDEAR o tu cartera…" id="ta1"></textarea>
+          <div class="cbar">
+            <button class="chip"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M12 3a9 9 0 0 1 9 9h-9z"/></svg><span class="t">Mi cartera</span></button>
+            <button class="chip"><svg class="i" viewBox="0 0 24 24"><path d="M4 19h16M7 15l3-4 3 2 4-6"/></svg><span class="t">Ticker</span></button>
+            <div class="mode"><button>Rápida</button><button class="on">Profunda</button></div>
+            <button class="send" onclick="go(document.getElementById('ta1').value)" aria-label="Enviar"><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+          </div>
+        </div>
+        <div class="hint"><span>Warren usa los informes Manfredi y datos en vivo</span><span class="k">Enter para enviar</span></div>
+
+        <div class="sugs">
+          <h2>Para empezar</h2>
+          <button class="sug" onclick="go('Analizá NVIDIA después del 3T')">
+            <span class="lg"><img src="../../assets/logos/nvda.png" alt=""></span>
+            <span class="tx"><b>Analizá NVIDIA después del 3T</b><small>Valuación, resultados y riesgos</small></span>
+            <svg class="i ar" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+          <button class="sug" onclick="soon()">
+            <span class="lg"><img src="../../assets/logos/ma.png" alt=""><img src="../../assets/logos/v.png" alt=""></span>
+            <span class="tx"><b>Mastercard o Visa: ¿cuál está más barata?</b><small>Comparación lado a lado</small></span>
+            <svg class="i ar" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+          <button class="sug" onclick="soon()">
+            <span class="lg"><span class="tk"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M12 3a9 9 0 0 1 9 9h-9z"/></svg></span></span>
+            <span class="tx"><b>¿Qué posición le suma más riesgo a mi cartera?</b><small>Con tus tenencias reales de Portfolio</small></span>
+            <svg class="i ar" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+          <button class="sug" onclick="soon()">
+            <span class="lg"><img src="../../assets/logos/ggal.png" alt=""><img src="../../assets/logos/bma.png" alt=""></span>
+            <span class="tx"><b>¿Cómo pega una suba de tasas en GGAL y BMA?</b><small>Macro argentina aplicada</small></span>
+            <svg class="i ar" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+        <div class="trust">
+          <span><i></i>Más de 50 informes Manfredi</span>
+          <span><i></i>Precios y CCL en vivo</span>
+          <span><i></i>Balances oficiales SEC y CNV</span>
+        </div>
+      </div>
+
+      <!-- conversación -->
+      <div class="col thread" id="thread"></div>
+    </div>
+
+    <div class="dock">
+      <div class="col">
+        <div class="comp">
+          <textarea rows="1" placeholder="Seguí preguntando…" id="ta2"></textarea>
+          <div class="cbar">
+            <button class="chip"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M12 3a9 9 0 0 1 9 9h-9z"/></svg><span class="t">Mi cartera</span></button>
+            <div class="mode"><button>Rápida</button><button class="on">Profunda</button></div>
+            <button class="send" onclick="soon()" aria-label="Enviar"><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+          </div>
+        </div>
+        <div class="hint"><span>Warren es una herramienta educativa, no es asesoramiento personalizado</span></div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast">En esta vista previa está cargado el ejemplo de NVIDIA</div>
+  </main>
+</div>
+
+<script>
+var $=function(s){return document.querySelector(s)};
+var main=$('#main'), th=$('#thread'), sc=$('#scroll');
+var timers=[];
+function later(fn,ms){timers.push(setTimeout(fn,ms))}
+function nav(o){$('#w').classList.toggle('nav',o)}
+function soon(){var t=$('#toast');t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on')},2200)}
+function reset(){timers.forEach(clearTimeout);timers=[];th.innerHTML='';main.classList.remove('chatting');nav(false);sc.scrollTop=0}
+document.addEventListener('keydown',function(e){
+  if(e.target.id==='ta1'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();go(e.target.value)}
+});
+
+var ICON_OK='<svg class="i" viewBox="0 0 24 24" style="width:10px;height:10px;stroke-width:2.6"><path d="M5 12l5 5 9-10"/></svg>';
+var STEPS=[
+  ['Precio en vivo de NVDA','US$ 155,46'],
+  ['Informe Manfredi de NVIDIA','Q3 FY2027 · 18 nov'],
+  ['Resultados del trimestre (10-Q)','SEC'],
+  ['Valuación: DCF + múltiplos','blend']
+];
+
+function go(q){
+  if(q && !/nvid|nvda/i.test(q)){soon();return}
+  reset();
+  q='Analizá NVIDIA después del 3T';
+  main.classList.add('chatting');
+  th.innerHTML=
+   '<div class="u">'+q+'</div>'+
+   '<div class="a"><div class="mark">W</div><div>'+
+     '<div class="who"><b>Warren</b><span id="tm">pensando…</span></div>'+
+     '<div class="steps" id="steps"><button class="steps-h" onclick="this.parentNode.classList.toggle(\'closed\')"><span class="spin" id="spn"></span><span id="sth">Leyendo fuentes</span><svg class="i chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><ol id="stl"></ol></div>'+
+     '<div class="ans" id="ans"></div>'+
+   '</div></div>';
+  var ol=$('#stl');
+  STEPS.forEach(function(s,i){
+    var li=document.createElement('li');li.className='run';
+    li.innerHTML='<span class="st"></span>'+s[0]+'<em>'+s[1]+'</em>';
+    ol.appendChild(li);
+    later(function(){li.classList.add('in')},120+i*520);
+    later(function(){li.className='in done';li.querySelector('.st').innerHTML=ICON_OK},560+i*520);
+  });
+  later(function(){
+    $('#spn').outerHTML='<span class="st" style="width:16px;height:16px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(86,199,147,.5);color:var(--pos)">'+ICON_OK+'</span>';
+    $('#sth').textContent='Analizó 4 fuentes en 6 segundos';
+    $('#tm').textContent='hace un momento';
+    $('#steps').classList.add('closed');
+    answer();
+  },560+STEPS.length*520);
+}
+
+function answer(){
+  var a=$('#ans');
+  a.innerHTML=
+  '<h3>NVIDIA tuvo el mejor trimestre de su historia y la acción todavía cotiza lejos de lo que vale</h3>'+
+  '<div class="kpis">'+
+    '<div class="kpi"><small>Precio</small><b>US$ 155,46</b></div>'+
+    '<div class="kpi fv"><small>Fair value Manfredi</small><b>US$ 282,39</b></div>'+
+    '<div class="kpi"><small>Potencial</small><b class="pos">+81,6%</b></div>'+
+    '<div class="kpi"><small>P/E 12 meses</small><b>18,6x</b></div>'+
+  '</div>'+
+  '<p>Los ingresos de los últimos doce meses llegaron a <strong>US$ 361.810 millones</strong> y el último trimestre creció <strong>103%</strong> contra el mismo del año pasado<sup class="c">2</sup>. Con un margen operativo de 66,1%, cada dólar que vende deja dos tercios de ganancia operativa. Aun así, el mercado la paga 18,6 veces sus ganancias, un múltiplo de empresa madura y no de una que duplica sus ventas<sup class="c">1</sup>.</p>'+
+  '<div class="gauge"><div class="gauge-h"><span>Precio vs. fair value · US$</span></div>'+
+    '<div class="track"><div class="fill" id="fill"></div>'+
+      '<div class="pin p" style="left:'+(155.46/300*100)+'%"><span><small>Hoy</small>155,46</span></div>'+
+      '<div class="pin f" style="left:'+(282.39/300*100)+'%"><span><small>Fair value</small>282,39</span></div>'+
+    '</div><div class="scale"><span>0</span><span>100</span><span>200</span><span>300</span></div></div>'+
+  '<div class="tbl"><table><thead><tr><th>Indicador</th><th style="text-align:right">Dato</th><th>Lectura</th></tr></thead><tbody>'+
+    '<tr><td>Ingresos 12 meses</td><td class="n">US$ 361,8 B</td><td>Récord histórico</td></tr>'+
+    '<tr><td>Crecimiento último trimestre</td><td class="n pos">+103%</td><td>Duplicó ventas en un año</td></tr>'+
+    '<tr><td>Margen operativo</td><td class="n">66,1%</td><td>De los más altos del S&amp;P 500</td></tr>'+
+    '<tr><td>Caja neta</td><td class="n pos">+US$ 65,4 B</td><td>Más caja que deuda</td></tr>'+
+  '</tbody></table></div>'+
+  '<div class="lbl">Lo que tenés que mirar</div>'+
+  '<ul class="watch">'+
+    '<li>Es el primer trimestre sin su fundador al frente: el mercado le está cobrando esa incertidumbre al múltiplo<sup class="c">1</sup>.</li>'+
+    '<li>Las ventas dependen de pocos clientes muy grandes. Si recortan inversión en centros de datos, el crecimiento se frena rápido.</li>'+
+    '<li>En Argentina la podés comprar como CEDEAR: el precio en pesos sigue al dólar CCL.</li>'+
+  '</ul>'+
+  '<div class="srcs">'+
+    '<button class="src"><b>1</b><img src="../../assets/logos/nvda.png" alt="">Informe Manfredi · NVIDIA</button>'+
+    '<button class="src"><b>2</b>NVIDIA 10-Q · Q3 FY2027</button>'+
+    '<button class="src"><b>3</b>Precio en vivo · Nasdaq</button>'+
+  '</div>'+
+  '<div class="acts">'+
+    '<button class="btn gold"><svg class="i" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h6M8 11h6"/></svg>Abrir informe completo</button>'+
+    '<button class="btn"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span class="t2">Descargar PDF</span></button>'+
+    '<span class="sp"></span>'+
+    '<button class="ib" title="Copiar"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></button>'+
+    '<button class="ib" title="Buena respuesta"><svg class="i" viewBox="0 0 24 24"><path d="M7 10v11M7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2l-2 7a2 2 0 0 1-2 2H7"/></svg></button>'+
+    '<button class="ib" title="Volver a generar"><svg class="i" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>'+
+  '</div>'+
+  '<div class="fups">'+
+    '<button class="fup" onclick="soon()"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>¿Qué tendría que pasar para que llegue a US$ 282?</button>'+
+    '<button class="fup" onclick="soon()"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Comparala con AMD y Broadcom</button>'+
+    '<button class="fup" onclick="soon()"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>¿Cuánto me sale el CEDEAR en pesos hoy?</button>'+
+  '</div>'+
+  '<p class="disc">Análisis educativo basado en datos públicos y en el informe de Manfredi Investment. No es una recomendación personalizada de compra o venta.</p>';
+  Array.prototype.forEach.call(a.children,function(el,i){later(function(){el.classList.add('in');if(i===3)later(function(){$('#fill').style.width=(155.46/300*100)+'%'},250)},i*230)});
+}
+
+if(/demo=1/.test(location.search)){later(function(){go('NVDA')},500)}
+</script>
+</body>
+</html>
