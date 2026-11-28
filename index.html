@@ -89,6 +89,7 @@
 <link rel="stylesheet" href="assets/lector/lector.css?v=20261127c" />
 <link rel="stylesheet" href="assets/warren/warren.css?v=20261128a" />
 <link rel="stylesheet" href="assets/warren/chat.css?v=20261128a" />
+<link rel="stylesheet" href="assets/warren/anuncio.css?v=20261128b" />
 <link rel="stylesheet" href="assets/membresia/membresia.css?v=20261127c" />
 <script>
   // Promo de lanzamiento de Warren: USD 10 por mes hasta el 31-oct-2026 (hora
@@ -11055,6 +11056,193 @@
     <span style="color:var(--green)">&#10003;</span>
     <span>Registrado. Te avisamos cuando abramos.</span>
   </div>
+
+  <!-- Anuncio: Warren nuevo (una vez por persona; ?anuncio=1 lo fuerza para probar) -->
+  <div id="warrenAnuncio" role="dialog" aria-modal="true" aria-labelledby="waTitle" hidden>
+    <div class="wa-veil" data-wa-close></div>
+    <div class="wa-card">
+      <button type="button" class="wa-x" data-wa-close aria-label="Cerrar"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+
+      <div class="wa-copy">
+        <span class="wa-eye wa-r" style="--d:120"><i></i>Nuevo &middot; Warren IA</span>
+        <h2 class="wa-h wa-r" id="waTitle" style="--d:200">Le pregunt&aacute;s.<br><em>Te entrega el informe.</em></h2>
+        <p class="wa-sub wa-r" style="--d:290">Warren cambi&oacute; por completo: ahora analiza como un analista de research y te arma un informe con valuaci&oacute;n, gr&aacute;ficos, tablas y fuentes, en un par de minutos.</p>
+        <ul class="wa-list">
+          <li class="wa-r" style="--d:380"><svg viewBox="0 0 16 16"><path d="M2.5 13.5h11M4.5 11V7.5M8 11V4.5M11.5 11V8.5"/></svg><span><b>Informes completos</b> con fair value, escenarios, comparables y riesgos.</span></li>
+          <li class="wa-r" style="--d:440"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5V8l4 3"/></svg><span><b>Analiza tu cartera</b> con tus posiciones reales: concentraci&oacute;n, riesgo y pruebas de estr&eacute;s.</span></li>
+          <li class="wa-r" style="--d:500"><svg viewBox="0 0 16 16"><path d="M3 3.5h10v7H7l-3 2.5v-2.5H3z"/></svg><span><b>Chat nuevo</b> con historial, an&aacute;lisis profundo y el informe para leer o descargar.</span></li>
+        </ul>
+        <div class="wa-price wa-r" style="--d:580"><strong><small>USD</small>15</strong><span>por mes &middot; Membres&iacute;a Manfredi Pro,<br>Warren incluido</span></div>
+        <div class="wa-btns wa-r" style="--d:650">
+          <button type="button" class="wa-b wa-b--gold" data-wa-go="socio">Hacerme socio <svg viewBox="0 0 16 16"><path d="M3.5 8h9M9 4.5L12.5 8 9 11.5"/></svg></button>
+          <button type="button" class="wa-b wa-b--ghost" data-wa-go="warren"><svg viewBox="0 0 16 16"><path d="M8 2l1.4 3.6L13 7l-3.6 1.4L8 12l-1.4-3.6L3 7l3.6-1.4z"/></svg>Ir a Warren</button>
+        </div>
+        <p class="wa-fine wa-r" style="--d:700">Si todav&iacute;a no sos socio, ten&eacute;s una consulta gratis para probarlo.</p>
+      </div>
+
+      <div class="wa-stage" aria-hidden="true">
+        <div class="wa-glow"></div>
+        <div class="wa-grid"></div>
+        <div class="wa-canvas">
+
+        <!-- Página de valuación (la más atrás) -->
+        <div class="wa-layer" data-k="10">
+          <div class="wa-pg wa-pg--a wa-pgin" style="--d:260">
+            <header><span>Warren IA &middot; Informe</span><b>P&aacute;g. 9</b></header>
+            <h5>Precio contra fair value de la casa</h5>
+            <svg viewBox="0 0 290 96">
+              <g font-family="IBM Plex Mono,monospace" font-size="8" fill="#1d3354">
+                <text x="0" y="24">MA</text><text x="0" y="68">V</text>
+                <text x="40" y="92">300</text><text x="140" y="92">500</text><text x="240" y="92">700</text>
+              </g>
+              <g stroke="rgba(11,22,38,.12)"><path d="M48 6v74M148 6v74M248 6v74"/></g>
+              <!-- MA: FV 595,34 → 595, precio 671,87 ; escala x = 48 + (v-300)*0.5 -->
+              <path d="M195.7 21H233.9" stroke="#b3412f" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="195.7" cy="21" r="5" fill="#c9a24f"/><circle cx="233.9" cy="21" r="5" fill="#0b1626"/>
+              <!-- V: FV 365,65 → 80.8 ; precio 430,12 → 113.1 -->
+              <path d="M80.8 65H113.1" stroke="#b3412f" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="80.8" cy="65" r="5" fill="#c9a24f"/><circle cx="113.1" cy="65" r="5" fill="#0b1626"/>
+              <g font-family="Instrument Sans,sans-serif" font-size="8.5" fill="#0b1626" font-weight="600">
+                <text x="241" y="24">671,87</text><text x="150" y="13" fill="#8a6a24">FV 595,34</text>
+                <text x="121" y="68">430,12</text><text x="58" y="55" fill="#8a6a24">FV 365,65</text>
+              </g>
+            </svg>
+            <h5>Valuaci&oacute;n</h5>
+            <table class="wa-tb">
+              <tr><th></th><th>MA</th><th>V</th></tr>
+              <tr><td>Precio</td><td>671,87</td><td>430,12</td></tr>
+              <tr class="hl"><td>Fair value</td><td>595,34</td><td>365,65</td></tr>
+              <tr><td>Diferencia</td><td class="wa-neg">&minus;11,4%</td><td class="wa-neg">&minus;15,0%</td></tr>
+              <tr><td>P/E FY27E</td><td>29,0x</td><td>28,6x</td></tr>
+              <tr><td>Deuda neta/EBITDA</td><td>0,60x</td><td>0,27x</td></tr>
+            </table>
+            <div class="wa-pgfoot"><span>Fuente: informes Manfredi, 15-nov-2026</span><span>9 / 14</span></div>
+          </div>
+        </div>
+
+        <!-- Página de negocio -->
+        <div class="wa-layer" data-k="18">
+          <div class="wa-pg wa-pg--b wa-pgin" style="--d:420">
+            <header><span>Warren IA &middot; Comparaci&oacute;n</span><b>Neutral</b></header>
+            <h4>Mastercard vs. Visa</h4>
+            <p>Negocio, crecimiento, valuaci&oacute;n y relaci&oacute;n riesgo/precio de las dos redes de pago.</p>
+            <h5>M&aacute;rgenes y rebates (%)</h5>
+            <svg viewBox="0 0 290 112">
+              <g stroke="rgba(11,22,38,.1)"><path d="M18 92H290M18 62H290M18 32H290"/></g>
+              <g font-family="IBM Plex Mono,monospace" font-size="7.5" fill="#1d3354">
+                <text x="0" y="95">0</text><text x="0" y="65">20</text><text x="0" y="35">40</text><text x="0" y="5" dy="3">60</text>
+                <text x="36" y="106">Margen op.</text><text x="126" y="106">Margen FCF</text><text x="222" y="106">Rebates</text>
+              </g>
+              <!-- escala: 1% = 1.5px, base y=92 -->
+              <rect class="wa-col" style="--d:900"  x="36"  y="4.1"  width="26" height="87.9" rx="2" fill="#0b1626"/>
+              <rect class="wa-col" style="--d:960"  x="66"  y="0.2"  width="26" height="91.8" rx="2" fill="#c9a24f"/>
+              <rect class="wa-col" style="--d:1020" x="126" y="28.3" width="26" height="63.7" rx="2" fill="#0b1626"/>
+              <rect class="wa-col" style="--d:1080" x="156" y="19.9" width="26" height="72.1" rx="2" fill="#c9a24f"/>
+              <rect class="wa-col" style="--d:1140" x="216" y="32.9" width="26" height="59.1" rx="2" fill="#0b1626"/>
+              <rect class="wa-col" style="--d:1200" x="246" y="47.5" width="26" height="44.5" rx="2" fill="#c9a24f"/>
+            </svg>
+            <div class="wa-pgfoot"><span><b style="color:#0b1626">&#9632;</b> MA &nbsp; <b style="color:#c9a24f">&#9632;</b> V</span><span>4 / 14</span></div>
+          </div>
+        </div>
+
+        <!-- Chat -->
+        <div class="wa-layer" data-k="30">
+          <div class="wa-chat wa-pgin" style="--d:600">
+            <div class="wa-win">
+              <div class="wa-top"><span class="wa-mk">W</span><b>Warren IA</b><span class="wa-live"><i></i>An&aacute;lisis profundo</span></div>
+              <div class="wa-body">
+                <div class="wa-u wa-r" style="--d:900">Mastercard vs Visa: &iquest;cu&aacute;l est&aacute; mejor parada?</div>
+                <div class="wa-steps wa-r" style="--d:1100"><svg viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7"/></svg>Ley&oacute; los 2 informes de la casa &middot; 2 min</div>
+                <div class="wa-hd wa-r" style="--d:1250">Mastercard tiene hoy la mejor relaci&oacute;n riesgo/precio</div>
+                <div class="wa-kp">
+                  <div class="wa-r" style="--d:1380"><small>MA &middot; fair value</small><b>595,34<em class="wa-neg" style="color:var(--neg)">&minus;11,4%</em></b></div>
+                  <div class="wa-r" style="--d:1440"><small>V &middot; fair value</small><b>365,65<em style="color:var(--neg)">&minus;15,0%</em></b></div>
+                  <div class="wa-r" style="--d:1500"><small>P/E FY27E</small><b>29,0x &middot; 28,6x</b></div>
+                  <div class="wa-r" style="--d:1560"><small>Postura</small><b style="font-family:var(--serif);font-weight:400;font-size:16px">Neutral</b></div>
+                </div>
+                <div class="wa-doc wa-r" style="--d:1700">
+                  <span class="wa-doc-th"></span>
+                  <span><b>Informe &middot; MA vs V</b><small>Tesis, valuaci&oacute;n y riesgos &middot; 14 p&aacute;gs.</small><span class="wa-bar"><i></i></span></span>
+                  <span class="wa-open">Abrir</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var A = { id: 'warren-nuevo-2026-11', hasta: '2026-12-20' };
+    var KEY = 'mi_warren_anuncio';
+    var forzar = /[?&]anuncio=1/.test(location.search);
+    function visto(){ try { return localStorage.getItem(KEY) === A.id; } catch(e){ return false; } }
+    function marcar(){ try { localStorage.setItem(KEY, A.id); } catch(e){} }
+    if(!forzar && (visto() || new Date() > new Date(A.hasta + 'T23:59:59'))) return;
+
+    function init(){
+      var el = document.getElementById('warrenAnuncio'); if(!el) return;
+      var abierto = false, raf = 0, tx = 0, ty = 0, cx = 0, cy = 0;
+      var layers = [].slice.call(el.querySelectorAll('.wa-layer'));
+      var stage = el.querySelector('.wa-stage');
+
+      function abrir(){
+        if(abierto) return;
+        if(document.documentElement.classList.contains('wv-open')) return; // Warren ya abierto
+        abierto = true;
+        try { if(window._miIsMember && window._miIsMember()) el.classList.add('es-socio'); } catch(e){}
+        el.hidden = false; el.classList.add('on');
+        requestAnimationFrame(function(){ requestAnimationFrame(function(){ el.classList.add('in'); }); });
+        document.addEventListener('keydown', onKey);
+        escalar(); window.addEventListener('resize', escalar);
+      }
+      function cerrar(){
+        if(!abierto) return; abierto = false; marcar();
+        el.classList.remove('in');
+        document.removeEventListener('keydown', onKey);
+        window.removeEventListener('resize', escalar);
+        setTimeout(function(){ el.classList.remove('on'); el.hidden = true; }, 260);
+      }
+      function onKey(e){ if(e.key === 'Escape') cerrar(); }
+      function escalar(){ // el escenario es un lienzo de 600x600 que entra en el lugar disponible
+        var cv = el.querySelector('.wa-canvas'); if(!cv) return;
+        var s = Math.min(1, stage.clientWidth / 600, stage.clientHeight / 600);
+        cv.style.setProperty('--s', s.toFixed(4));
+      }
+      el.addEventListener('click', function(e){
+        if(e.target.closest('[data-wa-close]')) return cerrar();
+        var go = e.target.closest('[data-wa-go]'); if(!go) return;
+        var d = go.getAttribute('data-wa-go'); cerrar();
+        setTimeout(function(){
+          if(d === 'socio'){ if(window.openPaymentModal) window.openPaymentModal(); }
+          else if(typeof window.toggleWarren === 'function' && !document.documentElement.classList.contains('wv-open')) window.toggleWarren();
+        }, 200);
+      });
+
+      // Paralaje suave con el mouse (solo puntero fino)
+      if(window.matchMedia && matchMedia('(hover:hover) and (pointer:fine)').matches && !matchMedia('(prefers-reduced-motion:reduce)').matches){
+        stage.addEventListener('pointermove', function(e){
+          var r = stage.getBoundingClientRect();
+          tx = (e.clientX - r.left) / r.width - .5; ty = (e.clientY - r.top) / r.height - .5;
+          if(!raf) raf = requestAnimationFrame(tick);
+        });
+        stage.addEventListener('pointerleave', function(){ tx = 0; ty = 0; if(!raf) raf = requestAnimationFrame(tick); });
+      }
+      function tick(){
+        cx += (tx - cx) * .08; cy += (ty - cy) * .08;
+        layers.forEach(function(l){ var k = +l.getAttribute('data-k') || 10;
+          l.style.transform = 'translate3d(' + (-cx * k).toFixed(2) + 'px,' + (-cy * k).toFixed(2) + 'px,0)'; });
+        raf = (Math.abs(tx - cx) > .001 || Math.abs(ty - cy) > .001) ? requestAnimationFrame(tick) : 0;
+      }
+
+      window.warrenAnuncioAbrir = abrir;
+      setTimeout(abrir, forzar ? 300 : 2600);
+    }
+    if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  })();
+  </script>
 
   <!-- -- REPORT BANNER (nuevo informe) -- -->
   <!-- Anuncio de cambio de seccion (una vez por persona, con fecha de vencimiento) -->
