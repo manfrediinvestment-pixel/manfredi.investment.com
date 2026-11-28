@@ -646,9 +646,19 @@ function turnContext(mode, cat) {
     return `[Contexto del turno — Hoy: ${hoy}. Modo: ${mode === 'profunda' ? 'PROFUNDA' : 'RÁPIDA'}. Informes propios de Manfredi Investment: ${cobertura}.]\n\n`;
 }
 
+// DEV_TOKEN solo existe en `wrangler dev` o en una version de prueba subida con
+// --var; en produccion no esta. "Dev <token>" es el admin; "Dev <token> <email>"
+// simula ese usuario (para probar la consulta gratis de un no socio).
+function emailDev(request, env) {
+    if (!env.DEV_TOKEN) return null;
+    const m = /^Dev (\S+)(?: (\S+@\S+))?$/.exec(request.headers.get('Authorization') || '');
+    if (!m || m[1] !== env.DEV_TOKEN) return null;
+    return m[2] ? m[2].toLowerCase() : ADMIN_EMAILS[0];
+}
+
 // ─── GET /estado: socio, o registrado con la consulta gratis disponible ────
 async function handleEstado(request, env) {
-    const email = await emailDelToken(request);
+    const email = emailDev(request, env) || await emailDelToken(request);
     if (!email) return json({ login: false });
     if (ADMIN_EMAILS.includes(email) || await isMemberEmail(env, email)) return json({ login: true, miembro: true });
     let usada = null;
@@ -658,9 +668,7 @@ async function handleEstado(request, env) {
 
 // ─── POST /chat (SSE) ───────────────────────────────────────────────────────
 async function handleChat(request, env, ctxWait) {
-    // DEV_TOKEN solo existe en `wrangler dev` (--var); en produccion no esta.
-    const devOk = env.DEV_TOKEN && request.headers.get('Authorization') === 'Dev ' + env.DEV_TOKEN;
-    const email = devOk ? ADMIN_EMAILS[0] : await emailDelToken(request);
+    const email = emailDev(request, env) || await emailDelToken(request);
     if (!email) return json({ error: 'login_required', message: 'Iniciá sesión para hablar con Warren.' }, 401);
     const isAdmin = ADMIN_EMAILS.includes(email);
     const isMember = isAdmin || await isMemberEmail(env, email);
@@ -820,6 +828,8 @@ async function handleChat(request, env, ctxWait) {
                 if (iter === maxIter - 2) toolsAllowed = false; // la ultima vuelta es para escribir
             }
 
+            // El informe tiene que empezar con el bloque de metadatos (a veces viene un titulo antes).
+            { const k = finalText.indexOf('```informe'); if (k > 0 && k < 400) finalText = finalText.slice(k); }
             if (desdeCache) {
                 const f = new Date(desdeCache.ts).toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: 'long' });
                 finalText += '\n\n*Análisis de Warren del ' + f + ', con los datos de ese día. Se renueva cada 3 días.*';

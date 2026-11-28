@@ -16554,7 +16554,8 @@ document.querySelectorAll('.course-modal-overlay').forEach(function(el){el.addEv
     if (empty) empty.textContent = warrenHasSidebar()
       ? 'Todavía no tenés conversaciones guardadas.'
       : 'Con Manfredi Pro tus conversaciones quedan guardadas acá para retomarlas cuando quieras.';
-    if (!warrenHasSidebar()) { warrenConversations = []; warrenRenderSidebarList(); }
+    if (!warrenHasSidebar()) warrenConversations = [];
+    warrenRenderSidebarList();
   }
   function warrenToggleSidebar() {
     warrenSidebarOpen = !warrenSidebarOpen;
@@ -16575,9 +16576,57 @@ document.querySelectorAll('.course-modal-overlay').forEach(function(el){el.addEv
     return 'Antes';
   }
   const WV_CHAT_IC = '<span class="wv-hist-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M4 19h16M7 15l3-4 3 2 4-6"/></svg></span>';
+  // Para quien no es socio: 3 conversaciones reales de Warren para ver cómo responde
+  // (assets/warren/ejemplos.json, generadas con el worker y guardadas tal cual).
+  const WV_EJ_ICON = {
+    mav: '<img src="assets/logos/ma.png" alt=""><img src="assets/logos/v.png" alt="">',
+    cartera: '<span class="wv-pie wv-pie--sm"></span>',
+    bancos: '<img src="assets/logos/ggal.png" alt=""><img src="assets/logos/bma.png" alt="">'
+  };
+  let warrenEjemplos = null, warrenEjemploActivo = null;
+  function warrenCargarEjemplos() {
+    if (warrenEjemplos) return Promise.resolve(warrenEjemplos);
+    return fetch('assets/warren/ejemplos.json?v=20261128a').then(r => r.json()).then(d => (warrenEjemplos = d)).catch(() => []);
+  }
+  function warrenRenderEjemplos(listEl) {
+    warrenCargarEjemplos().then(ej => {
+      if (warrenHasSidebar() || !ej || !ej.length) return;
+      listEl.innerHTML = '<div class="warren-side-group-label">Ejemplos de Warren</div>'
+        + ej.map(e => '<div class="warren-side-item wv-ej' + (e.id === warrenEjemploActivo ? ' active' : '') + '" role="button" tabindex="0" onclick="warrenVerEjemplo(\'' + e.id + '\')">'
+          + '<span class="wv-ej-lg" aria-hidden="true">' + (WV_EJ_ICON[e.id] || '') + '</span>'
+          + '<span class="warren-side-item-title">' + WarrenUI.esc(e.pregunta) + '</span></div>').join('')
+        + '<p class="wv-ej-note">Respuestas reales de Warren. Abrí una y mirá cómo trabaja.</p>';
+    });
+  }
+  function warrenVerEjemplo(id) {
+    if (warrenBusy) return;
+    warrenCargarEjemplos().then(ej => {
+      const e = (ej || []).find(x => x.id === id);
+      if (!e) return;
+      warrenEjemploActivo = id;
+      warrenActiveConvoId = null;
+      warrenHistory = [];
+      $wv('warrenMessages').innerHTML = '';
+      warrenSetChatting(true);
+      $wv('wvTtl').textContent = e.pregunta + ' · Ejemplo';
+      const u = warrenAddMessage('user', e.pregunta);
+      if (id === 'cartera') u.insertAdjacentHTML('beforeend', '<small class="wv-u-tag">Cartera de ejemplo de USD 25.000</small>');
+      const div = warrenAssistantShell();
+      div.querySelector('.wv-tm').textContent = 'Ejemplo · respuesta real';
+      $wv('warrenMessages').appendChild(div);
+      warrenFillFinal(div, e.respuesta, { ts: e.ts, ms: (e.segs || 0) * 1000, fx: true, gratis: false });
+      div.querySelectorAll('.wv-fups').forEach(f => f.remove());
+      if (warrenPlan !== 'miembro') div.querySelector('.wv-c').insertAdjacentHTML('beforeend', warrenPlan === 'usada' ? warrenGiftHTML(false)
+        : '<div class="wv-ej-cta"><b>' + (warrenPlan === 'anon' ? 'Registrate gratis y hacé tu propia pregunta' : 'Ahora probalo con tu pregunta') + '</b><span>' + (warrenPlan === 'anon' ? 'Tenés 1 consulta gratis para probar a Warren.' : 'Tenés 1 consulta gratis: escribila abajo.') + '</span></div>');
+      $wv('wvScroll').scrollTop = 0;
+      warrenRenderSidebarList();
+      warrenCloseSidebar();
+    });
+  }
   function warrenRenderSidebarList() {
     const listEl = $wv('warrenSideList');
     if (!listEl) return;
+    if (!warrenHasSidebar()) { warrenRenderEjemplos(listEl); return; }
     if (!warrenConversations.length) { listEl.innerHTML = ''; return; }
     const groups = {}, order = [];
     warrenConversations.forEach(c => { const g = warrenGroupLabel(c.updatedAt); if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(c); });
@@ -16620,6 +16669,7 @@ document.querySelectorAll('.course-modal-overlay').forEach(function(el){el.addEv
   function warrenNewConversation() {
     if (warrenBusy) return;
     warrenActiveConvoId = null;
+    warrenEjemploActivo = null;
     warrenHistory = [];
     $wv('warrenMessages').innerHTML = '';
     warrenSetChatting(false);
@@ -16751,7 +16801,9 @@ document.querySelectorAll('.course-modal-overlay').forEach(function(el){el.addEv
   }
 
   // ── Mensajes ─────────────────────────────────────────────────────────
-  function warrenIsReport(text) { return /^\s*```informe/.test(text || ''); }
+  // A veces el modelo pone un título antes del bloque ```informe: se descarta.
+  function warrenNorm(text) { text = String(text || ''); const i = text.indexOf('```informe'); return i > 0 && i < 400 ? text.slice(i) : text; }
+  function warrenIsReport(text) { return /^\s*```informe/.test(warrenNorm(text)); }
   function warrenHora(ts) { return new Date(ts || Date.now()).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false }); }
   function warrenDuracion(ms) {
     const s = Math.max(1, Math.round(ms / 1000));
@@ -16862,6 +16914,7 @@ document.querySelectorAll('.course-modal-overlay').forEach(function(el){el.addEv
   // Respuesta terminada (nueva o del historial).
   function warrenFillFinal(div, content, info) {
     const el = div.querySelector('.wv-c');
+    content = warrenNorm(content);
     div._wvText = content; div._wvTs = info.ts;
     if (warrenIsReport(content)) {
       div._wvOpen = () => WarrenUI.openReader(content, { ts: info.ts });
@@ -16899,6 +16952,8 @@ document.querySelectorAll('.course-modal-overlay').forEach(function(el){el.addEv
     if (warrenPlan === 'usada') { warrenRenderLock(); warrenSetChatting(false); $wv('wvScroll').scrollTop = 0; return; }
     if (opts.text == null) { input.value = ''; warrenAutoResize(input); }
 
+    // Si estaba mirando un ejemplo, la pregunta propia empieza una conversación nueva.
+    if (warrenEjemploActivo) { warrenEjemploActivo = null; $wv('warrenMessages').innerHTML = ''; warrenHistory = []; warrenRenderSidebarList(); }
     const shown = opts.display || text;
     const primera = !$wv('wvMain').classList.contains('chatting') || !warrenHistory.length;
     warrenSetChatting(true);
@@ -16947,6 +17002,7 @@ document.querySelectorAll('.course-modal-overlay').forEach(function(el){el.addEv
       painted = Date.now();
       if (!draft.trim()) return;
       if (warrenIsReport(draft)) {
+        draft = warrenNorm(draft);
         const meta = WarrenUI.parse(draft).meta || {};
         const heads = draft.match(/^##\s+(.+)$/gm) || [];
         const info = { working: true, n: heads.length, section: heads.length ? heads[heads.length - 1].replace(/^##\s+/, '') : '' };
