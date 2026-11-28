@@ -13,7 +13,7 @@
   var API = window.MI_INDEC_API || (LOCAL ? 'http://localhost:8789' : 'https://manfredi-indec.nachito2502.workers.dev');
   var C = ['#c09520', '#5b9cf5', '#e8725f', '#a77ff0']; // orden fijo (validado CVD sobre #0b1629)
   var ORO = '#f2c94c';
-  var SECS = [['datos', 'Resumen'], ['datos-inflacion', 'Inflación'], ['datos-rubros', 'Por rubro'], ['datos-regiones', 'Por región'], ['datos-canastas', 'Canastas'], ['datos-calculadora', 'Calculadora'], ['datos-salarios', 'Salarios'], ['datos-pobreza', 'Pobreza'], ['datos-actividad', 'Actividad y PBI'], ['datos-empleo', 'Empleo'], ['datos-comex', 'Comercio exterior'], ['datos-explorador', 'Explorador'], ['datos-calendario', 'Calendario INDEC']];
+  var SECS = [['datos', 'Resumen'], ['datos-alquiler', 'Alquiler'], ['datos-sueldo', 'Sueldo'], ['datos-ahorro', 'Plazo fijo o dólar'], ['datos-uva', 'Crédito UVA'], ['datos-dolar', 'Dólar y banda'], ['datos-inflacion', 'Inflación'], ['datos-rubros', 'Por rubro'], ['datos-regiones', 'Por región'], ['datos-canastas', 'Canastas'], ['datos-calculadora', 'Calculadora'], ['datos-salarios', 'Salarios'], ['datos-pobreza', 'Pobreza'], ['datos-actividad', 'Actividad y PBI'], ['datos-empleo', 'Empleo'], ['datos-comex', 'Comercio exterior'], ['datos-explorador', 'Explorador'], ['datos-calendario', 'Calendario INDEC']];
   var MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   var MESL = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   var DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
@@ -23,7 +23,8 @@
     ind: 'inflacion', modo: {}, rango: '5A',
     region: 'Nacional', det: {}, ordCol: 'm', abiertos: {}, catModo: 'ia', catVista: 'cat',
     exp: [], expModo: 'valor', expRango: 'Todo', expDatos: {},
-    calMes: null, calTema: 'todos', cal: {}
+    calMes: null, calTema: 'todos', cal: {},
+    tp: {}
   };
 
   /* ───────────── utilidades ───────────── */
@@ -112,6 +113,14 @@
           : ch.addSeries(LC.LineSeries, { color: d.color, lineWidth: 2, priceFormat: pf, priceLineVisible: false, lastValueVisible: false, crosshairMarkerRadius: 4, crosshairMarkerBorderColor: '#0b1629', crosshairMarkerBorderWidth: 2 });
         s.setData(d.datos);
         if (opts.cero) s.createPriceLine({ price: 0, color: 'rgba(214,226,244,.3)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+        if (opts.lineas && d === defs[0]) opts.lineas.forEach(function (l) {
+          s.createPriceLine({ price: l.precio, color: l.color, lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: l.titulo || '' });
+        });
+        if (opts.lineas && d === defs[0]) s.applyOptions({ autoscaleInfoProvider: function (orig) {
+          var r = orig(); if (!r) return r;
+          opts.lineas.forEach(function (l) { r.priceRange.maxValue = Math.max(r.priceRange.maxValue, l.precio); r.priceRange.minValue = Math.min(r.priceRange.minValue, l.precio); });
+          return r;
+        } });
         var m = {}; d.datos.forEach(function (p) { m[p.time] = p.value; });
         return m;
       });
@@ -349,12 +358,14 @@
       if (st.sec !== 'datos') return;
       var tiles = {}; var tmp = document.createElement('div'); tmp.innerHTML = tarjetas(t);
       tmp.querySelectorAll('.ad-kpi').forEach(function (b) { tiles[b.dataset.ind] = b.outerHTML; });
-      body.innerHTML = GRUPOS_RES.map(function (g) {
+      body.innerHTML = GRUPOS_RES.map(function (g, gi) {
         var ts = g[2].filter(function (k) { return tiles[k]; });
-        if (!ts.length) return '';
-        return '<section class="ad-grupo"><div class="ad-grupo__h"><h2>' + esc(g[0]) + '</h2><a href="#' + g[1] + '" data-ad-ir="' + g[1] + '">Ver a fondo</a></div>' +
+        var tuPlata = gi === 1 ? '<section class="ad-grupo"><div class="ad-grupo__h"><h2>Tu plata</h2><a href="#datos-alquiler" data-ad-ir="datos-alquiler">Ver herramientas</a></div><div class="ad-kpis" id="adTP">' + [0, 1, 2, 3, 4, 5].map(function () { return skel(190); }).join('') + '</div></section>' : '';
+        if (!ts.length) return tuPlata;
+        return tuPlata + '<section class="ad-grupo"><div class="ad-grupo__h"><h2>' + esc(g[0]) + '</h2><a href="#' + g[1] + '" data-ad-ir="' + g[1] + '">Ver a fondo</a></div>' +
           '<div class="ad-kpis ad-kpis--' + ts.length + '">' + ts.map(function (k) { return tiles[k]; }).join('') + '</div></section>';
       }).join('') + pie(t);
+      resumenTuPlata();
     }).catch(function (e) { body.innerHTML = error(); console.warn('[datos-ar]', e.message); });
   }
 
@@ -692,6 +703,250 @@
     }).join('') + '</div>';
   }
 
+  /* ───────────── Tu plata: herramientas con datos del BCRA ─────────────
+     Cuentas en assets/datos-ar/calc-ar.js (CalcAR). Series de la API pública del BCRA (v4, sin clave)
+     y de ArgentinaDatos. Se piden una vez por visita y quedan en memoria. */
+  var BCRA = 'https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/';
+  var TP = ['datos-alquiler', 'datos-sueldo', 'datos-ahorro', 'datos-uva', 'datos-dolar'];
+  function hoyISO() { return hoyAR().toISOString().slice(0, 10); }
+  function hace(d) { return new Date(hoyAR().getTime() - d * 864e5).toISOString().slice(0, 10); }
+  var DESDE_S = { 27: '2017-01-01', 40: '2020-07-01', 30: 1200, 31: 800, 1207: 1200, 29: 400, 3963: 90, 5: 400, 1: 70 };
+  var memo = {};
+  function traer(clave, fn) { if (!memo[clave]) memo[clave] = fn().catch(function (e) { delete memo[clave]; throw e; }); return memo[clave]; }
+  function bcra(id) {
+    return traer('b' + id, function () {
+      var d = DESDE_S[id], desde = typeof d === 'number' ? hace(d) : d;
+      return fetch(BCRA + id + '?desde=' + desde + '&hasta=' + hoyISO() + '&limit=3000').then(function (r) { if (!r.ok) throw new Error('BCRA ' + r.status); return r.json(); })
+        .then(function (j) {
+          var s = ((j.results && j.results[0] && j.results[0].detalle) || []).slice().sort(function (a, b) { return a.fecha < b.fecha ? -1 : 1; });
+          if (!s.length) throw new Error('BCRA ' + id + ' vacía');
+          return s;
+        });
+    });
+  }
+  function adatos(p) {
+    return traer('a' + p, function () { return fetch('https://api.argentinadatos.com/v1/' + p).then(function (r) { if (!r.ok) throw new Error('ArgentinaDatos ' + r.status); return r.json(); }); });
+  }
+  function ult(s) { return s[s.length - 1]; }
+  function fx(v) { return pct(v * 100, 1, true).replace('-', '−'); }       // fracción → "+12,3%"
+  function fxs(v) { return pct(Math.abs(v * 100), 1); }                    // sin signo
+  function fechaL(f) { return +f.slice(8, 10) + ' de ' + MESL[+f.slice(5, 7) - 1] + (f.slice(0, 4) !== hoyISO().slice(0, 4) ? ' de ' + f.slice(0, 4) : ''); }
+  function fechaC(f) { return +f.slice(8, 10) + ' ' + MES[+f.slice(5, 7) - 1] + ' ' + f.slice(2, 4); }
+  function dinero(v, d) { return '$' + nf(v, d || 0); }
+  function errBCRA() { return error('No pudimos traer los datos del BCRA en este momento.'); }
+
+  // campos
+  function cPesos(id, l, v) { return '<label class="ad-f">' + esc(l) + '<input id="' + id + '" inputmode="numeric" autocomplete="off" value="' + nf(v, 0) + '"></label>'; }
+  function cNum(id, l, v) { return '<label class="ad-f">' + esc(l) + '<input id="' + id + '" inputmode="decimal" autocomplete="off" value="' + esc(String(v).replace('.', ',')) + '"></label>'; }
+  function cSel(id, l, opts, v) { return '<label class="ad-f">' + esc(l) + '<select id="' + id + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(v) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></label>'; }
+  function cFecha(id, l, v, min) { return '<label class="ad-f">' + esc(l) + '<input id="' + id + '" type="date" min="' + min + '" max="' + hoyISO() + '" value="' + v + '"></label>'; }
+  function meses(desde, hasta) { var o = [], m = hasta; while (m >= desde) { o.push([m, perLargo(m).replace(/^./, function (c) { return c.toUpperCase(); })]); m = CalcAR.addMeses(m, -1); } return o; }
+  function leer(id) { var el = $(id); if (!el) return 0; var s = el.value.replace(/\./g, '').replace(',', '.').replace(/[^\d.]/g, ''); return parseFloat(s) || 0; }
+  function vivo(ids, fn) {
+    ids.forEach(function (id) {
+      var el = $(id); if (!el) return;
+      if (el.getAttribute('inputmode') === 'numeric') el.addEventListener('input', function () { var d = el.value.replace(/\D/g, '').slice(0, 13); el.value = d ? Number(d).toLocaleString('es-AR') : ''; });
+      el.addEventListener(el.tagName === 'SELECT' || el.type === 'date' ? 'change' : 'input', fn);
+    });
+    fn();
+  }
+
+  // armazón: datos a la izquierda, resultado a la derecha
+  function hz(tIn, campos, idOut) {
+    return '<div class="hz"><section class="ad-card hz-in"><div class="ad-card__h"><h3>' + esc(tIn) + '</h3></div><div class="hz-campos">' + campos + '</div></section>' +
+      '<section class="hz-out" id="' + idOut + '" aria-live="polite">' + skel(260) + '</section></div>';
+  }
+  function salida(k, v, s, tono, mini, ver) {
+    return '<span class="hz-k">' + k + '</span><span class="hz-v' + (tono ? ' ' + tono : '') + '">' + v + '</span>' + (s ? '<span class="hz-s">' + s + '</span>' : '') +
+      '<div class="hz-cs">' + mini.join('') + '</div>' + (ver ? '<p class="hz-ver">' + ver + '</p>' : '');
+  }
+  function fuente(txt) { return '<p class="ad-nota">' + txt + ' No es recomendación de inversión.</p>'; }
+  function vigente(sec) { return st.sec === sec; }
+
+  /* Alquiler */
+  function renderAlquiler(body) {
+    var sec = 'datos-alquiler';
+    body.innerHTML = skel(420);
+    Promise.all([bcra(27), bcra(40)]).then(function (r) {
+      if (!vigente(sec)) return;
+      var ipc = r[0], icl = r[1], hoy = hoyISO(), hm = hoy.slice(0, 7), A = st.tp.alq || (st.tp.alq = { monto: 500000, ini: CalcAR.addMeses(hm, -10), ind: 'ipc', cada: '3' });
+      body.innerHTML = hz('Tu contrato', cPesos('tpAM', 'Alquiler inicial', A.monto) + cSel('tpAI', 'Empezó en', meses('2020-07', hm), A.ini) +
+        '<div class="hz-2">' + cSel('tpAX', 'Ajusta por', [['ipc', 'IPC'], ['icl', 'ICL']], A.ind) + cSel('tpAC', 'Cada', [['3', '3 meses'], ['4', '4 meses'], ['6', '6 meses'], ['12', '12 meses']], A.cada) + '</div>', 'tpAO') +
+        tarjeta('Todos los ajustes', 'desde el inicio', '<div class="ad-scroll" id="tpAT"></div>') +
+        fuente('IPC: suba compuesta de los últimos meses publicados al momento de cada ajuste (si ajusta el 1 de abril, cuenta hasta febrero, porque marzo sale a mitad de abril). ICL: cociente del índice entre las dos fechas, igual que la calculadora del BCRA. Si tu contrato usa otra regla, vale lo que dice el contrato. Fuente: API del BCRA, inflación mensual e ICL.');
+      vivo(['tpAM', 'tpAI', 'tpAX', 'tpAC'], function () {
+        A.monto = leer('tpAM'); A.ini = $('tpAI').value; A.ind = $('tpAX').value; A.cada = $('tpAC').value;
+        if (!A.monto) return;
+        var o = CalcAR.alquiler({ monto: A.monto, ini: A.ini, indice: A.ind, cada: +A.cada, ipc: ipc, icl: icl, hoy: hoy }), p = o.prox;
+        $('tpAO').innerHTML = salida('Pagás hoy', dinero(o.hoy), 'Por mes, con los ajustes hasta hoy', '', [
+          cifra('Próximo ajuste', dinero(p.monto), 'Desde el 1 de ' + esc(perLargo(p.mes)) + ' · ' + fx(p.suba) + (p.estimado ? ' · estimado' : '')),
+          cifra('Suba desde el inicio', fx(o.total), 'Contra ' + dinero(A.monto) + ' al empezar'),
+          cifra('Último dato usado', esc(perCorto(A.ind === 'ipc' ? o.ultMes : ult(icl).fecha.slice(0, 7))), A.ind === 'ipc' ? 'Inflación del INDEC' : 'ICL del ' + esc(fechaC(ult(icl).fecha)))],
+          'En ' + esc(perLargo(p.mes)) + ' tu alquiler pasa de <b>' + dinero(o.hoy) + '</b> a <b>' + dinero(p.monto) + '</b>.' + (p.estimado ? ' Todavía no salió toda la inflación que usa ese ajuste: los meses que faltan se estiman con el promedio de los últimos tres.' : ''));
+        $('tpAT').innerHTML = '<table class="ad-tab hz-tab"><thead><tr><th>Desde</th><th>Suba</th><th>Alquiler</th><th>Cómo se calculó</th></tr></thead><tbody>' +
+          '<tr><td>' + esc(perLargo(A.ini)) + '</td><td>—</td><td><b>' + dinero(A.monto) + '</b></td><td>Inicio del contrato</td></tr>' +
+          o.filas.map(function (f) {
+            var como = A.ind === 'ipc' ? 'Inflación de ' + perCorto(f.desde) + ' a ' + perCorto(f.hasta) : 'ICL del ' + fechaC(f.desde) + ' al ' + fechaC(f.hasta);
+            return '<tr' + (f.futuro ? ' class="hz-fut"' : '') + '><td>' + esc(perLargo(f.mes)) + (f.futuro ? ' <span class="ad-prov">próximo</span>' : '') + '</td><td>' + fx(f.suba) + '</td><td><b>' + dinero(f.monto) + '</b></td><td>' + esc(como) + (f.estimado ? ' (estimado)' : '') + '</td></tr>';
+          }).join('') + '</tbody></table>';
+      });
+    }).catch(function (e) { if (vigente(sec)) body.innerHTML = errBCRA(); console.warn('[tu-plata]', e.message); });
+  }
+
+  /* Sueldo */
+  function renderSueldo(body) {
+    var sec = 'datos-sueldo';
+    body.innerHTML = skel(420);
+    bcra(27).then(function (ipc) {
+      if (!vigente(sec)) return;
+      var um = ult(ipc).fecha.slice(0, 7), S = st.tp.sue || (st.tp.sue = { antes: 1200000, mes: CalcAR.addMeses(um, -6), hoy: 1350000 });
+      body.innerHTML = hz('Tu sueldo', cPesos('tpSA', 'Sueldo antes del último aumento', S.antes) + cSel('tpSM', 'Mes del aumento', meses('2017-01', um), S.mes) + cPesos('tpSH', 'Sueldo hoy', S.hoy), 'tpSO') +
+        tarjeta('Tu aumento contra la inflación', '', '<div id="tpSB"></div>') +
+        fuente('Inflación mensual del INDEC (vía API del BCRA), desde el mes del aumento inclusive hasta el último dato publicado. Usá el sueldo de bolsillo o el bruto, pero el mismo en los dos casilleros.');
+      vivo(['tpSA', 'tpSM', 'tpSH'], function () {
+        S.antes = leer('tpSA'); S.mes = $('tpSM').value; S.hoy = leer('tpSH');
+        if (!S.antes || !S.hoy) return;
+        var o = CalcAR.sueldo({ antes: S.antes, mes: S.mes, hoy: S.hoy, ipc: ipc }), gano = o.real >= 0;
+        $('tpSO').innerHTML = salida(gano ? 'Le ganaste a la inflación' : 'Perdiste contra la inflación', fx(o.real), 'De poder de compra, de ' + esc(perCorto(S.mes)) + ' a ' + esc(perCorto(o.ultMes)), gano ? 'bien' : 'mal', [
+          cifra('Inflación', fx(o.inf), o.meses + (o.meses === 1 ? ' mes' : ' meses') + ' de datos'),
+          cifra('Tu aumento', fx(o.aum), 'De ' + dinero(S.antes) + ' a ' + dinero(S.hoy)),
+          cifra('Para empatar', dinero(o.empatar), 'Lo que tendrías que cobrar hoy')],
+          gano ? 'Tu sueldo compra hoy un <b>' + fxs(o.real) + ' más</b> que antes del aumento.' : 'Tu sueldo compra hoy un <b>' + fxs(o.real) + ' menos</b>. Para recuperar lo perdido te falta un aumento de <b>' + fxs(o.empatar / S.hoy - 1) + '</b>.');
+        $('tpSB').innerHTML = barras([{ n: 'Inflación', v: o.inf * 100 }, { n: 'Tu aumento', v: o.aum * 100, yo: true }], fPct);
+      });
+    }).catch(function (e) { if (vigente(sec)) body.innerHTML = errBCRA(); console.warn('[tu-plata]', e.message); });
+  }
+
+  /* Plazo fijo, dólar o inflación */
+  function renderAhorro(body) {
+    var sec = 'datos-ahorro';
+    body.innerHTML = skel(420);
+    Promise.all([bcra(1207), bcra(30), adatos('cotizaciones/dolares/bolsa'), bcra(29)]).then(function (r) {
+      if (!vigente(sec)) return;
+      var tna = r[0], cer = r[1], mep = r[2].filter(function (x) { return x.fecha >= '2022-01-01' && x.compra; }), rem = r[3], hoy = hoyISO();
+      var P = st.tp.ah || (st.tp.ah = { monto: 1000000, desde: hace(365) }), min = cer[0].fecha > tna[0].fecha ? cer[0].fecha : tna[0].fecha;
+      var t = ult(tna), re = ult(rem), tr = CalcAR.tasaReal(t.valor, re.valor);
+      body.innerHTML = hz('Tu plata', cPesos('tpPM', 'Monto en pesos', P.monto) + cFecha('tpPD', 'Desde', P.desde, min), 'tpPO') +
+        '<section class="ad-chart"><div class="ad-chart__h"><div><div class="ad-chart__t">Cómo le fue a cada opción</div></div></div><div class="ad-leg" id="tpPL"></div><div class="ad-plot" id="tpPG"></div></section>' +
+        '<section class="ad-grupo"><div class="ad-grupo__h"><h2>Desde hoy</h2></div>' + cifras([
+          cifra('Plazo fijo a 30 días', nf(t.valor, 1) + '%', 'Tasa anual (TNA) · ' + fxs(tr.tea) + ' por año renovando'),
+          cifra('Inflación esperada', nf(re.valor, 1) + '%', 'Próximos 12 meses, según el REM'),
+          cifra('Tasa real esperada', fx(tr.real), tr.real >= 0 ? 'Le gana a la inflación esperada' : 'Pierde contra la inflación esperada', signo(tr.real))]) + '</section>' +
+        fuente('Plazo fijo renovado cada 30 días con la tasa promedio del sistema de cada fecha (BCRA), inflación medida con el CER (BCRA) y dólar MEP de ArgentinaDatos (comprás al precio de venta, vendés al de compra). Sin impuestos ni comisiones. La inflación esperada es la mediana del REM, la encuesta del BCRA a analistas.');
+      vivo(['tpPM', 'tpPD'], function () {
+        P.monto = leer('tpPM'); P.desde = $('tpPD').value || P.desde;
+        if (P.desde < min) P.desde = min;
+        if (!P.monto || P.desde >= hoy) return;
+        var o = CalcAR.plazoFijo({ monto: P.monto, desde: P.desde, hoy: hoy, tna: tna, cer: cer, mep: mep }), pf = o.pf >= o.mep;
+        var mejor = pf ? o.pf : o.mep, real = pf ? o.realPf : o.realMep;
+        $('tpPO').innerHTML = salida(pf ? 'Ganó el plazo fijo' : 'Ganó el dólar MEP', dinero(mejor), 'Desde el ' + esc(fechaL(P.desde)) + ' · ' + (real >= 0 ? 'le ganó a la inflación por ' + fxs(real) : 'quedó ' + fxs(real) + ' debajo de la inflación'), '', [
+          cifra('Plazo fijo', dinero(o.pf), o.ren + ' renovaciones · real <span class="ad-d ' + (o.realPf >= 0 ? 'bien' : 'mal') + '">' + fx(o.realPf) + '</span>'),
+          cifra('Dólar MEP', dinero(o.mep), 'US$ ' + nf(o.usd, 0) + ' · real <span class="ad-d ' + (o.realMep >= 0 ? 'bien' : 'mal') + '">' + fx(o.realMep) + '</span>'),
+          cifra('Para empatar la inflación', dinero(o.empatar), 'Inflación del período: ' + fx(o.infl))],
+          Math.max(o.pf, o.mep) >= o.empatar ? '<b>' + (pf ? 'El plazo fijo' : 'El dólar') + '</b> fue la opción que más poder de compra cuidó en este período.' : '<b>Ninguna le ganó a la inflación</b> en este período.');
+        limpiarCharts();
+        var sr = CalcAR.plazoFijoSerie({ monto: P.monto, desde: P.desde, hoy: hoy, cer: cer, mep: mep }, o);
+        grafico($('tpPG'), $('tpPL'), [{ nombre: 'Plazo fijo', color: ORO, datos: sr.pf }, { nombre: 'Dólar MEP', color: C[1], datos: sr.mep }, { nombre: 'Inflación', color: C[2], datos: sr.inf }],
+          function (v) { return dinero(v); }, function (t) { return /^\d{4}-\d{2}-\d{2}$/.test(t) ? fechaC(t) : t; });
+      });
+    }).catch(function (e) { if (vigente(sec)) body.innerHTML = errBCRA(); console.warn('[tu-plata]', e.message); });
+  }
+
+  /* Crédito UVA */
+  function renderUVA(body) {
+    var sec = 'datos-uva';
+    body.innerHTML = skel(420);
+    Promise.all([bcra(31), bcra(29), bcra(3963)]).then(function (r) {
+      if (!vigente(sec)) return;
+      var u = ult(r[0]), re = ult(r[1]), h = ult(r[2]);
+      var U = st.tp.uva || (st.tp.uva = { monto: 80000000, anios: '20', tasa: Math.round(h.valor * 10) / 10 });
+      body.innerHTML = hz('Tu crédito', cPesos('tpUM', 'Monto del préstamo', U.monto) + '<div class="hz-2">' + cSel('tpUA', 'Plazo', [['5', '5 años'], ['10', '10 años'], ['15', '15 años'], ['20', '20 años'], ['25', '25 años'], ['30', '30 años']], U.anios) +
+        cNum('tpUT', 'Tasa anual (%)', U.tasa) + '</div>', 'tpUO') +
+        tarjeta('Cómo sube la cuota', 'si la inflación es la del REM', '<div class="ad-scroll" id="tpUT2"></div>') +
+        fuente('Sistema francés: la cuota es fija en UVA y en pesos sigue a la UVA, que sube con la inflación. UVA del día y tasa promedio de los hipotecarios UVA (BCRA, ' + esc(fechaC(h.fecha)) + '); inflación esperada a 12 meses del REM. Los bancos suelen pedir que la cuota no pase el 25% del ingreso.');
+      vivo(['tpUM', 'tpUA', 'tpUT'], function () {
+        U.monto = leer('tpUM'); U.anios = $('tpUA').value; U.tasa = leer('tpUT');
+        if (!U.monto) return;
+        var o = CalcAR.uva({ monto: U.monto, anios: +U.anios, tasa: U.tasa, uva: u.valor, rem: re.valor });
+        $('tpUO').innerHTML = salida('Primera cuota', dinero(o.c0), nf(o.cuotaUva, 1) + ' UVA por mes · la UVA vale ' + dinero(u.valor, 2), '', [
+          cifra('En 12 meses', dinero(o.c12), 'Si la inflación es ' + nf(re.valor, 1) + '%'),
+          cifra('Ingreso necesario', dinero(o.ingreso), 'Para que la cuota sea el 25%'),
+          cifra('Debés', nf(o.uvas, 0) + ' UVA', 'Equivalen hoy a ' + dinero(U.monto))],
+          'La cuota no cambia en UVA: lo que sube es la UVA. Si tu sueldo sube con la inflación, la cuota pesa lo mismo.');
+        $('tpUT2').innerHTML = '<table class="ad-tab hz-tab"><thead><tr><th>Cuándo</th><th>Cuota</th><th>Ingreso necesario</th></tr></thead><tbody>' +
+          [[0, 'Hoy'], [6, 'En 6 meses'], [12, 'En 1 año'], [24, 'En 2 años']].map(function (x) { var c = o.en(x[0]); return '<tr><td>' + x[1] + '</td><td><b>' + dinero(c) + '</b></td><td>' + dinero(c / 0.25) + '</td></tr>'; }).join('') + '</tbody></table>';
+      });
+    }).catch(function (e) { if (vigente(sec)) body.innerHTML = errBCRA(); console.warn('[tu-plata]', e.message); });
+  }
+
+  /* Dólar y banda + semáforo */
+  function datosDolar() {
+    return Promise.all([bcra(5), bcra(1), bcra(1207), bcra(29), adatos('cotizaciones/dolares/contadoconliqui'), adatos('finanzas/indices/riesgo-pais/ultimo')]).then(function (r) {
+      var may = r[0], m = ult(may), res = r[1], ccl = ult(r[4]), B = CalcAR.BANDA, margen = B.techo / m.valor - 1, brecha = ccl.venta / m.valor - 1;
+      var r0 = CalcAR.valorEn(res, hace(30)) || res[0], tr = CalcAR.tasaReal(ult(r[2]).valor, ult(r[3]).valor);
+      return { may: may, m: m, ccl: ccl, margen: margen, brecha: brecha,
+        s: CalcAR.semaforo({ margen: margen, brecha: brecha, rp: r[5].valor, res30: ult(res).valor / r0.valor - 1, real: tr.real }) };
+    });
+  }
+  function renderDolar(body) {
+    var sec = 'datos-dolar';
+    body.innerHTML = '<div class="ad-cs">' + [1, 2, 3, 4].map(function () { return skel(104); }).join('') + '</div>' + skel(420);
+    datosDolar().then(function (D) {
+      if (!vigente(sec)) return;
+      var may = D.may, m = D.m, ccl = D.ccl, B = CalcAR.BANDA, margen = D.margen, brecha = D.brecha, s = D.s;
+      var col = s.total < 35 ? 'bien' : s.total < 60 ? 'med' : 'mal';
+      body.innerHTML = cifras([
+        cifra('Dólar mayorista', dinero(m.valor, 2), 'A3500 · ' + esc(fechaC(m.fecha))),
+        cifra('Techo de la banda', dinero(B.techo, 2), 'Al ' + esc(fechaL(B.al))),
+        cifra('Margen hasta el techo', fx(margen), 'Lo que puede subir sin que venda el BCRA'),
+        cifra('Brecha con el CCL', fx(brecha), 'CCL ' + dinero(ccl.venta, 0))]) +
+        '<section class="ad-chart"><div class="ad-chart__h"><div><div class="ad-chart__t">El mayorista y el techo</div></div></div><div class="ad-leg" id="tpDL"></div><div class="ad-plot" id="tpDG"></div></section>' +
+        tarjeta('Semáforo cambiario', '<span class="ad-prov">en prueba</span>',
+          '<div class="hz-sem"><div class="hz-sem__n ' + col + '"><b>' + Math.round(s.total) + '</b><span>' + s.estado + '</span></div>' +
+          '<div class="hz-sem__g"><div class="hz-sem__bar"><i style="left:' + s.total.toFixed(1) + '%"></i></div><div class="hz-sem__e"><span>0 · calma</span><span>100 · tensión</span></div></div></div>' +
+          '<div class="hz-sem__l">' + s.comps.map(function (c) {
+            var k = c.p < 35 ? 'bien' : c.p < 60 ? 'med' : 'mal';
+            return '<div class="hz-sem__f"><span>' + esc(c.n) + '</span><b>' + (c.u === 'pb' ? nf(c.v, 0) + ' pb' : fx(c.v)) + '</b><span class="hz-sem__t"><i class="' + k + '" style="width:' + Math.max(3, c.p).toFixed(1) + '%"></i></span><em>' + Math.round(c.p) + '</em></div>';
+          }).join('') + '</div>') +
+        fuente('Dólar mayorista A3500 y reservas (BCRA), CCL y riesgo país (ArgentinaDatos). El techo de la banda lo publica el BCRA y desde 2026 se mueve con la inflación de dos meses antes. Semáforo: cinco señales que mira una mesa de dinero, de 0 (calma) a 100 (tensión); los umbrales son nuestros y los estamos probando contra la historia.');
+      grafico($('tpDG'), $('tpDL'), [{ nombre: 'Mayorista', color: ORO, datos: may.map(function (x) { return { time: x.fecha, value: x.valor }; }) }],
+        function (v) { return dinero(v, 2); }, function (t) { return /^\d{4}-\d{2}-\d{2}$/.test(t) ? fechaC(t) : t; },
+        { lineas: [{ precio: B.techo, color: C[2], titulo: 'Techo' }] });
+    }).catch(function (e) { if (vigente(sec)) body.innerHTML = errBCRA(); console.warn('[tu-plata]', e.message); });
+  }
+
+  /* Resumen: una tarjeta por herramienta, con el dato del día */
+  function tileTP(sec, nombre, etq, valor, sub, sp) {
+    return '<button type="button" class="ad-kpi" data-ad-ir="' + sec + '"><span class="ad-kpi__l"><span>' + esc(nombre) + '</span><span>' + esc(etq) + '</span></span>' +
+      '<span class="ad-kpi__v">' + valor + '</span>' + (sp || '') + '<span class="ad-kpi__s">' + sub + '</span></button>';
+  }
+  function resumenTuPlata() {
+    var hm = hoyISO().slice(0, 7), sig = CalcAR.addMeses(hm, 1);
+    function poner(i, html) { var b = $('adTP'); if (b && b.children[i]) b.children[i].outerHTML = html; }
+    bcra(27).then(function (ipc) {
+      var a = CalcAR.alquiler({ monto: 100, ini: CalcAR.addMeses(sig, -3), indice: 'ipc', cada: 3, ipc: ipc, icl: [], hoy: hoyISO() }).filas[0];
+      var i12 = CalcAR.inflUlt(ipc, 12), um = ult(ipc).fecha.slice(0, 7);
+      poner(0, tileTP('datos-alquiler', 'Alquiler por IPC', 'ajusta en ' + perCorto(sig), fx(a.suba), 'Lo que sube un contrato trimestral que ajusta el 1 de ' + esc(MESL[+sig.slice(5) - 1]) + (a.estimado ? ' (estimado)' : ''), spark(ipc.slice(-24).map(function (x) { return x.valor; }), 'ad-kpi__sp', true)));
+      poner(1, tileTP('datos-sueldo', 'Sueldo contra inflación', 'a ' + perCorto(um), fx(i12), 'Lo que tuvo que subir tu sueldo en 12 meses para no perder', spark(ipc.slice(-24).map(function (x) { return x.valor; }), 'ad-kpi__sp', true)));
+    }).catch(function () {});
+    Promise.all([bcra(1207), bcra(29)]).then(function (r) {
+      var t = ult(r[0]), tr = CalcAR.tasaReal(t.valor, ult(r[1]).valor);
+      poner(2, tileTP('datos-ahorro', 'Plazo fijo o dólar', 'tasa real', '<span class="ad-d ' + (tr.real >= 0 ? 'bien' : 'mal') + '">' + fx(tr.real) + '</span><small>esperada</small>', 'Plazo fijo a ' + nf(t.valor, 1) + '% TNA contra la inflación que espera el REM', spark(r[0].slice(-365).map(function (x) { return x.valor; }), 'ad-kpi__sp')));
+    }).catch(function () {});
+    Promise.all([bcra(31), bcra(3963)]).then(function (r) {
+      poner(3, tileTP('datos-uva', 'Crédito UVA', fechaC(ult(r[0]).fecha), dinero(ult(r[0]).valor, 2), 'Valor de la UVA · hipotecarios al ' + nf(ult(r[1]).valor, 1) + '% más UVA', spark(r[0].slice(-365).map(function (x) { return x.valor; }), 'ad-kpi__sp')));
+    }).catch(function () {});
+    bcra(5).then(function (may) {
+      var m = ult(may), mg = CalcAR.BANDA.techo / m.valor - 1;
+      poner(4, tileTP('datos-dolar', 'Dólar y banda', fechaC(m.fecha), fx(mg) + '<small>hasta el techo</small>', 'Mayorista ' + dinero(m.valor, 2) + ' · techo ' + dinero(CalcAR.BANDA.techo, 2), spark(may.slice(-180).map(function (x) { return x.valor; }), 'ad-kpi__sp')));
+    }).catch(function () {});
+    datosDolar().then(function (D) {
+      var s = D.s, k = s.total < 35 ? 'bien' : s.total < 60 ? 'med' : 'mal';
+      poner(5, tileTP('datos-dolar', 'Semáforo cambiario', 'en prueba', '<span class="hz-st ' + k + '">' + Math.round(s.total) + '</span><small>' + s.estado.toLowerCase() + '</small>',
+        'Cinco señales del mercado de cambios, de 0 (calma) a 100 (tensión)', '<span class="hz-mini"><i style="left:' + s.total.toFixed(1) + '%"></i></span>'));
+    }).catch(function () {});
+  }
+
   /* ───────────── armado, navegación y eventos ───────────── */
   function armar() {
     if (st.armado) return;
@@ -730,6 +985,11 @@
     else if (sec === 'datos-rubros' || sec === 'datos-regiones') renderInflacion(body);
     else if (sec === 'datos-calculadora') renderCalculadora(body);
     else if (sec === 'datos-explorador') renderExplorador(body);
+    else if (sec === 'datos-alquiler') renderAlquiler(body);
+    else if (sec === 'datos-sueldo') renderSueldo(body);
+    else if (sec === 'datos-ahorro') renderAhorro(body);
+    else if (sec === 'datos-uva') renderUVA(body);
+    else if (sec === 'datos-dolar') renderDolar(body);
     else renderCalendario(body);
   }
   function onClick(e) {
