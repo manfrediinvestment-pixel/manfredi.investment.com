@@ -34,6 +34,11 @@ const PRICE = { inLow: 0.10, outLow: 0.50, inHigh: 0.50, outHigh: 2.50, tierToke
 const BUDGET_USD = 0.09;            // tope por consulta; deja margen hasta USD 0,10 por errores de estimacion
 const SEARCH_INPUT_RESERVE = 20000; // tokens de entrada que puede sumar cada resultado de busqueda
 const PROMPT_GUARD = 88000;         // con mas prompt que esto ya no se buscan datos: se escribe
+// Sin informe de Manfredi, el modelo tiene que juntar todo (comparables,
+// consenso, balances): en profunda se amplia el tope y las busquedas.
+const SIN_INFORME = { budget: 0.15, maxSearches: 9, maxIter: 14, searchesPerCall: 3, searchReserve: 14000 };
+// Analisis de empresas sin informe: se guardan y se reutilizan unos dias.
+const ANALISIS_TTL = 60 * 60 * 24 * 3;
 const MODES = {
     rapida:   { effort: 'low',    maxIter: 4,  maxOut: 6000,  minFinal: 800,  searchesPerCall: 1, maxSearches: 2 },
     profunda: { effort: 'medium', maxIter: 10, maxOut: 32000, minFinal: 5000, searchesPerCall: 2, maxSearches: 4 }
@@ -184,7 +189,7 @@ function chooseMode(text, requested) {
 // ─── Herramientas ───────────────────────────────────────────────────────────
 // La lista es fija por modo (solo cambia max_uses de la busqueda) para que el
 // prefijo tools + system quede en cache entre consultas.
-function buildTools(mode) {
+function buildTools(mode, searches) {
     return [
         {
             name: 'get_manfredi_report',
@@ -229,7 +234,7 @@ function buildTools(mode) {
             // Haiku 5.5 no admite la variante _20260209 (filtrado dinamico); va la basica.
             type: 'web_search_20250305',
             name: 'web_search',
-            max_uses: MODES[mode].searchesPerCall
+            max_uses: searches || MODES[mode].searchesPerCall
         }
     ];
 }
@@ -395,6 +400,7 @@ async function toolGetManfrediReport(input, ctx) {
             texto = compactReport(htmlToText(await r.text()), cap);
             try { await ctx.env.WARREN_KV.put(kvKey, texto, { expirationTtl: 60 * 60 * 24 * 60 }); } catch (e) { /* sin cupo de escrituras: sigue sin cache */ }
         }
+        ctx.leyoInforme = true;
         return { ticker, url, fecha_informe: entry.f, trimestre: entry.q, tesis: entry.tesis, nota: 'Version resumida del informe: tablas completas y el comienzo de cada seccion.', texto };
     } catch (e) {
         return { error: 'No se pudo leer el informe de ' + ticker + '.', url };
@@ -678,25 +684,28 @@ async function handleChat(request, env, ctxWait) {
 
     const run = async () => {
         const toolCtx = { env, mercados: mercadosLoader(env) };
-        const tools = buildTools(mode);
+        let tools = buildTools(mode), spc = cfg.searchesPerCall, searchReserve = SEARCH_INPUT_RESERVE;
         const messages = history.slice();
         let spent = 0, lastPrompt = 0, lastOut = 0, pendingChars = JSON.stringify(messages).length + WARREN_SYSTEM.length + 6000;
         let finalText = '', usedTool = false, cutByBudget = false, steps = 0, retriedEmpty = false;
         let toolsAllowed = true, toolsClosedNoted = false, searchesUsed = 0;
+        let budget = BUDGET_USD, maxSearches = cfg.maxSearches, maxIter = cfg.maxIter, ampliado = false, desdeCache = null;
+        // Reutilizar: primera pregunta, profunda y corta (pedido generico de analisis).
+        const reusable = mode === 'profunda' && history.length === 1 && lastUser.length <= 220;
         const t0 = Date.now();
 
         send('step', { label: mode === 'profunda' ? 'Armando el plan del análisis' : 'Pensando' });
         try {
-            for (let iter = 0; iter < cfg.maxIter; iter++) {
+            for (let iter = 0; iter < maxIter; iter++) {
                 // Dimensionar la llamada con lo que queda de presupuesto.
                 const estIn = (lastPrompt ? lastPrompt + lastOut : 0) + Math.ceil(pendingChars / 2.5);
                 let maxTokens = 0;
-                if (searchesUsed >= cfg.maxSearches || estIn + cfg.searchesPerCall * SEARCH_INPUT_RESERVE > PROMPT_GUARD) toolsAllowed = false;
+                if (searchesUsed >= maxSearches || estIn + spc * searchReserve > PROMPT_GUARD) toolsAllowed = false;
                 for (const withTools of toolsAllowed ? [true, false] : [false]) {
-                    const searchIn = withTools ? cfg.searchesPerCall * SEARCH_INPUT_RESERVE : 0;
+                    const searchIn = withTools ? spc * searchReserve : 0;
                     const { pin, pout } = priceFor(estIn + searchIn);
-                    const reserve = (estIn + searchIn) * pin / 1e6 + (withTools ? cfg.searchesPerCall * PRICE.search : 0);
-                    maxTokens = Math.min(cfg.maxOut, Math.floor((BUDGET_USD - spent - reserve) / pout * 1e6));
+                    const reserve = (estIn + searchIn) * pin / 1e6 + (withTools ? spc * PRICE.search : 0);
+                    maxTokens = Math.min(cfg.maxOut, Math.floor((budget - spent - reserve) / pout * 1e6));
                     if (maxTokens >= cfg.minFinal || !withTools) { toolsAllowed = withTools; break; }
                 }
                 if (maxTokens < 600) { cutByBudget = true; break; }
@@ -765,10 +774,39 @@ async function handleChat(request, env, ctxWait) {
                     return { type: 'tool_result', tool_use_id: b.id, content, is_error: !!(out && out.error) };
                 }));
                 messages.push({ role: 'user', content: results });
+
+                // Empresa sin informe: buscar un analisis reciente guardado de ese ticker.
+                if (reusable && iter === 0 && !toolCtx.leyoInforme) {
+                    const syms = calls.filter(b => b.name === 'get_market_data').map(b => String((b.input && b.input.symbol) || '').toUpperCase().trim()).filter(Boolean);
+                    if (syms.length === 1 && !(cat && cat[syms[0]])) {
+                        try { desdeCache = await env.WARREN_KV.get('analisis_v1:' + syms[0], 'json'); } catch (e) { desdeCache = null; }
+                        if (desdeCache && desdeCache.texto) { finalText = desdeCache.texto; break; }
+                        desdeCache = null;
+                    }
+                }
+                // Sin informe en profunda: mas presupuesto y busquedas para comparables, consenso y balances.
+                if (mode === 'profunda' && !ampliado && !toolCtx.leyoInforme) {
+                    ampliado = true; budget = SIN_INFORME.budget; maxSearches = SIN_INFORME.maxSearches; maxIter = SIN_INFORME.maxIter;
+                    spc = SIN_INFORME.searchesPerCall; searchReserve = SIN_INFORME.searchReserve; tools = buildTools(mode, spc);
+                    // Sin esta lista el modelo escribe tras 1 o 2 busquedas y deja patas del blend vacias.
+                    if (results.length) results[results.length - 1].content += '\n\n[Nota para el análisis] ' + ('Esta empresa no tiene informe de Manfredi. Antes de escribir, conseguí con web_search lo que todavía no tengas (te quedan ' + Math.max(0, maxSearches - searchesUsed) + ' búsquedas, como mucho ' + spc + ' por vuelta: priorizá las que más pesan en el valor): 1) consenso de Wall Street: precio objetivo promedio, cantidad de analistas y fecha; 2) múltiplos actuales (P/E, EV/EBITDA o P/TBV según el sector) de 4 a 6 comparables: pedí primero get_market_data de cada par (trae P/E y ROE, no gasta búsquedas) y usá web_search solo para los que no estén; 3) el rango histórico de 3 a 5 años de los múltiplos propios de la empresa, para la reversión a la media (si no aparece, usá get_price_history de 180 días junto con el P/E actual para estimar el múltiplo medio del período y decilo); 4) si la empresa reporta en otra moneda, el tipo de cambio de hoy y el ratio del ADR; 5) los datos oficiales del último trimestre (relación con inversores o regulador). Recién con eso escribí el informe con el blend completo de cuatro patas. Cuando escribas, la primera línea es el bloque ```informe: no narres qué vas a buscar ni qué buscaste.');
+                }
                 send('step', { label: mode === 'profunda' ? 'Cruzando los datos y escribiendo' : 'Escribiendo' });
-                if (iter === cfg.maxIter - 2) toolsAllowed = false; // la ultima vuelta es para escribir
+                if (iter === maxIter - 2) toolsAllowed = false; // la ultima vuelta es para escribir
             }
 
+            if (desdeCache) {
+                const f = new Date(desdeCache.ts).toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: 'long' });
+                finalText += '\n\n*Análisis de Warren del ' + f + ', con los datos de ese día. Se renueva cada 3 días.*';
+                send('step', { label: 'Análisis reciente de Warren encontrado' });
+            } else if (reusable && finalText && !cutByBudget && !toolCtx.leyoInforme) {
+                const m = /^\s*```informe\s*\n([^\n]+)\n```/.exec(finalText);
+                let meta = null; try { meta = m && JSON.parse(m[1]); } catch (e) {}
+                const tk = meta && meta.tipo === 'empresa' && Array.isArray(meta.tickers) && meta.tickers.length === 1 ? String(meta.tickers[0]).toUpperCase() : null;
+                if (tk && !(cat && cat[tk])) {
+                    try { await env.WARREN_KV.put('analisis_v1:' + tk, JSON.stringify({ texto: finalText, ts: Date.now() }), { expirationTtl: ANALISIS_TTL }); } catch (e) { /* sin cupo de escrituras */ }
+                }
+            }
             if (!finalText) finalText = 'No pude completar el análisis dentro del límite de esta consulta. Probá con una pregunta más acotada.';
             else if (cutByBudget) finalText += '\n\n*El análisis llegó al límite de extensión de una consulta. Pedime que profundice en la sección que te interese y sigo desde ahí.*';
 
@@ -779,8 +817,8 @@ async function handleChat(request, env, ctxWait) {
                     });
                 } catch (e) { console.error('[warren] restar-consulta error:', e && e.message); }
             }
-            console.log('[warren] consulta', JSON.stringify({ mode, usd: +spent.toFixed(4), steps, secs: Math.round((Date.now() - t0) / 1000), cut: cutByBudget }));
-            await send('done', { response: finalText, mode, usedTool, costo_usd: isAdmin ? +spent.toFixed(4) : undefined });
+            console.log('[warren] consulta', JSON.stringify({ mode, usd: +spent.toFixed(4), steps, secs: Math.round((Date.now() - t0) / 1000), cut: cutByBudget, ampliado, cache: !!desdeCache, busquedas: searchesUsed }));
+            await send('done', { response: finalText, mode, usedTool, costo_usd: isAdmin ? +spent.toFixed(4) : undefined, diag: isAdmin ? { ampliado, cache: !!desdeCache, busquedas: searchesUsed, leyoInforme: !!toolCtx.leyoInforme } : undefined });
         } catch (err) {
             console.error('Warren worker error:', err && err.message, err && err.stack);
             await send('error', { message: 'Hubo un error inesperado. Probá de nuevo en un momento.' });
