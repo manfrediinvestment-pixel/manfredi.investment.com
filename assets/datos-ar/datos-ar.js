@@ -771,7 +771,7 @@
       if (!vigente(sec)) return;
       var ipc = r[0], icl = r[1], hoy = hoyISO(), hm = hoy.slice(0, 7), A = st.tp.alq || (st.tp.alq = { monto: 500000, ini: CalcAR.addMeses(hm, -10), ind: 'ipc', cada: '3' });
       body.innerHTML = hz('Tu contrato', cPesos('tpAM', 'Alquiler inicial', A.monto) + cSel('tpAI', 'Empezó en', meses('2020-07', hm), A.ini) +
-        '<div class="hz-2">' + cSel('tpAX', 'Ajusta por', [['ipc', 'IPC (inflación)'], ['icl', 'ICL (BCRA)']], A.ind) + cSel('tpAC', 'Cada', [['3', '3 meses'], ['4', '4 meses'], ['6', '6 meses'], ['12', '12 meses']], A.cada) + '</div>', 'tpAO') +
+        '<div class="hz-2">' + cSel('tpAX', 'Ajusta por', [['ipc', 'IPC'], ['icl', 'ICL']], A.ind) + cSel('tpAC', 'Cada', [['3', '3 meses'], ['4', '4 meses'], ['6', '6 meses'], ['12', '12 meses']], A.cada) + '</div>', 'tpAO') +
         tarjeta('Todos los ajustes', 'desde el inicio', '<div class="ad-scroll" id="tpAT"></div>') +
         fuente('IPC: suba compuesta de los últimos meses publicados al momento de cada ajuste (si ajusta el 1 de abril, cuenta hasta febrero, porque marzo sale a mitad de abril). ICL: cociente del índice entre las dos fechas, igual que la calculadora del BCRA. Si tu contrato usa otra regla, vale lo que dice el contrato. Fuente: API del BCRA, inflación mensual e ICL.');
       vivo(['tpAM', 'tpAI', 'tpAX', 'tpAC'], function () {
@@ -839,7 +839,7 @@
         if (!P.monto || P.desde >= hoy) return;
         var o = CalcAR.plazoFijo({ monto: P.monto, desde: P.desde, hoy: hoy, tna: tna, cer: cer, mep: mep }), pf = o.pf >= o.mep;
         var mejor = pf ? o.pf : o.mep, real = pf ? o.realPf : o.realMep;
-        $('tpPO').innerHTML = salida(pf ? 'Ganó el plazo fijo' : 'Ganó el dólar MEP', dinero(mejor), 'Desde el ' + esc(fechaL(P.desde)) + ' · ' + (real >= 0 ? 'le ganó a la inflación por ' : 'perdió contra la inflación ') + fxs(real), '', [
+        $('tpPO').innerHTML = salida(pf ? 'Ganó el plazo fijo' : 'Ganó el dólar MEP', dinero(mejor), 'Desde el ' + esc(fechaL(P.desde)) + ' · ' + (real >= 0 ? 'le ganó a la inflación por ' + fxs(real) : 'quedó ' + fxs(real) + ' debajo de la inflación'), '', [
           cifra('Plazo fijo', dinero(o.pf), o.ren + ' renovaciones · real <span class="ad-d ' + (o.realPf >= 0 ? 'bien' : 'mal') + '">' + fx(o.realPf) + '</span>'),
           cifra('Dólar MEP', dinero(o.mep), 'US$ ' + nf(o.usd, 0) + ' · real <span class="ad-d ' + (o.realMep >= 0 ? 'bien' : 'mal') + '">' + fx(o.realMep) + '</span>'),
           cifra('Para empatar la inflación', dinero(o.empatar), 'Inflación del período: ' + fx(o.infl))],
