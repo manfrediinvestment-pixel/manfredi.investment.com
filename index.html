@@ -16473,11 +16473,7 @@ document.querySelectorAll('.course-modal-overlay').forEach(function(el){el.addEv
   }
   function toggleWarrenSize() { /* Warren ahora es siempre pantalla completa */ }
 
-  // El preview de Cloudflare Pages usa la versión de prueba del worker.
-  const WARREN_BASE = location.port === '8790' ? 'http://localhost:8790'
-    : location.hostname === 'localhost' ? 'https://rediseno-warren.nachito2502.workers.dev'
-    : /(\.pages\.dev|-manfredinvestment\.nachito2502\.workers\.dev)$/.test(location.hostname) ? 'https://rediseno-warren.nachito2502.workers.dev'
-    : 'https://warren.nachito2502.workers.dev';
+  const WARREN_BASE = location.hostname === 'localhost' ? 'http://localhost:8790' : 'https://warren.nachito2502.workers.dev';
   let warrenConversations = [];
   let warrenActiveConvoId = null;
   let warrenSidebarOpen = false;
