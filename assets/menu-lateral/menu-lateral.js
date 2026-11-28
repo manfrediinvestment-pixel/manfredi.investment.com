@@ -69,8 +69,10 @@
       { id: 'mercados', n: 'Mercados', ic: 'mercados', tab: 'mercados', hash: 'mercados', src: '#mktTabs .mkt-tab' },
       { id: 'datos', n: 'Argentina en datos', ic: 'datos', hash: 'datos', items: [
         { n: 'Resumen', hash: 'datos' },
+        { h: 'Tu plata' }, { n: 'Alquiler', hash: 'datos-alquiler' }, { n: 'Sueldo', hash: 'datos-sueldo' }, { n: 'Plazo fijo o dólar', hash: 'datos-ahorro' },
+        { n: 'Crédito UVA', hash: 'datos-uva' }, { n: 'Dólar y banda', hash: 'datos-dolar' }, { n: 'Calculadora de inflación', hash: 'datos-calculadora' },
         { h: 'Precios' }, { n: 'Inflación', hash: 'datos-inflacion' }, { n: 'Por rubro', hash: 'datos-rubros' }, { n: 'Por región', hash: 'datos-regiones' },
-        { n: 'Canastas', hash: 'datos-canastas' }, { n: 'Calculadora', hash: 'datos-calculadora' },
+        { n: 'Canastas', hash: 'datos-canastas' },
         { h: 'Ingresos' }, { n: 'Salarios', hash: 'datos-salarios' }, { n: 'Pobreza', hash: 'datos-pobreza' },
         { h: 'Actividad' }, { n: 'Actividad y PBI', hash: 'datos-actividad' }, { n: 'Empleo', hash: 'datos-empleo' },
         { h: 'Sector externo' }, { n: 'Comercio exterior', hash: 'datos-comex' },
@@ -195,7 +197,7 @@
     if (!ph) { ph = document.createElement('header'); ph.className = 'ml-ph'; sec.insertBefore(ph, sec.firstChild); }
     // sin bajada: el título solo, y el contenido arriba (pedido del user, 27-nov)
     var html = '<div class="ml-ph-in"><h1 class="ml-ph-t">' + titulo + '</h1></div>' +
-      (act === 'mercados' ? '<span class="ml-ph-live"><i></i>En vivo</span>' : act === 'datos' ? '<span class="ml-ph-live"><i></i>Fuente: INDEC</span>' : '');
+      (act === 'mercados' ? '<span class="ml-ph-live"><i></i>En vivo</span>' : act === 'datos' ? '<span class="ml-ph-live"><i></i>Fuente: ' + (/^datos-(alquiler|ahorro|uva|dolar)$/.test(h) ? 'BCRA' : 'INDEC') + '</span>' : '');
     if (ph._h !== html) { ph._h = html; ph.innerHTML = html; }
     if (act === 'mercados') {
       var bar = sec.querySelector('.mt-bar'), strip = sec.querySelector('.mt-strip');
