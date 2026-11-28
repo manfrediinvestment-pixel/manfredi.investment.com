@@ -481,10 +481,12 @@ async function toolPortfolioRisk(input, ctx) {
     const port = days.map(d => assets.reduce((s, a) => s + a.rets.get(d) * a.weight / wSum, 0));
     const b = bench.size ? days.map(d => bench.get(d) || 0) : null;
 
+    const varPort = cov(port, port);
     const porActivo = assets.map(a => {
         const r = days.map(d => a.rets.get(d));
         const tot = r.reduce((v, x) => v * (1 + x), 1) - 1;
         return {
+            contribucion_riesgo_pct: varPort > 0 ? pct((a.weight / wSum) * cov(r, port) / varPort) : null,
             symbol: a.symbol, peso_pct: pct(a.weight), moneda: a.moneda, categoria: a.category,
             retorno_1a_pct: pct(tot), volatilidad_anual_pct: pct(sd(r) * Math.sqrt(252)),
             beta_sp500: b ? +(cov(r, b) / cov(b, b)).toFixed(2) : null,
@@ -516,6 +518,8 @@ async function toolPortfolioRisk(input, ctx) {
             posiciones_efectivas: +(1 / hhi).toFixed(1),
             efectivo_pct: pct(cashWeight)
         },
+        // Caida estimada de la cartera (sin efectivo) si el S&P 500 cae, usando la beta.
+        pruebas_estres: b ? [-10, -20, -30].map(x => ({ sp500_pct: x, cartera_estimada_pct: +(x * cov(port, b) / cov(b, b)).toFixed(1) })) : null,
         correlacion_media: pares.length ? +(mean(pares.map(p => p.correlacion))).toFixed(2) : null,
         pares_mas_correlacionados: pares.slice(0, 4),
         pares_menos_correlacionados: pares.slice(-3).reverse(),
@@ -642,6 +646,16 @@ function turnContext(mode, cat) {
     return `[Contexto del turno — Hoy: ${hoy}. Modo: ${mode === 'profunda' ? 'PROFUNDA' : 'RÁPIDA'}. Informes propios de Manfredi Investment: ${cobertura}.]\n\n`;
 }
 
+// ─── GET /estado: socio, o registrado con la consulta gratis disponible ────
+async function handleEstado(request, env) {
+    const email = await emailDelToken(request);
+    if (!email) return json({ login: false });
+    if (ADMIN_EMAILS.includes(email) || await isMemberEmail(env, email)) return json({ login: true, miembro: true });
+    let usada = null;
+    try { usada = await env.WARREN_KV.get('gratis_v1:' + email); } catch (e) { usada = 'error'; }
+    return json({ login: true, miembro: false, gratis: !usada });
+}
+
 // ─── POST /chat (SSE) ───────────────────────────────────────────────────────
 async function handleChat(request, env, ctxWait) {
     // DEV_TOKEN solo existe en `wrangler dev` (--var); en produccion no esta.
@@ -649,8 +663,17 @@ async function handleChat(request, env, ctxWait) {
     const email = devOk ? ADMIN_EMAILS[0] : await emailDelToken(request);
     if (!email) return json({ error: 'login_required', message: 'Iniciá sesión para hablar con Warren.' }, 401);
     const isAdmin = ADMIN_EMAILS.includes(email);
-    if (!isAdmin && !(await isMemberEmail(env, email))) {
-        return json({ error: 'members_only', message: 'Warren es exclusivo para socios.' }, 403);
+    const isMember = isAdmin || await isMemberEmail(env, email);
+    // Registrados sin membresia: una sola consulta gratis para probar a Warren.
+    // Se marca al empezar (para que dos pestanas no la usen dos veces) y se
+    // devuelve si la consulta falla.
+    const gratisKey = 'gratis_v1:' + email;
+    let esGratis = false;
+    if (!isMember) {
+        let usada = null;
+        try { usada = await env.WARREN_KV.get(gratisKey); } catch (e) { usada = 'error'; }
+        if (usada) return json({ error: 'members_only', gratis_usada: true, message: 'Ya usaste tu consulta gratis. Con Manfredi Pro tenés 100 consultas por mes.' }, 403);
+        esGratis = true;
     }
     if (!env.ANTHROPIC_API_KEY) return json({ error: 'config', message: 'API key no configurada.' }, 500);
 
@@ -663,7 +686,9 @@ async function handleChat(request, env, ctxWait) {
     if (!history.length || history[history.length - 1].role !== 'user') return json({ error: 'bad_request' }, 400);
     while (history[0] && history[0].role !== 'user') history.shift();
 
-    if (!isAdmin) {
+    if (esGratis) {
+        try { await env.WARREN_KV.put(gratisKey, String(Date.now())); } catch (e) { return json({ error: 'members_only', message: 'Warren es exclusivo para socios.' }, 403); }
+    } else if (!isAdmin) {
         try {
             const q = await (await env.MEMBERSHIPS.fetch(`${MEMBERSHIPS_BASE}/consultas?email=${encodeURIComponent(email)}`)).json();
             if (q.consultas === 0) return json({ error: 'quota', message: 'Agotaste tus 100 consultas del mes. Se renuevan el 1 del próximo mes.' }, 429);
@@ -810,7 +835,9 @@ async function handleChat(request, env, ctxWait) {
             if (!finalText) finalText = 'No pude completar el análisis dentro del límite de esta consulta. Probá con una pregunta más acotada.';
             else if (cutByBudget) finalText += '\n\n*El análisis llegó al límite de extensión de una consulta. Pedime que profundice en la sección que te interese y sigo desde ahí.*';
 
-            if (!isAdmin) {
+            if (esGratis && /^No pude completar/.test(finalText)) {
+                try { await env.WARREN_KV.delete(gratisKey); } catch (e) {}
+            } else if (!isAdmin && !esGratis) {
                 try {
                     await env.MEMBERSHIPS.fetch(`${MEMBERSHIPS_BASE}/restar-consulta`, {
                         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email })
@@ -818,9 +845,10 @@ async function handleChat(request, env, ctxWait) {
                 } catch (e) { console.error('[warren] restar-consulta error:', e && e.message); }
             }
             console.log('[warren] consulta', JSON.stringify({ mode, usd: +spent.toFixed(4), steps, secs: Math.round((Date.now() - t0) / 1000), cut: cutByBudget, ampliado, cache: !!desdeCache, busquedas: searchesUsed }));
-            await send('done', { response: finalText, mode, usedTool, costo_usd: isAdmin ? +spent.toFixed(4) : undefined, diag: isAdmin ? { ampliado, cache: !!desdeCache, busquedas: searchesUsed, leyoInforme: !!toolCtx.leyoInforme } : undefined });
+            await send('done', { response: finalText, mode, usedTool, gratis: esGratis || undefined, costo_usd: isAdmin ? +spent.toFixed(4) : undefined, diag: isAdmin ? { ampliado, cache: !!desdeCache, busquedas: searchesUsed, leyoInforme: !!toolCtx.leyoInforme } : undefined });
         } catch (err) {
             console.error('Warren worker error:', err && err.message, err && err.stack);
+            if (esGratis) { try { await env.WARREN_KV.delete(gratisKey); } catch (e) {} }
             await send('error', { message: 'Hubo un error inesperado. Probá de nuevo en un momento.' });
         } finally {
             try { await writer.close(); } catch (e) {}
@@ -982,6 +1010,7 @@ export default {
         const url = new URL(request.url);
         try {
             if (request.method === 'POST' && url.pathname === '/chat') return await handleChat(request, env, ctx);
+            if (request.method === 'GET' && url.pathname === '/estado') return await handleEstado(request, env);
             if (request.method === 'POST' && url.pathname === '/portfolio/parse') return await handlePortfolioParse(request, env);
             if (url.pathname.startsWith('/conversation')) {
                 const email = await emailDelToken(request);

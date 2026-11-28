@@ -317,7 +317,7 @@
       + esc(((meta.tickers || []).join(' · ') ? (meta.tickers || []).join(' · ') + ' · ' : '') + fecha(ts)) + '</div></div></div>';
     var cells = [];
     if (meta.postura) cells.push('<div><small>Postura</small>' + chip(meta.postura) + '</div>');
-    if (meta.fair_value > 0) cells.push('<div><small>Fair value</small><strong>' + esc(money(meta.fair_value, meta.moneda)) + '</strong></div>');
+    if (meta.fair_value > 0) cells.push('<div class="hl"><small>Fair value</small><strong>' + esc(money(meta.fair_value, meta.moneda)) + '</strong></div>');
     if (meta.precio > 0) cells.push('<div><small>Precio</small><strong>' + esc(money(meta.precio, meta.moneda)) + '</strong></div>');
     if (up != null) cells.push('<div><small>Potencial</small><strong class="' + (up >= 0 ? 'pos' : 'neg') + '">' + pctTxt(up) + '</strong></div>');
     if (cells.length) h += '<div class="wr-fv">' + cells.join('') + '</div>';
@@ -331,7 +331,9 @@
     R.text = text;
     R.el.querySelector('.wr-doc').innerHTML = header(meta, R.ts) + '<div class="wr-body wu-md">' + r.html + '</div>'
       + (done ? '' : '<div class="wr-live"><span class="wu-dot"></span>Warren está escribiendo…</div>');
-    R.el.querySelector('.wr-toc').innerHTML = r.toc.map(function (t, i) {
+    R.el.querySelectorAll('.wr-body h2').forEach(function (h2, i) { h2.insertAdjacentHTML('afterbegin', '<span class="wr-n">' + String(i + 1).padStart(2, '0') + '</span>'); });
+    if (done) R.el.querySelector('.wr-body').insertAdjacentHTML('beforeend', '<div class="wr-end">Fin del informe</div>');
+    R.el.querySelector('.wr-toc').innerHTML = '<h5>Contenido</h5>' + r.toc.map(function (t, i) {
       return '<a href="#' + t.id + '" data-wr-to="' + t.id + '"><span>' + String(i + 1).padStart(2, '0') + '</span>' + esc(t.title) + '</a>';
     }).join('');
     R.el.querySelector('.wr-t').textContent = meta.titulo || 'Informe de Warren';
@@ -339,6 +341,18 @@
     R.el.querySelectorAll('[data-wr-act]').forEach(function (b) { b.disabled = !done; });
     mountCharts(r.charts);
     R.done = !!done;
+    spy();
+  }
+
+  // Índice que sigue la lectura y barra de avance arriba.
+  function spy() {
+    if (!R) return;
+    var sc = R.el.querySelector('.wr-scroll'), cur = -1;
+    var hs = R.el.querySelectorAll('.wr-body h2');
+    for (var i = 0; i < hs.length; i++) if (hs[i].getBoundingClientRect().top - sc.getBoundingClientRect().top < 140) cur = i;
+    R.el.querySelectorAll('.wr-toc a').forEach(function (a, i) { a.classList.toggle('on', i === Math.max(0, cur)); });
+    var bar = R.el.querySelector('.wr-prog');
+    if (bar) bar.style.width = (sc.scrollTop / Math.max(1, sc.scrollHeight - sc.clientHeight) * 100) + '%';
   }
 
   function close() {
@@ -360,6 +374,7 @@
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Informe de Warren');
     el.innerHTML = '<div class="wr-scrim" data-wr-close></div>'
       + '<div class="wr-panel">'
+      + '<div class="wr-prog" aria-hidden="true"></div>'
       + '<div class="wr-top"><span class="wr-av" aria-hidden="true">W</span><span class="wr-t"></span>'
       + '<div class="wr-tools">'
       + '<button type="button" class="wu-btn wu-btn--ghost" data-wr-act="copy" title="Copiar el texto"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copiar</span></button>'
@@ -396,6 +411,7 @@
       }
     });
     document.addEventListener('keydown', onKey);
+    el.querySelector('.wr-scroll').addEventListener('scroll', spy, { passive: true });
     requestAnimationFrame(function () { requestAnimationFrame(function () { if (R && R.el === el) { el.classList.add('on'); el.querySelector('.wr-x').focus({ preventScroll: true }); } }); });
 
     paint(text, !opts.live);
@@ -406,5 +422,5 @@
     };
   }
 
-  window.WarrenUI = { parse: parse, render: render, mountCharts: mountCharts, card: card, openReader: openReader, esc: esc };
+  window.WarrenUI = { parse: parse, render: render, mountCharts: mountCharts, card: card, openReader: openReader, esc: esc, stats: stats };
 })();

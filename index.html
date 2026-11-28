@@ -87,7 +87,8 @@
 <link rel="stylesheet" href="assets/informes/estanteria.css?v=20261127c" />
 <link rel="stylesheet" href="assets/portfolio/portfolio.css?v=20261127c" />
 <link rel="stylesheet" href="assets/lector/lector.css?v=20261127c" />
-<link rel="stylesheet" href="assets/warren/warren.css?v=20261127c" />
+<link rel="stylesheet" href="assets/warren/warren.css?v=20261128a" />
+<link rel="stylesheet" href="assets/warren/chat.css?v=20261128a" />
 <link rel="stylesheet" href="assets/membresia/membresia.css?v=20261127c" />
 <script>
   // Promo de lanzamiento de Warren: USD 10 por mes hasta el 31-oct-2026 (hora
@@ -4323,7 +4324,7 @@
   <script src="assets/informes/estanteria.js?v=20261103d" defer></script>
   <!-- Lector de informes en PDF (window.openPdf) -->
   <script src="assets/lector/lector.js?v=20261010z" defer></script>
-  <script src="assets/warren/warren.js?v=20261127c" defer></script>
+  <script src="assets/warren/warren.js?v=20261128a" defer></script>
 
   <script>
   /* Home Terminal: S&P 500 / Nasdaq / UST 10Y del reporte diario (reports/wallstreet.json).
@@ -6359,6 +6360,7 @@
         <div class="pf-sec-head">
           <h2 class="pf-sec-title">Tu portafolio</h2>
           <span class="pf-sec-rule" aria-hidden="true"></span>
+          <button type="button" class="wq" onclick="if(typeof warrenAnalyzePortfolio==='function')warrenAnalyzePortfolio()"><span class="wq-m" aria-hidden="true">W</span><span class="wq-t">Warren IA te analiza tu portfolio</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
         </div>
 
         <div class="pf-sec-nav" id="pfSecNav" role="tablist" aria-label="Secciones de tu portafolio">
@@ -16313,65 +16315,109 @@ document.querySelectorAll('.course-modal-overlay').forEach(function(el){el.addEv
     </button>
   </div>
 
-  <!-- Warren Chat Panel -->
-  <div class="warren-panel" id="warrenPanel">
-    <div class="warren-body-shell">
+  <!-- Warren Chat Panel: pantalla completa (estilos en assets/warren/chat.css) -->
+  <div class="warren-panel wv2" id="warrenPanel" role="dialog" aria-modal="true" aria-label="Warren IA">
+    <div class="wv-shell">
+      <div class="wv-scrim" onclick="warrenCloseSidebar()"></div>
 
-      <div class="warren-side" id="warrenSide">
-        <div class="warren-side-new" onclick="warrenNewConversation()">
-          <svg viewBox="0 0 24 24" width="13" height="13"><path d="M12 5v14M5 12h14" stroke="#0A0F1E" stroke-width="2.6" stroke-linecap="round"/></svg>
-          Nueva conversación
+      <aside class="wv-rail" id="warrenSide" aria-label="Conversaciones">
+        <div class="wv-brand">
+          <div class="wv-mark" aria-hidden="true">W</div>
+          <div><b>Warren</b><small>Analista IA</small></div>
         </div>
-        <div class="warren-side-list" id="warrenSideList"></div>
-        <div class="warren-side-empty" id="warrenSideEmpty">Todavía no tenés conversaciones guardadas.</div>
-      </div>
-      <div class="warren-side-backdrop" onclick="warrenCloseSidebar()"></div>
+        <button type="button" class="wv-new" onclick="warrenNewConversation()">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          Nueva conversación
+        </button>
+        <div class="wv-hist">
+          <div class="warren-side-list" id="warrenSideList"></div>
+          <div class="warren-side-empty" id="warrenSideEmpty">Todavía no tenés conversaciones guardadas.</div>
+        </div>
+        <div class="wv-quota">
+          <div class="wv-quota-row"><span id="wvQL">Consultas del mes</span><b id="wvQN">100 / 100</b></div>
+          <div class="wv-qbar"><i id="wvQB"></i></div>
+          <div class="wv-plan" id="wvQP"><em>Pro</em> Se renuevan el 1 de cada mes</div>
+          <button type="button" class="wv-up wv-shine" id="wvUp" onclick="warrenUpClick()">Pasarme a Manfredi Pro</button>
+        </div>
+      </aside>
 
-      <div class="warren-main">
-        <div class="warren-header">
-          <button type="button" class="warren-side-toggle" onclick="warrenToggleSidebar()" title="Historial de conversaciones" aria-label="Historial de conversaciones">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
-          </button>
-          <div class="warren-avatar">W</div>
-          <div class="warren-header-info">
-            <div class="warren-header-name">Warren</div>
-            <div class="warren-header-status">
-              <div class="warren-status-dot"></div>
-              Asesor IA · en línea
+      <main class="wv-main" id="wvMain">
+        <div class="wv-trend" id="wvTrend" aria-hidden="true"><div class="grid"></div></div>
+
+        <header class="wv-top">
+          <button type="button" class="wv-menu" onclick="warrenToggleSidebar()" aria-label="Conversaciones"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+          <div class="wv-ttl" id="wvTtl"></div>
+          <span class="wv-freepill" id="wvFreePill"><b>1</b> consulta gratis</span>
+          <span class="wv-live"><i></i>Datos de mercado en vivo</span>
+          <button type="button" class="wv-ib" onclick="warrenNewConversation()" title="Nueva conversación" aria-label="Nueva conversación"><svg class="i" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+          <button type="button" class="wv-ib wv-close" onclick="closeWarren()" title="Cerrar" aria-label="Cerrar Warren"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </header>
+
+        <div class="wv-scroll" id="wvScroll">
+          <div class="wv-col wv-empty">
+            <div class="wv-hero">
+              <div class="wv-mark" aria-hidden="true">W</div>
+              <h1>¿Qué analizamos <em>hoy</em>?</h1>
+              <p>Tu cartera, una empresa o el mercado argentino. Te respondo con números, fuentes y una conclusión.</p>
+              <div class="wv-freenote"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z"/></svg><span id="wvFreeNoteT">Tenés 1 consulta gratis para probar a Warren</span></div>
             </div>
-            <div class="warren-quota">
-              <div class="warren-quota-dots" id="warrenQuotaDots"></div>
-              <span class="warren-quota-n" id="warrenQuotaN">100/100</span>
+            <div class="wv-box" id="wvBox1">
+              <div class="wv-comp">
+                <textarea aria-label="Preguntale a Warren" id="warrenInput" rows="1" placeholder="Preguntale a Warren por una empresa, un CEDEAR o tu cartera…" onkeydown="warrenKeyDown(event)" oninput="warrenAutoResize(this)"></textarea>
+                <div class="wv-cbar">
+                  <button type="button" class="wv-chip" onclick="warrenAnalyzePortfolio()"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M12 3a9 9 0 0 1 9 9h-9z"/></svg><span class="t">Mi cartera</span></button>
+                  <div class="wv-mode" role="group" aria-label="Tipo de respuesta"><button type="button" data-wv-mode="" class="on">Auto</button><button type="button" data-wv-mode="rapida">Rápida</button><button type="button" data-wv-mode="profunda">Profunda</button></div>
+                  <button type="button" class="wv-send" id="warrenSendBtn" onclick="warrenSend()" aria-label="Enviar"><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+                </div>
+              </div>
+              <div class="wv-hint"><span>Warren usa los informes Manfredi, tu Portfolio y datos en vivo</span><span class="k">Enter para enviar</span></div>
+            </div>
+            <div id="wvHeroGift"></div>
+
+            <div class="wv-sugs">
+              <button type="button" class="wv-sg star" onclick="warrenAnalyzePortfolio()">
+                <span class="lgs"><span class="wv-pie"></span><span class="tag">Tu cartera</span></span>
+                <b>Analizá a fondo mi cartera</b>
+                <small>Riesgo, concentración y rendimiento contra el S&amp;P 500, posición por posición.</small>
+                <span class="go">Empezar análisis <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+              </button>
+              <button type="button" class="wv-sg" onclick="warrenSuggest('¿NVIDIA está cara o barata después de los resultados del 3T? Hacé el análisis completo.', 'profunda', '¿NVIDIA está cara o barata después del 3T?')">
+                <span class="lgs"><img src="assets/logos/nvda.png" alt=""><span class="tag">Empresa</span></span>
+                <b>¿NVIDIA está cara o barata después del 3T?</b>
+                <small>Resultados, valuación y lo que tiene que pasar para que valga más.</small>
+                <span class="go">Ver análisis <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+              </button>
+              <button type="button" class="wv-sg" onclick="warrenSuggest('Compará Grupo Financiero Galicia (GGAL) y Banco Macro (BMA): ¿qué banco está mejor parado? Precio contra valor, rentabilidad, mora y capital, lado a lado.', 'profunda', 'Galicia o Macro: ¿qué banco está mejor parado?')">
+                <span class="lgs"><img src="assets/logos/ggal.png" alt=""><img src="assets/logos/bma.png" alt=""><span class="tag">Argentina</span></span>
+                <b>Galicia o Macro: ¿qué banco está mejor parado?</b>
+                <small>Precio contra valor, rentabilidad, mora y capital, lado a lado.</small>
+                <span class="go">Comparar <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+              </button>
+            </div>
+            <div class="wv-trust">
+              <span><i></i>Más de 50 informes Manfredi</span>
+              <span><i></i>Precios y CCL en vivo</span>
+              <span><i></i>Balances oficiales SEC y CNV</span>
             </div>
           </div>
-          <button type="button" class="warren-expand-btn" onclick="toggleWarrenSize()" id="warrenExpandBtn" title="Expandir"> ⤢ </button>
-          <button type="button" class="warren-close-btn" onclick="closeWarren()" title="Cerrar"> ✕ </button>
+
+          <div class="wv-thread" id="warrenMessages" aria-live="polite"></div>
         </div>
 
-        <div class="warren-messages" id="warrenMessages"></div>
-
-        <div class="warren-suggestions" id="warrenSuggestions">
-          <button type="button" class="warren-suggestion" onclick="warrenSuggest('Analizá NVDA', 'profunda')"><span class="wsug-tag">Empresa</span><div class="wsug-lbl">Analizá NVDA</div></button>
-          <button type="button" class="warren-suggestion" onclick="warrenAnalyzePortfolio()"><span class="wsug-tag">Cartera</span><div class="wsug-lbl">Analizá mi cartera</div></button>
-          <button type="button" class="warren-suggestion" onclick="warrenSuggest('Compará MA vs V', 'profunda')"><span class="wsug-tag">Comparación</span><div class="wsug-lbl">Mastercard vs Visa</div></button>
-          <button type="button" class="warren-suggestion" onclick="warrenSuggest('¿Cómo impacta una suba de tasas en los bancos argentinos?', 'profunda')"><span class="wsug-tag">Macro</span><div class="wsug-lbl">Tasas y bancos argentinos</div></button>
+        <div class="wv-dock" id="wvDock">
+          <div class="wv-col">
+            <div class="wv-comp">
+              <textarea aria-label="Seguí preguntando" id="wvInput2" rows="1" placeholder="Seguí preguntando…" onkeydown="warrenKeyDown(event)" oninput="warrenAutoResize(this)"></textarea>
+              <div class="wv-cbar">
+                <button type="button" class="wv-chip" onclick="warrenAnalyzePortfolio()"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M12 3a9 9 0 0 1 9 9h-9z"/></svg><span class="t">Mi cartera</span></button>
+                <div class="wv-mode" role="group" aria-label="Tipo de respuesta"><button type="button" data-wv-mode="" class="on">Auto</button><button type="button" data-wv-mode="rapida">Rápida</button><button type="button" data-wv-mode="profunda">Profunda</button></div>
+                <button type="button" class="wv-send" id="wvSend2" onclick="warrenSend()" aria-label="Enviar"><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+              </div>
+            </div>
+            <div class="wv-hint"><span>Warren es una herramienta educativa, no es asesoramiento personalizado</span></div>
+          </div>
         </div>
-
-        <div class="warren-input-area">
-          <textarea aria-label="Preguntale a Warren"
-            class="warren-input"
-            id="warrenInput"
-            placeholder="Preguntale a Warren..."
-            rows="1"
-            onkeydown="warrenKeyDown(event)"
-            oninput="warrenAutoResize(this)"
-          ></textarea>
-          <button type="button" aria-label="Enviar" class="warren-send-btn" id="warrenSendBtn" onclick="warrenSend()">
-            <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
-          </button>
-        </div>
-      </div>
-
+      </main>
     </div>
   </div>
 
@@ -16393,66 +16439,151 @@ document.querySelectorAll('.course-modal-overlay').forEach(function(el){el.addEv
 
   let warrenHistory = [];
   let warrenOpen = false;
-  let warrenChartCounter = 0;
   let warrenInitialized = false;
+  let warrenMode = null;   // null = Warren elige; 'rapida' | 'profunda'
+  // Qué puede hacer quien abre Warren: 'miembro' | 'gratis' (le queda la consulta
+  // gratis) | 'usada' (ya la usó) | 'anon' (sin sesión) | null (todavía no se sabe)
+  let warrenPlan = null;
+
+  const $wv = (id) => document.getElementById(id);
+  const WV_OK = '<svg class="i" viewBox="0 0 24 24" style="width:10px;height:10px;stroke-width:2.6"><path d="M5 12l5 5 9-10"/></svg>';
+  const WV_AR = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 
   function toggleWarren() {
-    warrenOpen = !warrenOpen;
-    const panel = document.getElementById('warrenPanel');
-    panel.classList.toggle('open', warrenOpen);
-    if (warrenOpen) {
-      warrenApplySidebarVisibility();
-      warrenLoadConversationList();
-    }
-    if (warrenOpen && !warrenInitialized) {
-      warrenInitialized = true;
-      warrenShowWelcome();
-    }
-    if (warrenOpen) warrenFetchQuota();
+    if (warrenOpen) { closeWarren(); return; }
+    warrenOpen = true;
+    const panel = $wv('warrenPanel');
+    panel.classList.add('open');
+    if (!panel.classList.contains('is-embedded')) document.documentElement.classList.add('wv-open');
+    requestAnimationFrame(() => requestAnimationFrame(() => panel.classList.add('wv-in')));
+    if (!warrenInitialized) { warrenInitialized = true; warrenInitUI(); }
+    warrenApplySidebarVisibility();
+    warrenLoadConversationList();
+    warrenRefreshEstado();
+    setTimeout(() => { const i = warrenActiveInput(); if (i && window.innerWidth > 760) i.focus({ preventScroll: true }); }, 120);
   }
 
-  // ─── Historial de conversaciones (barra izquierda, solo Socios) ───────────
-  // En localhost los pedidos van al worker de `wrangler dev` (puerto 8790).
-  const WARREN_BASE = location.hostname === 'localhost' ? 'http://localhost:8790' : 'https://warren.nachito2502.workers.dev';
+  function closeWarren() {
+    warrenOpen = false;
+    const panel = $wv('warrenPanel');
+    if (!panel) return;
+    panel.classList.remove('wv-in', 'sidebar-open');
+    document.documentElement.classList.remove('wv-open');
+    setTimeout(() => { if (!warrenOpen) panel.classList.remove('open'); }, 260);
+  }
+  function toggleWarrenSize() { /* Warren ahora es siempre pantalla completa */ }
+
+  // El preview de Cloudflare Pages usa la versión de prueba del worker.
+  const WARREN_BASE = location.hostname === 'localhost' ? 'http://localhost:8790'
+    : /\.pages\.dev$/.test(location.hostname) ? 'https://rediseno-warren.nachito2502.workers.dev'
+    : 'https://warren.nachito2502.workers.dev';
   let warrenConversations = [];
   let warrenActiveConvoId = null;
   let warrenSidebarOpen = false;
 
+  // Una vez por apertura: línea de fondo, luz de las tarjetas, botones de modo.
+  function warrenInitUI() {
+    const trend = $wv('wvTrend');
+    if (trend && !trend.querySelector('svg')) {
+      const W = 1600, H = 400, n = 90, pts = [];
+      let y = 300, seed = 7;
+      const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+      for (let i = 0; i <= n; i++) {
+        y += (r() - .47) * 34 - 1.6; y = Math.max(60, Math.min(360, y));
+        if (i === n) y = pts[0][1];
+        pts.push([i / n * W, y]);
+      }
+      for (let k = n - 6; k < n; k++) pts[k][1] = pts[k][1] + (pts[0][1] - pts[k][1]) * ((k - (n - 6)) / 6);
+      const path = (off) => pts.map((p, i) => (i ? 'L' : 'M') + (p[0] + off).toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+      const d = path(0) + ' ' + path(W).replace(/^M/, 'L');
+      trend.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 ' + (W * 2) + ' ' + H + '" preserveAspectRatio="none"><defs>'
+        + '<linearGradient id="wvTg" x1="0" x2="1"><stop offset="0" stop-color="#c9a24f" stop-opacity=".25"/><stop offset=".5" stop-color="#e6cb8a" stop-opacity=".9"/><stop offset="1" stop-color="#c9a24f" stop-opacity=".25"/></linearGradient>'
+        + '<linearGradient id="wvTa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6cb8a" stop-opacity=".10"/><stop offset="1" stop-color="#e6cb8a" stop-opacity="0"/></linearGradient></defs>'
+        + '<path class="ar" d="' + d + ' L' + (W * 2) + ' ' + H + ' L0 ' + H + ' Z"/>'
+        + '<path class="ln2" d="M0 ' + (H * .62) + ' L' + (W * 2) + ' ' + (H * .62) + '"/>'
+        + '<path class="ln draw" d="' + d + '"/></svg>');
+      const ln = trend.querySelector('.ln');
+      try { ln.style.setProperty('--len', ln.getTotalLength()); } catch (e) {}
+    }
+    document.querySelectorAll('#warrenPanel .wv-sg').forEach((el) => {
+      el.addEventListener('pointermove', (e) => { const b = el.getBoundingClientRect(); el.style.setProperty('--mx', (e.clientX - b.left) + 'px'); el.style.setProperty('--my', (e.clientY - b.top) + 'px'); });
+    });
+    document.querySelectorAll('#warrenPanel [data-wv-mode]').forEach((b) => {
+      b.addEventListener('click', () => {
+        warrenMode = b.getAttribute('data-wv-mode') || null;
+        document.querySelectorAll('#warrenPanel [data-wv-mode]').forEach((x) => x.classList.toggle('on', (x.getAttribute('data-wv-mode') || null) === warrenMode));
+      });
+    });
+    $wv('warrenMessages').addEventListener('click', warrenThreadClick);
+    if (window.innerWidth <= 760) $wv('warrenInput').placeholder = 'Preguntale a Warren…';
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !warrenOpen || document.documentElement.classList.contains('wr-open')) return;
+      const panel = $wv('warrenPanel');
+      if (panel.classList.contains('sidebar-open')) { warrenCloseSidebar(); return; }
+      if (!panel.classList.contains('is-embedded')) closeWarren();
+    });
+  }
+
+  function warrenThreadClick(e) {
+    const h = e.target.closest('.wv-steps-h');
+    if (h) { h.parentNode.classList.toggle('closed'); return; }
+    const a = e.target.closest('.wv-a');
+    if (e.target.closest('[data-wv-open]') && a && a._wvOpen) { a._wvOpen(); return; }
+    if (e.target.closest('[data-wv-pdf]') && a && a._wvText) {
+      WarrenUI.openReader(a._wvText, { ts: a._wvTs });
+      setTimeout(() => { const b = document.querySelector('.wr [data-wr-act="pdf"]'); if (b) b.click(); }, 450);
+      return;
+    }
+    const f = e.target.closest('[data-wv-fup]');
+    if (f) warrenSend({ text: f.getAttribute('data-wv-fup') });
+  }
+
+  function warrenActiveInput() { return $wv('wvMain').classList.contains('chatting') ? $wv('wvInput2') : $wv('warrenInput'); }
+  function warrenSetChatting(on) {
+    $wv('wvMain').classList.toggle('chatting', on);
+    if (!on) $wv('wvTtl').textContent = '';
+  }
+
+  // ── Historial (solo socios) ──────────────────────────────────────────
   function warrenHasSidebar() {
     return !!((window._miIsMember && window._miIsMember()) && window._currentUser && window._currentUser.email);
   }
   function warrenApplySidebarVisibility() {
-    const panel = document.getElementById('warrenPanel');
-    if (panel) panel.classList.toggle('has-sidebar', warrenHasSidebar());
+    const empty = $wv('warrenSideEmpty');
+    if (empty) empty.textContent = warrenHasSidebar()
+      ? 'Todavía no tenés conversaciones guardadas.'
+      : 'Con Manfredi Pro tus conversaciones quedan guardadas acá para retomarlas cuando quieras.';
+    if (!warrenHasSidebar()) { warrenConversations = []; warrenRenderSidebarList(); }
   }
   function warrenToggleSidebar() {
     warrenSidebarOpen = !warrenSidebarOpen;
-    document.getElementById('warrenPanel').classList.toggle('sidebar-open', warrenSidebarOpen);
+    $wv('warrenPanel').classList.toggle('sidebar-open', warrenSidebarOpen);
   }
   function warrenCloseSidebar() {
     warrenSidebarOpen = false;
-    document.getElementById('warrenPanel').classList.remove('sidebar-open');
+    $wv('warrenPanel').classList.remove('sidebar-open');
   }
   function warrenGroupLabel(ts) {
     const d = new Date(ts), now = new Date();
-    const startOfDay = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
-    const diffDays = Math.round((startOfDay(now) - startOfDay(d)) / 86400000);
-    if (diffDays <= 0) return 'Hoy';
-    if (diffDays === 1) return 'Ayer';
-    if (diffDays <= 7) return 'Esta semana';
-    return 'Más antiguas';
+    const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const diff = Math.round((day(now) - day(d)) / 864e5);
+    if (diff <= 0) return 'Hoy';
+    if (diff === 1) return 'Ayer';
+    if (diff < 7) return 'Esta semana';
+    if (diff < 30) return 'Este mes';
+    return 'Antes';
   }
+  const WV_CHAT_IC = '<span class="wv-hist-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M4 19h16M7 15l3-4 3 2 4-6"/></svg></span>';
   function warrenRenderSidebarList() {
-    const listEl = document.getElementById('warrenSideList');
+    const listEl = $wv('warrenSideList');
     if (!listEl) return;
     if (!warrenConversations.length) { listEl.innerHTML = ''; return; }
-    const order = ['Hoy', 'Ayer', 'Esta semana', 'Más antiguas'];
-    const groups = {};
-    warrenConversations.forEach(c => { const g = warrenGroupLabel(c.updatedAt); (groups[g] = groups[g] || []).push(c); });
-    listEl.innerHTML = order.filter(g => groups[g]).map(g =>
+    const groups = {}, order = [];
+    warrenConversations.forEach(c => { const g = warrenGroupLabel(c.updatedAt); if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(c); });
+    listEl.innerHTML = order.map(g =>
       '<div class="warren-side-group-label">' + g + '</div>' +
       groups[g].map(c =>
-        '<div class="warren-side-item' + (c.id === warrenActiveConvoId ? ' active' : '') + '" onclick="warrenSelectConversation(\'' + c.id + '\')">' +
+        '<div class="warren-side-item' + (c.id === warrenActiveConvoId ? ' active' : '') + '" role="button" tabindex="0" onclick="warrenSelectConversation(\'' + c.id + '\')">' + WV_CHAT_IC +
           '<span class="warren-side-item-title">' + pfEsc(c.title) + '</span>' +
           '<span class="warren-side-item-kebab" onclick="warrenDeleteConversation(event,\'' + c.id + '\')" title="Borrar conversación">&#10005;</span>' +
         '</div>'
@@ -16466,32 +16597,35 @@ document.querySelectorAll('.course-modal-overlay').forEach(function(el){el.addEv
       const data = await res.json();
       warrenConversations = data.conversations || [];
       warrenRenderSidebarList();
-    } catch (e) { /* silencioso -- el chat sigue funcionando sin historial */ }
+    } catch (e) {}
   }
   async function warrenSelectConversation(id) {
-    if (!warrenHasSidebar()) return;
+    if (!warrenHasSidebar() || warrenBusy) return;
     try {
       const res = await fetch(WARREN_BASE + '/conversation?id=' + encodeURIComponent(id), { headers: await warrenAuthHeaders() });
-      if (!res.ok) return;
       const convo = await res.json();
+      if (!convo || !convo.id) return;
       warrenActiveConvoId = convo.id;
       warrenHistory = (convo.messages || []).slice();
-      const msgs = document.getElementById('warrenMessages');
-      msgs.innerHTML = '';
+      $wv('warrenMessages').innerHTML = '';
+      warrenSetChatting(true);
+      const first = warrenHistory.find(m => m.role === 'user');
+      $wv('wvTtl').textContent = convo.title || (first ? (first.display || first.content).slice(0, 90) : '');
       warrenHistory.forEach(m => warrenAddMessage(m.role, m.role === 'user' ? (m.display || m.content) : m.content, false, m.ts));
-      document.getElementById('warrenSuggestions').style.display = 'none';
       warrenRenderSidebarList();
       warrenCloseSidebar();
     } catch (e) {}
   }
   function warrenNewConversation() {
+    if (warrenBusy) return;
     warrenActiveConvoId = null;
     warrenHistory = [];
-    document.getElementById('warrenMessages').innerHTML = '';
-    document.getElementById('warrenSuggestions').style.display = '';
-    warrenShowWelcome();
+    $wv('warrenMessages').innerHTML = '';
+    warrenSetChatting(false);
     warrenRenderSidebarList();
     warrenCloseSidebar();
+    warrenRenderLock();
+    $wv('wvScroll').scrollTop = 0;
   }
   async function warrenDeleteConversation(evt, id) {
     evt.stopPropagation();
@@ -16499,7 +16633,7 @@ document.querySelectorAll('.course-modal-overlay').forEach(function(el){el.addEv
     try {
       await fetch(WARREN_BASE + '/conversation/delete', {
         method: 'POST', headers: await warrenAuthHeaders(),
-        body: JSON.stringify({ id: id })
+        body: JSON.stringify({ id })
       });
     } catch (e) {}
     warrenConversations = warrenConversations.filter(c => c.id !== id);
@@ -16516,105 +16650,229 @@ document.querySelectorAll('.course-modal-overlay').forEach(function(el){el.addEv
       if (!data || !data.id) return;
       warrenActiveConvoId = data.id;
       const existing = warrenConversations.find(c => c.id === data.id);
-      if (existing) { existing.title = data.title; existing.updatedAt = Date.now(); }
+      if (existing) { existing.updatedAt = Date.now(); existing.title = data.title || existing.title; }
       else { warrenConversations.unshift({ id: data.id, title: data.title, updatedAt: Date.now() }); }
       warrenConversations.sort((a, b) => b.updatedAt - a.updatedAt);
       warrenRenderSidebarList();
     }).catch(function(){});
   }
 
-  // Cupo de consultas: 20 puntitos representan proporcionalmente
-  // consultas/total (ej. 100/100 = 20 prendidos, 43/100 = 9 prendidos).
+  // ── Plan: socio, consulta gratis o sin sesión ────────────────────────
   function warrenRenderQuota(consultas, total) {
     total = total || 100;
-    const dotsEl = document.getElementById('warrenQuotaDots');
-    const nEl = document.getElementById('warrenQuotaN');
-    if (!dotsEl || !nEl) return;
-    const TOTAL_DOTS = 20;
-    const onDots = Math.max(0, Math.min(TOTAL_DOTS, Math.round((consultas / total) * TOTAL_DOTS)));
-    let html = '';
-    for (let i = 0; i < TOTAL_DOTS; i++) html += '<i' + (i < onDots ? ' class="on"' : '') + '></i>';
-    dotsEl.innerHTML = html;
-    nEl.textContent = consultas + '/' + total;
+    if (warrenPlan && warrenPlan !== 'miembro') return;
+    const n = $wv('wvQN'), b = $wv('wvQB');
+    if (n) n.textContent = consultas + ' / ' + total;
+    if (b) b.style.width = Math.max(0, Math.min(100, consultas / total * 100)) + '%';
   }
-
   function warrenFetchQuota() {
     const userEmail = window._currentUser ? window._currentUser.email : null;
     const ADMIN_EMAILS = ['nachito2502@gmail.com'];
     if (!userEmail || ADMIN_EMAILS.includes(userEmail.toLowerCase())) { warrenRenderQuota(100, 100); return; }
+    if (warrenPlan && warrenPlan !== 'miembro') return;
     fetch(`https://manfredi-memberships.nachito2502.workers.dev/consultas?email=${encodeURIComponent(userEmail)}`)
       .then(r => r.json())
       .then(d => { if (d.consultas !== undefined) warrenRenderQuota(d.consultas, 100); })
       .catch(() => {});
   }
-  warrenRenderQuota(100, 100);
-  function closeWarren() {
-    warrenOpen = false;
-    const panel = document.getElementById('warrenPanel');
-    if (panel) panel.classList.remove('open');
-  }
-
-  let warrenFullscreen = false;
-  function toggleWarrenSize() {
-    warrenFullscreen = !warrenFullscreen;
-    const panel = document.getElementById('warrenPanel');
-    const btn = document.getElementById('warrenExpandBtn');
-    panel.classList.toggle('fullscreen', warrenFullscreen);
-    btn.textContent = warrenFullscreen ? '⤡' : '⤢';
-    btn.title = warrenFullscreen ? 'Reducir' : 'Expandir';
-  }
-
-  function warrenShowWelcome() {
-    warrenNotice('Soy <strong>Warren</strong>, el analista de Manfredi Investment. Pedime el análisis de una empresa, una comparación, tu cartera o un tema macro y te armo un informe completo, con valuación, escenarios y fuentes.');
-  }
-
-  // Mensajes del chat. Los análisis profundos (empiezan con ```informe) se
-  // muestran como una tarjeta que abre el informe en el lector grande; el resto
-  // va como texto con formato (assets/warren/warren.js).
-  function warrenAddMessage(role, content, usedTool, ts) {
-    var msgs = document.getElementById('warrenMessages');
-    var div = document.createElement('div');
-    div.className = 'warren-message warren-msg warren-' + role + ' ' + role;
-    if (role === 'assistant') {
-      div.innerHTML = '<div class="warren-avatar sm">W</div><div class="warren-content wu-md"></div>';
-      warrenFillAssistant(div.querySelector('.warren-content'), content, { ts: ts, usedTool: usedTool });
-    } else {
-      div.textContent = content;
+  async function warrenRefreshEstado() {
+    const u = window._currentUser;
+    if (!u || !u.getIdToken) { warrenSetPlan('anon'); return; }
+    if (window._miIsMember && window._miIsMember()) warrenSetPlan('miembro');
+    try {
+      const r = await fetch(WARREN_BASE + '/estado', { headers: await warrenAuthHeaders() });
+      const d = await r.json();
+      warrenSetPlan(!d.login ? 'anon' : d.miembro ? 'miembro' : d.gratis ? 'gratis' : 'usada');
+    } catch (e) {
+      if (!warrenPlan) warrenSetPlan(window._miIsMember && window._miIsMember() ? 'miembro' : 'gratis');
     }
-    msgs.appendChild(div);
-    msgs.scrollTop = msgs.scrollHeight;
+  }
+  function warrenSetPlan(p) {
+    warrenPlan = p;
+    const panel = $wv('warrenPanel');
+    if (!panel) return;
+    panel.classList.toggle('wv-free', p === 'gratis' || p === 'usada');
+    panel.classList.toggle('wv-anon', p === 'anon');
+    panel.classList.toggle('wv-used', p === 'usada');
+    const L = $wv('wvQL'), N = $wv('wvQN'), B = $wv('wvQB'), P = $wv('wvQP'), up = $wv('wvUp'), fp = $wv('wvFreePill'), fn = $wv('wvFreeNoteT');
+    if (p === 'miembro') {
+      const prox = new Date(); prox.setMonth(prox.getMonth() + 1, 1);
+      L.textContent = 'Consultas del mes';
+      P.innerHTML = '<em>Pro</em> Se renuevan el 1 de ' + prox.toLocaleDateString('es-AR', { month: 'long' });
+      warrenFetchQuota();
+    } else if (p === 'gratis' || p === 'usada') {
+      const queda = p === 'gratis';
+      L.textContent = 'Consulta gratis';
+      N.textContent = (queda ? 1 : 0) + ' / 1';
+      B.style.width = queda ? '100%' : '0%';
+      P.innerHTML = '<em>Registrado</em> ' + (queda ? 'Probá a Warren sin pagar' : 'Ya usaste tu consulta gratis');
+      up.textContent = 'Pasarme a Manfredi Pro';
+      fp.innerHTML = '<b>' + (queda ? 1 : 0) + '</b> ' + (queda ? 'consulta gratis' : 'consultas gratis');
+      fn.textContent = 'Tenés 1 consulta gratis para probar a Warren';
+    } else if (p === 'anon') {
+      L.textContent = 'Consulta gratis';
+      N.textContent = '1 / 1';
+      B.style.width = '100%';
+      P.innerHTML = '<em>Sin cuenta</em> Registrate y usala';
+      up.textContent = 'Registrarme gratis';
+      fn.textContent = 'Registrate gratis y probá a Warren con 1 consulta';
+    }
+    warrenApplySidebarVisibility();
+    warrenRenderLock();
+  }
+  // Consulta gratis ya usada: la caja de escribir queda trabada con el cartel de Pro.
+  function warrenRenderLock() {
+    const locked = warrenPlan === 'usada';
+    ['wvBox1', 'wvDock'].forEach(id => { const el = $wv(id); if (el) el.classList.toggle('wv-lock', locked); });
+    const i2 = $wv('wvInput2'), i1 = $wv('warrenInput');
+    if (i2) { i2.placeholder = locked ? 'Pasate a Manfredi Pro para seguir preguntando' : 'Seguí preguntando…'; i2.disabled = locked; }
+    if (i1) i1.disabled = locked;
+    const g = $wv('wvHeroGift');
+    if (g) g.innerHTML = locked ? warrenGiftHTML(false) : '';
+  }
+  function warrenPriceTxt() {
+    const P = window.MI_PROMO || {};
+    return 'USD ' + (P.usd || 15) + ' por mes · cancelás cuando quieras';
+  }
+  function warrenGiftHTML(recien) {
+    return '<div class="wv-gift"><h4>' + (recien ? 'Esa fue tu consulta gratis' : 'Ya usaste tu consulta gratis') + '</h4>'
+      + '<p>' + (recien ? 'Así trabaja Warren con cada pregunta. Con Manfredi Pro lo tenés todo el mes.' : 'Con Manfredi Pro seguís preguntando todo el mes, con el mismo nivel de análisis.') + '</p>'
+      + '<ul><li>' + WV_OK + '100 consultas por mes</li><li>' + WV_OK + 'Análisis de tu cartera cuando quieras</li><li>' + WV_OK + 'Más de 50 informes completos</li><li>' + WV_OK + 'Historial de conversaciones</li></ul>'
+      + '<div class="row"><button type="button" class="wv-cta wv-shine" onclick="warrenGoPro()">Pasarme a Manfredi Pro</button><span>' + warrenPriceTxt() + '</span></div></div>';
+  }
+  function warrenGoPro() {
+    closeWarren();
+    setTimeout(() => { if (typeof openPaymentModal === 'function') openPaymentModal(); }, 120);
+  }
+  function warrenUpClick() {
+    if (warrenPlan === 'anon') { closeWarren(); if (window.showLoginOverlay) window.showLoginOverlay(); return; }
+    warrenGoPro();
+  }
+
+  // ── Mensajes ─────────────────────────────────────────────────────────
+  function warrenIsReport(text) { return /^\s*```informe/.test(text || ''); }
+  function warrenHora(ts) { return new Date(ts || Date.now()).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false }); }
+  function warrenDuracion(ms) {
+    const s = Math.max(1, Math.round(ms / 1000));
+    return s < 60 ? s + ' segundos' : Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0') + ' s';
+  }
+
+  function warrenAssistantShell() {
+    const div = document.createElement('div');
+    div.className = 'wv-a';
+    div.innerHTML = '<div class="wv-mark" aria-hidden="true">W</div><div class="wv-ab"><div class="wv-who"><b>Warren</b><span class="wv-tm"></span></div><div class="wv-c wu-md"></div></div>';
     return div;
   }
 
-  function warrenIsReport(text) { return /^\s*```informe/.test(text || ''); }
-
-  function warrenFillAssistant(el, content, opts) {
-    opts = opts || {};
-    if (!window.WarrenUI) { el.textContent = content; return; }
-    if (warrenIsReport(content)) {
-      el.innerHTML = WarrenUI.card(content, opts.working ? opts : null);
-      var btn = el.querySelector('[data-wu-open]');
-      if (btn) btn.onclick = function () {
-        if (opts.onOpen) return opts.onOpen();
-        WarrenUI.openReader(content, { ts: opts.ts });
-      };
-      return;
+  function warrenAddMessage(role, content, usedTool, ts) {
+    const msgs = $wv('warrenMessages');
+    let div;
+    if (role === 'assistant') {
+      div = warrenAssistantShell();
+      div.querySelector('.wv-tm').textContent = warrenHora(ts);
+      msgs.appendChild(div);
+      warrenFillFinal(div, content, { ts: ts });
+    } else {
+      div = document.createElement('div');
+      div.className = 'wv-u';
+      div.textContent = content;
+      msgs.appendChild(div);
     }
-    // Contenido propio del sitio (bienvenida, avisos) puede traer HTML; lo del modelo no.
-    if (opts.trustedHtml) { el.innerHTML = content; return; }
-    var r = WarrenUI.render(content);
-    el.innerHTML = (opts.usedTool ? '<div class="warren-verified-tag"><i></i>DATOS VERIFICADOS</div>' : '') + r.html;
-    WarrenUI.mountCharts(r.charts);
+    return div;
   }
 
-  // Muestra un aviso del sitio (con HTML propio) como mensaje de Warren.
+  // Aviso del sitio (HTML propio) como mensaje de Warren.
   function warrenNotice(html) {
-    var msgs = document.getElementById('warrenMessages');
-    var div = document.createElement('div');
-    div.className = 'warren-message warren-msg warren-assistant assistant';
-    div.innerHTML = '<div class="warren-avatar sm">W</div><div class="warren-content wu-md"><p>' + html + '</p></div>';
-    msgs.appendChild(div);
-    msgs.scrollTop = msgs.scrollHeight;
+    warrenSetChatting(true);
+    const div = warrenAssistantShell();
+    div.querySelector('.wv-tm').textContent = warrenHora();
+    div.querySelector('.wv-c').innerHTML = '<p>' + html + '</p>';
+    $wv('warrenMessages').appendChild(div);
+    warrenScrollEnd(true);
+    return div;
+  }
+
+  function warrenScrollEnd(force) {
+    const sc = $wv('wvScroll');
+    if (force || sc.scrollHeight - sc.scrollTop - sc.clientHeight < 220) sc.scrollTop = sc.scrollHeight;
+  }
+
+  const WV_TIPO = { empresa: 'Análisis de empresa', comparacion: 'Comparación', sector: 'Análisis sectorial', cartera: 'Análisis de cartera', macro: 'Análisis macro' };
+  const WV_SECS = { empresa: 11, comparacion: 10, cartera: 10, sector: 8, macro: 7 };
+
+  // Tarjeta "Informe completo": mientras escribe muestra el avance; al terminar abre el lector.
+  function warrenDocCard(meta, info) {
+    const title = meta.titulo || (meta.tickers || []).join(' vs ') || 'Informe de Warren';
+    const working = !!info.working;
+    const pct = working ? Math.min(95, Math.round((info.n || 0) / (WV_SECS[meta.tipo] || 10) * 100)) : 100;
+    return '<button type="button" class="wv-doc' + (working ? '' : ' ready') + '" data-wv-open>'
+      + '<span class="pg" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><em>W</em></span>'
+      + '<span class="dx"><small>Informe completo · ' + WarrenUI.esc(WV_TIPO[meta.tipo] || 'Informe') + '</small><b>' + WarrenUI.esc(title) + '</b>'
+      + '<span class="wv-doc-st">' + WarrenUI.esc(working ? (info.section ? 'Escribiendo · ' + info.section : 'Empezando a escribir…') : info.stats) + '</span>'
+      + '<span class="prog"><i style="width:' + pct + '%"></i></span></span>'
+      + '<span class="op">' + (working ? 'Ver en vivo' : 'Abrir') + ' <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></span></button>';
+  }
+  function warrenUpdateDocCard(card, meta, info) {
+    const st = card.querySelector('.wv-doc-st'), bar = card.querySelector('.prog i');
+    if (st) st.textContent = info.section ? 'Escribiendo · ' + info.section : 'Empezando a escribir…';
+    if (bar) bar.style.width = Math.min(95, Math.round((info.n || 0) / (WV_SECS[meta.tipo] || 10) * 100)) + '%';
+    const b = card.querySelector('.dx b');
+    if (b && meta.titulo && b.textContent !== meta.titulo) b.textContent = meta.titulo;
+  }
+
+  function warrenFups(meta) {
+    const tk = (meta.tickers || [])[0] || '';
+    if (meta.tipo === 'empresa' && tk) return ['¿Qué tiene que pasar para que ' + tk + ' llegue al fair value?', 'Comparala con sus dos competidores más cercanos', '¿Cuáles son los riesgos que más pesan en ' + tk + '?'];
+    if (meta.tipo === 'comparacion') return ['¿Cuál aguanta mejor un escenario bajista?', 'Sumá un tercer competidor a la comparación', '¿Qué dato del próximo reporte cambia la conclusión?'];
+    if (meta.tipo === 'cartera') return ['¿Qué posición me suma más riesgo y por qué?', '¿Qué le pasaría a mi cartera si el riesgo país sube a 1.000?', '¿Qué tipo de activo le falta a mi cartera para mi perfil?'];
+    return ['Profundizá en los riesgos', '¿Qué activos se benefician más con este escenario?', '¿Qué dato tengo que mirar la semana que viene?'];
+  }
+
+  // Resumen en el chat de un informe: números clave, resumen ejecutivo y la tarjeta para abrirlo.
+  function warrenReportHTML(text, info) {
+    const p = WarrenUI.parse(text), meta = p.meta || {}, body = p.body || '';
+    const partes = body.split(/^##\s+/m);
+    let resumen = partes.slice(1).find(s => /^resumen/i.test(s)) || partes[1] || partes[0] || '';
+    resumen = resumen.replace(/^[^\n]*\n/, '');
+    let h = '<h3 class="wv-headline">' + WarrenUI.esc(meta.titulo || (meta.tickers || []).join(' vs ') || 'Informe de Warren') + '</h3>';
+    const fv = meta.fair_value > 0 ? meta.fair_value : null, pr = meta.precio > 0 ? meta.precio : null;
+    if (fv && pr) {
+      const up = fv / pr - 1, cur = meta.moneda === 'ARS' ? '$ ' : 'US$ ';
+      const num = (v) => cur + Number(v).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const P = String(meta.postura || '').toUpperCase();
+      h += '<div class="wv-kpis">'
+        + '<div class="wv-kpi hl"><small>Fair value</small><b>' + num(fv) + '</b></div>'
+        + '<div class="wv-kpi"><small>Precio</small><b>' + num(pr) + '</b></div>'
+        + '<div class="wv-kpi"><small>Potencial</small><b class="' + (up >= 0 ? 'pos' : 'neg') + '">' + (up >= 0 ? '+' : '−') + Math.abs(up * 100).toFixed(1).replace('.', ',') + '%</b></div>'
+        + '<div class="wv-kpi"><small>Postura</small><b class="txt">' + WarrenUI.esc(P ? P.charAt(0) + P.slice(1).toLowerCase() : '—') + '</b></div></div>';
+    }
+    if (resumen.trim()) h += '<div>' + WarrenUI.render(resumen.split(/^```grafico/m)[0]).html + '</div>';
+    const st = WarrenUI.stats(body);
+    const stats = st.secs + ' secciones · ' + st.tbls + ' tablas' + (st.ch ? ' · ' + st.ch + (st.ch === 1 ? ' gráfico' : ' gráficos') : '') + ' · ' + st.mins + ' min de lectura';
+    h += warrenDocCard(meta, { stats: stats });
+    h += '<div class="wv-done"><span class="wv-st ok">' + WV_OK + '</span>' + (info.ms ? 'Análisis completo · ' + warrenDuracion(info.ms) : 'Análisis del ' + new Date(info.ts || Date.now()).toLocaleDateString('es-AR', { day: 'numeric', month: 'long' })) + '</div>';
+    h += '<div class="wv-acts"><button type="button" class="wv-btn gold" data-wv-open><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h6M8 11h6"/></svg>Abrir informe completo</button>'
+      + '<button type="button" class="wv-btn" data-wv-pdf><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Descargar PDF</button></div>';
+    if (!info.gratis) h += '<div class="wv-fups">' + warrenFups(meta).map(f => '<button type="button" class="wv-fup" data-wv-fup="' + WarrenUI.esc(f) + '">' + WV_AR + WarrenUI.esc(f) + '</button>').join('') + '</div>';
+    h += '<p class="wu-disc">Análisis educativo de Manfredi Investment. No constituye asesoramiento financiero regulado.</p>';
+    return h;
+  }
+
+  // Respuesta terminada (nueva o del historial).
+  function warrenFillFinal(div, content, info) {
+    const el = div.querySelector('.wv-c');
+    div._wvText = content; div._wvTs = info.ts;
+    if (warrenIsReport(content)) {
+      div._wvOpen = () => WarrenUI.openReader(content, { ts: info.ts });
+      if (info.fx) el.classList.add('fx');
+      el.innerHTML = warrenReportHTML(content, info);
+    } else {
+      div._wvOpen = null;
+      const r = WarrenUI.render(content);
+      el.innerHTML = r.html;
+      WarrenUI.mountCharts(r.charts);
+    }
+    if (info.gratis) el.insertAdjacentHTML('beforeend', warrenGiftHTML(true));
   }
 
   async function warrenAuthHeaders() {
@@ -16629,70 +16887,93 @@ document.querySelectorAll('.course-modal-overlay').forEach(function(el){el.addEv
   // el texto a medida que se escribe y un evento final con la respuesta.
   async function warrenSend(opts) {
     opts = opts || {};
-    const input = document.getElementById('warrenInput');
-    const text = input.value.trim();
+    const input = warrenActiveInput();
+    const text = String(opts.text != null ? opts.text : input.value).trim();
     if (!text || warrenBusy) return;
-    document.getElementById('warrenSuggestions').style.display = 'none';
-    input.value = '';
-    warrenAutoResize(input);
+    if (!window._currentUser || !window._currentUser.getIdToken) {
+      closeWarren();
+      if (window.showLoginOverlay) window.showLoginOverlay();
+      return;
+    }
+    if (warrenPlan === 'usada') { warrenRenderLock(); warrenSetChatting(false); $wv('wvScroll').scrollTop = 0; return; }
+    if (opts.text == null) { input.value = ''; warrenAutoResize(input); }
 
     const shown = opts.display || text;
+    const primera = !$wv('wvMain').classList.contains('chatting') || !warrenHistory.length;
+    warrenSetChatting(true);
+    if (primera) $wv('wvTtl').textContent = shown.slice(0, 90);
     warrenAddMessage('user', shown);
     const userMsg = { role: 'user', content: text, ts: Date.now() };
     if (opts.display) userMsg.display = opts.display;
     warrenHistory.push(userMsg);
+    warrenScrollEnd(true);
 
     const headers = await warrenAuthHeaders();
-    if (!headers) { warrenNotice('Iniciá sesión para hablar con Warren.'); return; }
+    if (!headers) { warrenNotice('Iniciá sesión para hablar con Warren.'); warrenHistory.pop(); return; }
 
     warrenBusy = true;
-    const btn = document.getElementById('warrenSendBtn');
-    btn.disabled = true;
+    ['warrenSendBtn', 'wvSend2'].forEach(id => { const b = $wv(id); if (b) b.disabled = true; });
 
-    // Mensaje en curso: pasos mientras junta datos, después el texto o la tarjeta.
-    const msgs = document.getElementById('warrenMessages');
-    const div = document.createElement('div');
-    div.className = 'warren-message warren-msg warren-assistant assistant';
-    div.innerHTML = '<div class="warren-avatar sm">W</div><div class="warren-content wu-md"></div>';
+    const msgs = $wv('warrenMessages');
+    const div = warrenAssistantShell();
+    const ab = div.querySelector('.wv-ab');
+    div.querySelector('.wv-mark').classList.add('think');
+    ab.querySelector('.wv-who').insertAdjacentHTML('afterend',
+      '<div class="wv-steps working"><button type="button" class="wv-steps-h"><span class="wv-spin"></span><span class="wv-sth">Leyendo la pregunta</span><svg class="i chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ol></ol></div>');
     msgs.appendChild(div);
-    const el = div.querySelector('.warren-content');
-    const t0 = Date.now();
-    const st = { working: true, steps: [], elapsed: '0:00', section: '', ts: Date.now() };
-    let draft = '', reader = null, painted = 0, finished = false;
+    warrenScrollEnd(true);
+    const el = div.querySelector('.wv-c'), tm = div.querySelector('.wv-tm');
+    const stepsBox = div.querySelector('.wv-steps'), stepsOl = stepsBox.querySelector('ol'), sth = stepsBox.querySelector('.wv-sth');
+    const t0 = Date.now(), ts = Date.now();
+    let draft = '', reader = null, painted = 0, finished = false, nSteps = 0, card = null;
 
     const elapsed = () => { const s = Math.floor((Date.now() - t0) / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+    const addStep = (label) => {
+      if (!label) return;
+      const prev = stepsOl.querySelector('li.run');
+      if (prev) { prev.className = 'done'; prev.querySelector('.wv-st').innerHTML = WV_OK; }
+      const li = document.createElement('li');
+      li.className = 'run';
+      li.innerHTML = '<span class="wv-st"></span><span></span>';
+      li.lastChild.textContent = label;
+      stepsOl.appendChild(li);
+      sth.textContent = label;
+      nSteps++;
+    };
     const paint = (force) => {
-      st.elapsed = elapsed();
+      tm.textContent = 'analizando · ' + elapsed();
       if (!force && Date.now() - painted < 350) return;
       painted = Date.now();
-      if (!draft.trim()) {
-        const last = st.steps.slice(-4);
-        el.innerHTML = '<div class="warren-work"><span class="warren-work__t"><span class="wu-dot"></span>Warren está trabajando · ' + st.elapsed + '</span>'
-          + (last.length ? '<div class="wu-steps">' + last.map((s, i) => '<span class="' + (i === last.length - 1 ? 'run' : 'ok') + '">' + WarrenUI.esc(s) + '</span>').join('') + '</div>' : '') + '</div>';
-      } else if (warrenIsReport(draft)) {
-        const heads = draft.match(/^##\s+(.+)$/gm);
-        st.section = heads ? heads[heads.length - 1].replace(/^##\s+/, '') : '';
-        warrenFillAssistant(el, draft, Object.assign({}, st, {
-          onOpen: () => { reader = WarrenUI.openReader(draft, { ts: st.ts, live: !finished }); }
-        }));
+      if (!draft.trim()) return;
+      if (warrenIsReport(draft)) {
+        const meta = WarrenUI.parse(draft).meta || {};
+        const heads = draft.match(/^##\s+(.+)$/gm) || [];
+        const info = { working: true, n: heads.length, section: heads.length ? heads[heads.length - 1].replace(/^##\s+/, '') : '' };
+        if (!card) {
+          el.innerHTML = warrenDocCard(meta, info);
+          card = el.querySelector('.wv-doc');
+          div._wvOpen = () => { reader = WarrenUI.openReader(draft, { ts: ts, live: !finished }); };
+        } else warrenUpdateDocCard(card, meta, info);
         if (reader && reader.isOpen()) reader.update(draft, false);
       } else {
-        warrenFillAssistant(el, draft, {});
+        const r = WarrenUI.render(draft);
+        el.innerHTML = r.html;
       }
-      if (msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 160) msgs.scrollTop = msgs.scrollHeight;
+      warrenScrollEnd(false);
     };
     paint(true);
     const tick = setInterval(() => paint(true), 1000);
 
-    let reply = null, usedTool = false, errorMsg = null;
+    let reply = null, errorMsg = null, gratis = false, sinGratis = false;
     try {
       const historyToSend = warrenHistory.slice(-WARREN_HISTORY_SEND_LIMIT).map(m => ({ role: m.role, content: m.content }));
       const res = await fetch(WARREN_BASE + '/chat', {
         method: 'POST', headers,
-        body: JSON.stringify({ messages: historyToSend, mode: opts.mode || null })
+        body: JSON.stringify({ messages: historyToSend, mode: opts.mode || warrenMode || null })
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
+        if (res.status === 403 && d.error === 'members_only') sinGratis = true;
         throw new Error(d.message || 'El servidor de Warren respondió con error.');
       }
       const rd = res.body.getReader();
@@ -16708,11 +16989,11 @@ document.querySelectorAll('.course-modal-overlay').forEach(function(el){el.addEv
           const ev = (/^event: (\w+)/m.exec(raw) || [])[1];
           let data = {};
           try { data = JSON.parse((/^data: (.*)$/m.exec(raw) || [])[1] || '{}'); } catch (e) {}
-          if (ev === 'step') { st.steps.push(data.label); paint(); }
+          if (ev === 'step') { addStep(data.label); paint(); }
           else if (ev === 'text') { draft += data.t; paint(); }
-          else if (ev === 'reset') { draft = ''; }
+          else if (ev === 'reset') { draft = ''; card = null; el.innerHTML = ''; }
           else if (ev === 'error') { errorMsg = data.message; }
-          else if (ev === 'done') { reply = data.response; usedTool = !!data.usedTool; if (data.costo_usd != null) console.log('[warren] costo USD', data.costo_usd, data.mode); }
+          else if (ev === 'done') { reply = data.response; gratis = !!data.gratis; if (data.costo_usd != null) console.log('[warren] costo USD', data.costo_usd, data.mode, data.diag || ''); }
         }
       }
     } catch (err) {
@@ -16722,20 +17003,40 @@ document.querySelectorAll('.course-modal-overlay').forEach(function(el){el.addEv
     clearInterval(tick);
     finished = true;
 
+    const ms = Date.now() - t0;
+    div.querySelector('.wv-mark').classList.remove('think');
+    tm.textContent = warrenHora(ts);
+    stepsBox.classList.remove('working');
+    const last = stepsOl.querySelector('li.run');
+    if (last) { last.className = 'done'; last.querySelector('.wv-st').innerHTML = WV_OK; }
+    const spin = stepsBox.querySelector('.wv-spin');
+    if (spin) spin.outerHTML = '<span class="wv-st ok">' + WV_OK + '</span>';
+
     if (reply) {
-      const msg = { role: 'assistant', content: reply, ts: st.ts };
-      warrenHistory.push(msg);
-      warrenFillAssistant(el, reply, { ts: st.ts, usedTool });
+      sth.textContent = 'Trabajó en ' + nSteps + (nSteps === 1 ? ' paso' : ' pasos') + ' · ' + warrenDuracion(ms);
+      stepsBox.classList.add('closed');
+      warrenHistory.push({ role: 'assistant', content: reply, ts: ts });
+      warrenFillFinal(div, reply, { ts: ts, ms: ms, fx: true, gratis: gratis });
       if (reader && reader.isOpen()) reader.update(reply, true);
       warrenSaveConversationAuto();
+      if (gratis) warrenSetPlan('usada');
     } else {
-      el.innerHTML = '<p>' + WarrenUI.esc(errorMsg || 'Hubo un error al conectar con el servidor. Probá de nuevo en unos momentos.') + '</p>';
+      sth.textContent = 'No se pudo completar';
+      if (sinGratis) {
+        el.innerHTML = '';
+        el.insertAdjacentHTML('beforeend', warrenGiftHTML(false));
+        warrenSetPlan('usada');
+      } else {
+        el.innerHTML = '<div class="wv-err">' + WarrenUI.esc(errorMsg || 'Hubo un error al conectar con el servidor. Probá de nuevo en unos momentos.') + '</div>';
+      }
       warrenHistory.pop(); // la pregunta no respondida no queda en el historial que se manda
     }
+    warrenScrollEnd(false);
     warrenFetchQuota();
     warrenBusy = false;
-    btn.disabled = false;
-    input.focus();
+    ['warrenSendBtn', 'wvSend2'].forEach(id => { const b = $wv(id); if (b) b.disabled = false; });
+    const nx = warrenActiveInput();
+    if (nx && !nx.disabled && window.innerWidth > 760) nx.focus({ preventScroll: true });
   }
 
   // Historial que se reenvia al backend en cada mensaje: se recorta para no
@@ -16744,7 +17045,7 @@ document.querySelectorAll('.course-modal-overlay').forEach(function(el){el.addEv
   const WARREN_HISTORY_SEND_LIMIT = 16;
 
   function warrenKeyDown(e) {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
       e.preventDefault();
       warrenSend();
     }
@@ -16752,18 +17053,17 @@ document.querySelectorAll('.course-modal-overlay').forEach(function(el){el.addEv
 
   function warrenAutoResize(el) {
     el.style.height = 'auto';
-    el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+    el.style.height = Math.min(el.scrollHeight, 160) + 'px';
   }
 
   function warrenSuggest(text, mode, display) {
     if (!warrenOpen) toggleWarren();
-    document.getElementById('warrenInput').value = text;
-    warrenSend({ mode: mode, display: display });
+    warrenSend({ text: text, mode: mode, display: display });
   }
 
-  // Resumen real del portafolio cargado por el usuario en la pestaña "Tu
-  // Portafolio" (pfBuildRows/pfGroupByTicker ya existen para esa pestaña).
-  // Devuelve null si todavia no cargo ninguna posicion en esta sesion.
+  // Resumen real del portafolio cargado por el usuario en "Tu Portafolio"
+  // (pfBuildRows/pfGroupByTicker ya existen para esa pestaña): peso, valor y
+  // resultado de cada posición. Devuelve null si no cargó ninguna posición.
   function pfSummarizeUserPortfolio() {
     if (typeof pfBuildRows !== 'function' || typeof pfGroupByTicker !== 'function') return null;
     var rows = pfBuildRows();
@@ -16771,32 +17071,47 @@ document.querySelectorAll('.course-modal-overlay').forEach(function(el){el.addEv
     var grouped = pfGroupByTicker(rows);
     var total = grouped.reduce(function(s, g) { return s + g.valorActual; }, 0);
     if (total <= 0) return null;
+    // resultado por posición (solo donde se conocen costo y precio)
+    var res = {};
+    rows.forEach(function(r) {
+      var k = r.isCash ? 'Efectivo' : (r.ticker + (r.moneda === 'ARS' ? ' (ARS)' : ''));
+      if (!res[k]) res[k] = { inv: 0, val: 0, ok: true };
+      if (!r.gainKnown || r.isCash) { res[k].ok = res[k].ok && !!r.isCash; return; }
+      res[k].inv += r.invertido; res[k].val += r.valorActual;
+    });
+    var invTot = 0, valTot = 0;
     var lines = grouped
       .slice()
       .sort(function(a, b) { return b.valorActual - a.valorActual; })
       .map(function(g) {
         var pct = (g.valorActual / total * 100).toFixed(1);
-        return '- ' + g.ticker + ': ' + pct + '% de la cartera' + (g.isCash ? '' : ' (' + g.moneda + ')');
+        var x = res[g.ticker], resTxt = '';
+        if (x && !g.isCash && x.inv > 0) {
+          invTot += x.inv; valTot += x.val;
+          var gp = (x.val / x.inv - 1) * 100;
+          resTxt = ', resultado ' + (gp >= 0 ? '+' : '') + gp.toFixed(1) + '% desde la compra';
+        }
+        return '- ' + g.ticker + ': ' + pct + '% de la cartera (USD ' + Math.round(g.valorActual).toLocaleString('es-AR') + resTxt + ')' + (g.isCash ? '' : ' [' + g.moneda + ']');
       });
     var profileTxt = (window._qzLastProfile && window._qzLastProfile.name) ? window._qzLastProfile.name : 'no completado';
-    return 'Mi portafolio real cargado en Manfredi Investment (valor total aprox. USD ' + Math.round(total).toLocaleString('es-AR') + '):\n'
+    var resTot = invTot > 0 ? ' · resultado total de las posiciones con costo cargado: ' + ((valTot / invTot - 1) * 100 >= 0 ? '+' : '') + ((valTot / invTot - 1) * 100).toFixed(1) + '%' : '';
+    return 'Mi portafolio real cargado en Manfredi Investment (valor total aprox. USD ' + Math.round(total).toLocaleString('es-AR') + resTot + '):\n'
       + lines.join('\n')
       + '\nMi perfil de riesgo (quiz de la web): ' + profileTxt
-      + '\n\nAnalizá qué le falta o qué deficiencias tiene esta composición para mi perfil, y qué podría fortalecerla -- sin decirme puntualmente qué comprar o vender.';
+      + '\n\nAnalizá a fondo mi cartera: rendimiento contra el S&P 500, riesgo y qué posición lo explica, correlaciones, pruebas de estrés, la valuación de las posiciones con informe de Manfredi y qué le falta para mi perfil, sin decirme puntualmente qué comprar o vender.';
   }
 
   function warrenAnalyzePortfolio() {
+    if (!warrenOpen) toggleWarren();
+    if (!window._currentUser) { warrenSend({ text: 'cartera' }); return; }
     var summary = pfSummarizeUserPortfolio();
     if (!summary) {
-      if (!warrenOpen) toggleWarren();
-      if (!warrenInitialized) { warrenInitialized = true; warrenShowWelcome(); }
-      document.getElementById('warrenSuggestions').style.display = 'none';
-      warrenNotice('Todavía no tenés posiciones cargadas. Andá a <strong>Portfolio → Tu Portafolio</strong> y cargalas primero: así analizo tu cartera real.');
+      warrenNotice('Todavía no tenés posiciones cargadas. Andá a <strong>Portfolio → Tu portafolio</strong> y cargalas primero (a mano o con el PDF de tu broker): así analizo tu cartera real.');
       return;
     }
-    warrenSuggest(summary, 'profunda', 'Analizá mi cartera');
+    warrenSend({ text: summary, mode: 'profunda', display: 'Analizá a fondo mi cartera' });
   }
-  
+
 
     function openPaymentModal() {
   const overlay = document.getElementById('paymentOverlay');
@@ -16989,17 +17304,10 @@ document.querySelectorAll('.course-modal-overlay').forEach(function(el){el.addEv
               }
               window._miApplyPaywall = applyPaywall;
 
+                        // Warren ya no se tapa con el cartel de pago: los registrados tienen
+                        // una consulta gratis y el chat muestra el plan (assets/warren/chat.css).
                         function applyWarrenPaywall() {
-                var panel = document.querySelector('#warrenPanel') || document.querySelector('.warren-panel');
-                if (!panel) return;
-                var existing = panel.querySelector('.mi-paywall-overlay');
-                if (existing) return;
-                panel.style.position = 'relative';
-                var overlay = document.createElement('div');
-                overlay.className = 'mi-paywall-overlay';
-                overlay.style.cssText = 'position:absolute;top:0;left:0;right:0;bottom:0;z-index:20;display:flex;align-items:center;justify-content:center;pointer-events:auto;';
-                overlay.innerHTML = paywallCardHTML;
-                panel.appendChild(overlay);
+                if (typeof warrenRefreshEstado === 'function' && typeof warrenOpen !== 'undefined' && warrenOpen) warrenRefreshEstado();
               }
               // Hook toggleWarren to re-apply paywall when Warren is opened
               var _origToggleWarren = window.toggleWarren;
@@ -17021,6 +17329,7 @@ document.querySelectorAll('.course-modal-overlay').forEach(function(el){el.addEv
                               // historial quede pegada en "no soy socio" para siempre en esa sesion.
                               if (typeof warrenApplySidebarVisibility === 'function') warrenApplySidebarVisibility();
                               if (typeof warrenLoadConversationList === 'function') warrenLoadConversationList();
+                              if (typeof warrenRefreshEstado === 'function' && typeof warrenOpen !== 'undefined' && warrenOpen) warrenRefreshEstado();
                               return;
                             }
                             applyWarrenPaywall();
