@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
+@property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
 :root{
   --bg:#060c17; --p1:#0a1424; --p2:#0e1b30; --p3:#13233d;
   --line:rgba(214,226,244,.09); --line2:rgba(214,226,244,.16);
@@ -27,19 +28,39 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 
 /* ── shell ───────────────────────────── */
 .w{display:grid;grid-template-columns:256px 1fr;height:100%}
-.rail{display:flex;flex-direction:column;background:var(--p1);border-right:1px solid var(--line);min-height:0}
-.main{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative;
-  background:radial-gradient(900px 420px at 50% -120px, rgba(201,162,79,.07), transparent 70%), var(--bg)}
+.rail{display:flex;flex-direction:column;background:linear-gradient(180deg,#0b1628,#08111f);border-right:1px solid var(--line);min-height:0;position:relative}
+.rail::after{content:'';position:absolute;top:0;right:-1px;width:1px;height:220px;background:linear-gradient(180deg,rgba(230,203,138,.5),transparent)}
+.main{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative;overflow:hidden;background:var(--bg)}
+.main::before{content:'';position:absolute;inset:-30% -10% auto;height:70%;background:radial-gradient(closest-side,rgba(201,162,79,.10),transparent);pointer-events:none;z-index:0;transition:opacity .8s}
+.main>*{position:relative;z-index:1}
+
+/* fondo: línea de tendencia que se mueve */
+.trend{position:absolute!important;inset:0;z-index:0!important;pointer-events:none;transition:opacity .9s var(--ease),filter .9s var(--ease);
+  -webkit-mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent),linear-gradient(180deg,transparent 8%,#000 30%,#000 85%,transparent);
+  -webkit-mask-composite:source-in;mask-composite:intersect}
+.trend svg{position:absolute;left:0;bottom:30%;width:200%;height:46%;animation:drift 46s linear infinite}
+.trend .ln{fill:none;stroke:url(#tg);stroke-width:1.8;stroke-linejoin:round;filter:drop-shadow(0 0 6px rgba(230,203,138,.45))}
+.trend .ar{fill:url(#ta)}
+.trend .ln2{fill:none;stroke:rgba(214,226,244,.10);stroke-width:1;stroke-dasharray:2 6}
+.trend .grid{position:absolute;inset:0;background-image:linear-gradient(rgba(214,226,244,.035) 1px,transparent 1px);background-size:100% 64px;-webkit-mask:linear-gradient(180deg,transparent,#000 40%,transparent)}
+@keyframes drift{to{transform:translateX(-50%)}}
+.trend .draw{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:draw 2.6s var(--ease) .2s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.main.chatting .trend{opacity:0;filter:blur(6px)}
+.main.chatting::before{opacity:.5}
 
 /* marca */
 .brand{display:flex;align-items:center;gap:10px;padding:18px 18px 14px}
-.mark{width:30px;height:30px;border-radius:50%;border:1px solid var(--gm2);display:grid;place-items:center;font:400 17px/1 var(--serif);color:var(--gm2);flex:none;
-  background:radial-gradient(circle at 30% 25%, rgba(230,203,138,.18), transparent 60%)}
+.mark{position:relative;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:400 17px/1 var(--serif);color:var(--gm2);flex:none;
+  background:radial-gradient(circle at 30% 25%,rgba(230,203,138,.22),rgba(10,20,36,.9) 65%);box-shadow:inset 0 0 0 1px rgba(230,203,138,.6),0 0 18px -4px rgba(230,203,138,.35)}
+.mark.think::after{content:'';position:absolute;inset:-3px;border-radius:50%;padding:1.5px;background:conic-gradient(from var(--ang),transparent 0 60%,var(--gm2) 85%,transparent);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:spin 1.2s linear infinite}
+@keyframes spin{to{--ang:360deg}}
 .brand b{font:400 21px/1 var(--serif);letter-spacing:-.01em;font-weight:400}
 .brand small{display:block;font:600 9.5px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--champ);margin-top:4px}
 
-.new{margin:4px 14px 12px;display:flex;align-items:center;gap:9px;height:38px;padding:0 12px;border:1px solid var(--line2);border-radius:10px;font-weight:500;font-size:13.5px;transition:border-color .2s,background-color .2s}
-.new:hover{border-color:rgba(230,203,138,.5);background:rgba(230,203,138,.04)}
+.new{margin:4px 14px 12px;display:flex;align-items:center;gap:9px;height:38px;padding:0 12px;border:1px solid var(--line2);border-radius:10px;font-weight:500;font-size:13.5px;transition:border-color .2s,background-color .2s,box-shadow .2s}
+.new:hover{border-color:rgba(230,203,138,.5);background:rgba(230,203,138,.04);box-shadow:0 0 22px -8px rgba(230,203,138,.45)}
 .new kbd{margin-left:auto;font:500 10.5px var(--mono);color:var(--champ);border:1px solid var(--line2);border-radius:5px;padding:1px 5px}
 
 .hist{flex:1;overflow-y:auto;padding:0 8px 12px}
@@ -49,45 +70,60 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 .hi span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hi:hover{background:rgba(214,226,244,.05)}
 .hi.on{background:rgba(230,203,138,.08)}
-.hi.on::before{content:'';position:absolute;left:0;top:8px;bottom:8px;width:2px;border-radius:2px;background:var(--gm2)}
+.hi.on::before{content:'';position:absolute;left:0;top:8px;bottom:8px;width:2px;border-radius:2px;background:var(--gm2);box-shadow:0 0 8px var(--gm2)}
 .hi img,.hi .tk{width:18px;height:18px;border-radius:5px;flex:none;background:#fff;object-fit:contain;padding:1px}
 .hi .tk{background:none;border:1px solid var(--line2);display:grid;place-items:center;color:var(--champ);padding:0}
 .hi .tk svg{width:11px;height:11px}
+.hist-free{padding:18px 12px;font-size:12.5px;line-height:1.55;color:var(--champ2)}
 
 .quota{border-top:1px solid var(--line);padding:14px 18px 16px}
 .quota-row{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px}
 .quota-row b{font:500 12px var(--mono)}
 .qbar{height:2px;background:var(--line2);border-radius:2px;margin:9px 0 10px;overflow:hidden}
-.qbar i{display:block;height:100%;width:87%;background:linear-gradient(90deg,var(--gm1),var(--gm2))}
+.qbar i{display:block;height:100%;width:87%;background:linear-gradient(90deg,var(--gm1),var(--gm2));box-shadow:0 0 8px var(--gm2);transition:width .8s var(--ease)}
 .plan{display:flex;align-items:center;gap:8px;font-size:12.5px}
 .plan em{font:600 9.5px var(--sans);font-style:normal;letter-spacing:.14em;text-transform:uppercase;color:var(--champ2);border:1px solid rgba(230,203,138,.45);border-radius:999px;padding:3px 7px}
+.up{display:none;margin-top:12px;width:100%;height:36px;border-radius:9px;font-size:13px;font-weight:600;color:#0a1322;background:linear-gradient(150deg,var(--gm2),var(--gm1));position:relative;overflow:hidden}
+.free .up{display:block}
+.shine::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);transform:translateX(-120%);animation:shine 4.5s var(--ease) 1.5s infinite}
+@keyframes shine{0%{transform:translateX(-120%)}35%,100%{transform:translateX(120%)}}
 
 /* barra superior */
-.top{display:flex;align-items:center;gap:10px;height:56px;padding:0 18px;border-bottom:1px solid transparent;flex:none;transition:border-color .3s}
-.main.chatting .top{border-bottom-color:var(--line)}
+.top{display:flex;align-items:center;gap:10px;height:56px;padding:0 18px;border-bottom:1px solid transparent;flex:none;transition:border-color .3s,background-color .3s}
+.main.chatting .top{border-bottom-color:var(--line);background:rgba(6,12,23,.7);backdrop-filter:blur(10px)}
 .menu{display:none;width:34px;height:34px;border-radius:9px;place-items:center;color:var(--champ)}
 .ttl{flex:1;min-width:0;font-size:13.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .3s}
 .main.chatting .ttl{opacity:1}
 .ib{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:var(--champ);transition:background-color .15s,color .15s}
 .ib:hover{background:rgba(214,226,244,.06);color:var(--ink)}
 .live{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--champ2);padding:0 6px}
-.live i{width:6px;height:6px;border-radius:50%;background:var(--pos);box-shadow:0 0 0 3px rgba(86,199,147,.16)}
+.live i{width:6px;height:6px;border-radius:50%;background:var(--pos);box-shadow:0 0 0 3px rgba(86,199,147,.16);animation:bl 2.4s ease-in-out infinite}
+@keyframes bl{50%{box-shadow:0 0 0 6px rgba(86,199,147,0)}}
+.freepill{display:none;align-items:center;gap:7px;height:28px;padding:0 11px;border-radius:999px;font-size:12px;color:var(--champ2);border:1px solid rgba(230,203,138,.4);background:rgba(230,203,138,.06)}
+.freepill b{font:500 12px var(--mono);color:var(--gm2)}
+.free .freepill{display:inline-flex}
 
 /* scroll */
 .scroll{flex:1;overflow-y:auto;min-height:0;scroll-behavior:smooth}
 .scroll::-webkit-scrollbar{width:6px}.scroll::-webkit-scrollbar-thumb{background:var(--line2);border-radius:3px}
-.col{max-width:740px;margin:0 auto;padding:0 24px}
+.col{max-width:760px;margin:0 auto;padding:0 24px}
 
 /* ── estado vacío ───────────────────── */
-.hero{padding:9vh 0 28px;text-align:center}
-.hero .mark{width:44px;height:44px;font-size:24px;margin:0 auto 22px}
-.hero h1{font:400 38px/1.1 var(--serif);letter-spacing:-.022em;margin:0 0 10px}
-.hero h1 em{color:var(--gm2)}
+.hero{padding:7vh 0 26px;text-align:center}
+.hero .mark{width:46px;height:46px;font-size:25px;margin:0 auto 22px;box-shadow:inset 0 0 0 1px rgba(230,203,138,.7),0 0 40px -6px rgba(230,203,138,.5)}
+.hero h1{font:400 40px/1.08 var(--serif);letter-spacing:-.024em;margin:0 0 10px}
+.hero h1 em{background:linear-gradient(100deg,var(--gm1),#f6e2ae 45%,var(--gm1) 80%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:gl 6s ease-in-out infinite}
+@keyframes gl{50%{background-position:100% 0}}
 .hero p{margin:0;font-size:14px;color:var(--champ2)}
+.freenote{display:none;margin:14px auto 0;width:max-content;max-width:100%;align-items:center;gap:8px;font-size:12.5px;color:var(--champ2);padding:6px 12px;border-radius:999px;border:1px solid rgba(230,203,138,.3);background:rgba(10,20,36,.6)}
+.freenote svg{color:var(--gm2)}
+.free .freenote{display:inline-flex}
 
-/* composer */
-.comp{background:var(--p1);border:1px solid var(--line2);border-radius:16px;padding:14px 14px 10px 16px;transition:border-color .2s,box-shadow .2s;box-shadow:0 18px 50px -24px rgba(0,0,0,.7)}
-.comp:focus-within{border-color:rgba(230,203,138,.45);box-shadow:0 0 0 4px rgba(230,203,138,.06),0 18px 50px -24px rgba(0,0,0,.7)}
+/* composer con borde que brilla */
+.comp{position:relative;background:rgba(10,20,36,.86);backdrop-filter:blur(14px);border:1px solid var(--line2);border-radius:16px;padding:14px 14px 10px 16px;transition:border-color .2s,box-shadow .3s;box-shadow:0 24px 60px -28px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.04)}
+.comp::before{content:'';position:absolute;inset:-1px;border-radius:17px;padding:1px;background:conic-gradient(from var(--ang),transparent 0 70%,rgba(230,203,138,.75) 88%,transparent);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:spin 7s linear infinite;pointer-events:none;opacity:.9}
+.comp:focus-within{border-color:rgba(230,203,138,.4);box-shadow:0 0 0 4px rgba(230,203,138,.06),0 0 50px -12px rgba(230,203,138,.35),0 24px 60px -28px rgba(0,0,0,.9)}
 .comp textarea{width:100%;resize:none;border:0;outline:0;background:none;color:var(--ink);font:400 15px/1.5 var(--sans);min-height:26px;max-height:160px}
 .comp textarea::placeholder{color:var(--champ)}
 .cbar{display:flex;align-items:center;gap:6px;margin-top:8px}
@@ -97,91 +133,122 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 .mode{display:inline-flex;margin-left:auto;border:1px solid var(--line2);border-radius:999px;padding:2px;height:30px}
 .mode button{padding:0 11px;border-radius:999px;font-size:12px;color:var(--champ);transition:background-color .2s,color .2s}
 .mode button.on{background:rgba(230,203,138,.12);color:var(--ink)}
-.send{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(150deg,var(--gm2),var(--gm1));color:#0a1322;transition:transform .15s var(--ease),filter .2s}
-.send:hover{filter:brightness(1.08)}.send:active{transform:scale(.94)}
+.send{position:relative;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(150deg,#f3dda0,var(--gm1));color:#0a1322;box-shadow:0 6px 18px -6px rgba(230,203,138,.8),inset 0 1px 0 rgba(255,255,255,.5);transition:transform .15s var(--ease),filter .2s,box-shadow .2s}
+.send:hover{filter:brightness(1.08);box-shadow:0 8px 24px -6px rgba(230,203,138,1),inset 0 1px 0 rgba(255,255,255,.5)}.send:active{transform:scale(.94)}
 .send svg{stroke-width:2.2}
 .hint{display:flex;justify-content:space-between;font-size:11.5px;color:var(--champ);padding:8px 4px 0}
 
-/* sugerencias */
-.sugs{margin-top:34px}
-.sugs h2{font:600 10px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--champ);margin:0 0 6px 2px}
-.sug{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:13px 4px;border-bottom:1px solid var(--line);transition:padding .25s var(--ease)}
-.sug:hover{padding-left:10px}
-.sug .lg{display:flex;flex:none;width:40px}
-.sug .lg img{width:24px;height:24px;border-radius:6px;background:#fff;padding:2px;object-fit:contain}
-.sug .lg img+img{margin-left:-8px;box-shadow:0 0 0 2px var(--bg)}
-.sug .lg .tk{width:24px;height:24px;border-radius:6px;border:1px solid var(--line2);display:grid;place-items:center;color:var(--champ)}
-.sug .tx{flex:1;min-width:0}
-.sug .tx b{display:block;font-weight:500;font-size:14px}
-.sug .tx small{display:block;font-size:12px;color:var(--champ);margin-top:1px}
-.sug .ar{color:var(--champ);transition:transform .25s var(--ease),color .2s}
-.sug:hover .ar{transform:translateX(3px);color:var(--gm2)}
-.trust{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin:30px 0 40px;font-size:12px;color:var(--champ2)}
+/* tres preguntas */
+.sugs{margin-top:30px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.sg{--mx:50%;--my:0%;position:relative;display:flex;flex-direction:column;gap:12px;text-align:left;padding:16px 16px 14px;border-radius:14px;border:1px solid var(--line);
+  background:radial-gradient(260px circle at var(--mx) var(--my),rgba(230,203,138,.10),transparent 60%),linear-gradient(180deg,rgba(14,27,48,.75),rgba(10,20,36,.6));
+  backdrop-filter:blur(8px);transition:border-color .25s,transform .35s var(--ease),box-shadow .35s;opacity:0;transform:translateY(10px);animation:rise .7s var(--ease) forwards}
+.sg:nth-child(2){animation-delay:.08s}.sg:nth-child(3){animation-delay:.16s}
+@keyframes rise{to{opacity:1;transform:none}}
+.sg:hover{border-color:rgba(230,203,138,.45);transform:translateY(-2px);box-shadow:0 18px 40px -22px rgba(230,203,138,.45)}
+.sg .lgs{display:flex;align-items:center;height:30px}
+.sg .lgs img{width:30px;height:30px;border-radius:8px;background:#fff;padding:3px;object-fit:contain;box-shadow:0 0 0 2px #0c172a}
+.sg .lgs img+img{margin-left:-9px}
+.sg .tag{margin-left:auto;font:600 9.5px var(--sans);letter-spacing:.15em;text-transform:uppercase;color:var(--champ)}
+.sg b{font:400 19px/1.18 var(--serif);letter-spacing:-.012em;font-weight:400}
+.sg small{font-size:12.5px;color:var(--champ2);line-height:1.45}
+.sg .go{display:flex;align-items:center;gap:6px;margin-top:auto;padding-top:10px;border-top:1px solid var(--line);font-size:12px;color:var(--gm2)}
+.sg .go svg{transition:transform .3s var(--ease)}
+.sg:hover .go svg{transform:translateX(3px)}
+.sg.star{border-color:rgba(230,203,138,.32)}
+.sg.star::before{content:'';position:absolute;inset:-1px;border-radius:15px;padding:1px;background:linear-gradient(140deg,rgba(230,203,138,.8),transparent 40%,transparent 70%,rgba(230,203,138,.4));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+.pie{width:30px;height:30px;border-radius:50%;background:conic-gradient(var(--gm2) 0 28%,#8fb8e8 28% 46%,var(--pos) 46% 60%,#f0a96e 60% 72%,#c79be6 72% 82%,#d6e2f4 82% 100%);
+  -webkit-mask:radial-gradient(circle,transparent 8px,#000 8.5px);mask:radial-gradient(circle,transparent 8px,#000 8.5px)}
+.trust{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin:28px 0 40px;font-size:12px;color:var(--champ2)}
 .trust span{display:inline-flex;align-items:center;gap:7px}
-.trust i{width:4px;height:4px;border-radius:50%;background:var(--gm2)}
+.trust i{width:4px;height:4px;border-radius:50%;background:var(--gm2);box-shadow:0 0 6px var(--gm2)}
 
 /* ── conversación ───────────────────── */
 .thread{padding:28px 0 24px;display:flex;flex-direction:column;gap:26px}
-.u{align-self:flex-end;max-width:80%;background:var(--p2);border:1px solid var(--line);padding:10px 15px;border-radius:16px 16px 4px 16px;font-size:14.5px}
+.u{align-self:flex-end;max-width:80%;background:linear-gradient(180deg,var(--p3),var(--p2));border:1px solid var(--line2);padding:10px 15px;border-radius:16px 16px 4px 16px;font-size:14.5px;box-shadow:0 10px 30px -18px rgba(0,0,0,.8);animation:rise .5s var(--ease) both}
 .a{display:grid;grid-template-columns:30px 1fr;gap:14px}
-.a .mark{width:30px;height:30px;font-size:16px}
 .who{display:flex;align-items:baseline;gap:10px;margin:4px 0 12px;font-size:13px}
 .who b{font-weight:600}
 .who span{font:400 11.5px var(--mono);color:var(--champ)}
 
-.steps{border:1px solid var(--line);border-radius:12px;background:rgba(214,226,244,.02);margin-bottom:20px;overflow:hidden}
+.steps{border:1px solid var(--line);border-radius:12px;background:rgba(214,226,244,.02);margin-bottom:20px;overflow:hidden;position:relative}
+.steps.working::after{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,var(--gm2),transparent);animation:scan 1.4s linear infinite}
+@keyframes scan{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 .steps-h{display:flex;align-items:center;gap:10px;width:100%;padding:10px 14px;font-size:12.5px;color:var(--champ2)}
 .steps-h .chev{margin-left:auto;color:var(--champ);transition:transform .25s var(--ease)}
 .steps.closed .chev{transform:rotate(-90deg)}
-.steps ol{list-style:none;margin:0;padding:0 14px 12px;display:flex;flex-direction:column;gap:7px;border-top:1px solid var(--line);padding-top:11px}
+.steps ol{list-style:none;margin:0;padding:11px 14px 12px;display:flex;flex-direction:column;gap:7px;border-top:1px solid var(--line)}
 .steps.closed ol{display:none}
 .steps li{display:flex;align-items:center;gap:10px;font-size:12.5px;opacity:0;transform:translateY(4px);transition:opacity .35s var(--ease),transform .35s var(--ease)}
 .steps li.in{opacity:1;transform:none}
-.steps li .st{width:16px;height:16px;border-radius:50%;display:grid;place-items:center;flex:none;border:1px solid var(--line2)}
-.steps li.done .st{border-color:rgba(86,199,147,.5);color:var(--pos)}
+.st{width:16px;height:16px;border-radius:50%;display:grid;place-items:center;flex:none;border:1px solid var(--line2)}
+.steps li.done .st,.st.ok{border-color:rgba(86,199,147,.5);color:var(--pos)}
 .steps li.run .st::after{content:'';width:6px;height:6px;border-radius:50%;background:var(--gm2);animation:pl 1s ease-in-out infinite}
 .steps li em{font-style:normal;margin-left:auto;font:400 11.5px var(--mono);color:var(--champ)}
 @keyframes pl{50%{opacity:.3}}
 .spin{width:12px;height:12px;border-radius:50%;border:1.5px solid rgba(230,203,138,.3);border-top-color:var(--gm2);animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 
-.ans>*{opacity:0;transform:translateY(8px);filter:blur(4px);transition:opacity .55s var(--ease),transform .55s var(--ease),filter .55s var(--ease)}
+.ans>*{opacity:0;transform:translateY(8px);filter:blur(4px);transition:opacity .6s var(--ease),transform .6s var(--ease),filter .6s var(--ease)}
 .ans>.in{opacity:1;transform:none;filter:none}
-.ans h3{font:400 24px/1.2 var(--serif);letter-spacing:-.018em;margin:0 0 16px;text-wrap:balance}
+.ans h3{position:relative;font:400 25px/1.2 var(--serif);letter-spacing:-.018em;margin:0 0 16px;text-wrap:balance}
+.ans h3.sheen{background:linear-gradient(100deg,var(--ink) 40%,#f6e2ae 50%,var(--ink) 60%);background-size:260% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sheen 1.8s var(--ease) .3s forwards}
+@keyframes sheen{to{background-position:0 0}}
 .ans p{margin:0 0 14px;font-size:14.5px;line-height:1.68}
 .ans p strong{font-weight:600}
 sup.c{font:500 9.5px var(--mono);color:var(--gm2);border:1px solid rgba(230,203,138,.4);border-radius:4px;padding:0 3px;margin-left:2px;cursor:pointer;vertical-align:2px}
 
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:12px;margin:0 0 20px;overflow:hidden}
-.kpi{padding:13px 14px;border-left:1px solid var(--line)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:12px;margin:0 0 20px;overflow:hidden;background:rgba(10,20,36,.5)}
+.kpi{padding:13px 14px;border-left:1px solid var(--line);position:relative}
 .kpi:first-child{border-left:0}
 .kpi small{display:block;font:600 9.5px/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--champ);margin-bottom:7px}
 .kpi b{font:500 19px/1 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.kpi b.pos{color:var(--pos)}
-.kpi.fv{background:linear-gradient(180deg,rgba(230,203,138,.07),transparent)}
+.kpi b.pos{color:var(--pos);text-shadow:0 0 18px rgba(86,199,147,.45)}
+.kpi b.neg{color:var(--neg)}
+.kpi.hl{background:linear-gradient(180deg,rgba(230,203,138,.10),transparent)}
+.kpi.hl::before{content:'';position:absolute;left:14px;right:14px;top:0;height:1px;background:linear-gradient(90deg,transparent,var(--gm2),transparent)}
 
-.gauge{margin:0 0 22px;padding:16px 16px 12px;border:1px solid var(--line);border-radius:12px}
-.gauge-h{display:flex;justify-content:space-between;font:600 9.5px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--champ);margin-bottom:40px}
-.track{position:relative;height:4px;border-radius:2px;background:var(--line2);margin:0 6px}
-.track .fill{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:linear-gradient(90deg,rgba(86,199,147,.25),var(--pos));width:0;transition:width 1.2s var(--ease)}
+.box{margin:0 0 20px;padding:16px 16px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(10,20,36,.5)}
+.box-h{display:flex;justify-content:space-between;font:600 9.5px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--champ);margin-bottom:14px}
+.track{position:relative;height:4px;border-radius:2px;background:var(--line2);margin:26px 6px 0}
+.track .fill{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:linear-gradient(90deg,rgba(86,199,147,.2),var(--pos));box-shadow:0 0 12px rgba(86,199,147,.5);width:0;transition:width 1.3s var(--ease)}
 .pin{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;transform:translate(-50%,-50%);border:2px solid var(--bg)}
-.pin span{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);white-space:nowrap;font:500 11.5px var(--mono);color:var(--ink)}
-.pin span small{display:block;font:600 9px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--champ);text-align:center}
-.pin.p{background:var(--ink)} .pin.f{background:var(--gm2)}
+.pin span{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);white-space:nowrap;font:500 11.5px var(--mono);color:var(--ink);text-align:center}
+.pin span small{display:block;font:600 9px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--champ)}
+.pin.p{background:var(--ink)} .pin.f{background:var(--gm2);box-shadow:0 0 12px var(--gm2)}
 .scale{display:flex;justify-content:space-between;font:400 11px var(--mono);color:var(--champ);margin:12px 0 0}
 
-.tbl{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 20px}
+/* barras apiladas (cartera) */
+.stack{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px;margin:0 0 10px}
+.stack i{display:block;height:100%;width:0;transition:width 1.1s var(--ease)}
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;margin-bottom:16px}
+.leg span{display:inline-flex;align-items:center;gap:7px}
+.leg span i{width:8px;height:8px;border-radius:2px}
+.leg b{font:500 12px var(--mono)}
+.leg:last-child{margin-bottom:0}
+
+.tbl{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 20px;background:rgba(10,20,36,.5)}
 .tbl table{width:100%;border-collapse:collapse;font-size:13.5px}
 .tbl th{font:600 9.5px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--champ);text-align:left;padding:10px 14px;background:rgba(214,226,244,.025);border-bottom:1px solid var(--line)}
+.tbl th.n{text-align:right;font:600 9.5px var(--sans);letter-spacing:.14em}
 .tbl td{padding:10px 14px;border-bottom:1px solid var(--line)}
 .tbl tr:last-child td{border-bottom:0}
 .tbl .n{text-align:right;white-space:nowrap;font:500 13px var(--mono);font-variant-numeric:tabular-nums}
-.tbl .pos{color:var(--pos)}
-.tbl td:last-child{color:var(--champ2);font-size:12.5px}
+.tbl .pos{color:var(--pos)} .tbl .neg{color:var(--neg)}
+.tbl td.r{color:var(--champ2);font-size:12.5px}
+.tbl .tk{display:flex;align-items:center;gap:9px;font-weight:500}
+.tbl .tk img{width:20px;height:20px;border-radius:5px;background:#fff;padding:1px;object-fit:contain}
+.tbl .tk .ph{width:20px;height:20px;border-radius:5px;border:1px solid var(--line2);display:grid;place-items:center;font:500 8px var(--mono);color:var(--champ)}
+.tbl .best{color:var(--gm2)}
+.tbl .best::after{content:'';display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--gm2);box-shadow:0 0 6px var(--gm2);margin-left:7px;vertical-align:2px}
+.rbar{display:inline-block;width:64px;height:4px;border-radius:2px;background:var(--line2);vertical-align:middle;margin-right:9px;overflow:hidden}
+.rbar i{display:block;height:100%;background:linear-gradient(90deg,var(--gm1),var(--gm2))}
+.rbar.hot i{background:linear-gradient(90deg,#d8826f,var(--neg))}
 
 .watch{margin:0 0 20px;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
 .watch li{display:flex;gap:12px;font-size:14px;line-height:1.6}
-.watch li::before{content:'';flex:none;width:6px;height:6px;border-radius:50%;margin-top:9px;border:1px solid var(--gm2)}
+.watch li::before{content:'';flex:none;width:6px;height:6px;border-radius:50%;margin-top:9px;border:1px solid var(--gm2);box-shadow:0 0 6px rgba(230,203,138,.5)}
 .lbl{font:600 10px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--champ);margin:4px 0 12px}
 
 .srcs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
@@ -190,31 +257,50 @@ sup.c{font:500 9.5px var(--mono);color:var(--gm2);border:1px solid rgba(230,203,
 .src b{font:500 10px var(--mono);color:var(--gm2);border:1px solid rgba(230,203,138,.4);border-radius:4px;padding:0 4px}
 .src img{width:16px;height:16px;border-radius:4px;background:#fff;padding:1px}
 
-.acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-top:14px;border-top:1px solid var(--line)}
-.btn{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 13px;border-radius:9px;border:1px solid var(--line2);font-size:13px;font-weight:500;transition:border-color .15s,background-color .15s}
+.done{display:flex;align-items:center;gap:10px;margin:2px 0 14px;font-size:12px;color:var(--champ2)}
+.done::before,.done::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(230,203,138,.45))}
+.done::after{background:linear-gradient(90deg,rgba(230,203,138,.45),transparent)}
+.done .st{border-color:rgba(86,199,147,.5);color:var(--pos)}
+
+.acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 13px;border-radius:9px;border:1px solid var(--line2);font-size:13px;font-weight:500;transition:border-color .15s,background-color .15s,box-shadow .2s}
 .btn:hover{border-color:rgba(230,203,138,.5);background:rgba(230,203,138,.04)}
-.btn.gold{border-color:rgba(230,203,138,.55);color:var(--champ2)}
+.btn.gold{border-color:rgba(230,203,138,.55);color:var(--champ2);box-shadow:0 0 24px -10px rgba(230,203,138,.6)}
 .btn.gold svg{color:var(--gm2)}
 .acts .sp{flex:1}
 .acts .ib{width:32px;height:32px}
 
-.fups{display:flex;flex-direction:column;margin-top:22px}
+.fups{display:flex;flex-direction:column;margin-top:20px}
 .fup{display:flex;align-items:center;gap:12px;text-align:left;padding:11px 2px;border-top:1px solid var(--line);font-size:13.5px;transition:padding .25s var(--ease),color .2s}
 .fup:hover{padding-left:8px;color:var(--champ2)}
 .fup svg{color:var(--gm2)}
-.disc{font-size:11.5px;color:var(--champ);margin:20px 0 0}
+.ans .disc{font-size:11.5px;line-height:1.5;color:var(--champ);margin:20px 0 0}
+
+/* cierre de la consulta gratis */
+.gift{position:relative;margin-top:22px;padding:20px;border-radius:14px;border:1px solid rgba(230,203,138,.35);overflow:hidden;
+  background:radial-gradient(400px 160px at 0 0,rgba(230,203,138,.14),transparent 70%),linear-gradient(180deg,#0e1b30,#0a1424)}
+.gift::before{content:'';position:absolute;left:24px;right:24px;top:0;height:1px;background:linear-gradient(90deg,transparent,var(--gm2),transparent)}
+.gift h4{font:400 22px/1.2 var(--serif);letter-spacing:-.015em;margin:0 0 6px;font-weight:400}
+.gift p{margin:0 0 14px;font-size:13.5px;color:var(--champ2)}
+.gift ul{list-style:none;margin:0 0 16px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;font-size:13px}
+.gift li{display:flex;gap:8px;align-items:center}
+.gift li svg{color:var(--gm2)}
+.gift .row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.cta{position:relative;overflow:hidden;height:40px;padding:0 18px;border-radius:10px;font-weight:600;font-size:13.5px;color:#0a1322;background:linear-gradient(150deg,#f3dda0,var(--gm1));box-shadow:0 10px 30px -10px rgba(230,203,138,.8),inset 0 1px 0 rgba(255,255,255,.5)}
+.gift .row span{font-size:12.5px;color:var(--champ2)}
 
 /* composer abajo cuando hay chat */
 .dock{flex:none;padding:0 0 16px;background:linear-gradient(180deg,transparent,var(--bg) 30%)}
 .dock .comp{padding:10px 10px 8px 14px}
+.dock .comp::before{display:none}
 .dock .hint{justify-content:center}
 .main:not(.chatting) .dock{display:none}
 .main.chatting .empty{display:none}
 .main:not(.chatting) .thread{display:none}
+.lock .comp{pointer-events:none}.lock .send{opacity:.45;box-shadow:none}
 
-.toast{position:absolute;left:50%;bottom:24px;transform:translate(-50%,12px);opacity:0;background:var(--p3);border:1px solid var(--line2);border-radius:10px;padding:9px 14px;font-size:12.5px;transition:opacity .25s,transform .25s var(--ease);pointer-events:none;z-index:5}
+.toast{position:absolute!important;left:50%;bottom:24px;transform:translate(-50%,12px);opacity:0;background:var(--p3);border:1px solid var(--line2);border-radius:10px;padding:9px 14px;font-size:12.5px;transition:opacity .25s,transform .25s var(--ease);pointer-events:none;z-index:5!important}
 .toast.on{opacity:1;transform:translate(-50%,0)}
-
 .scrim{display:none}
 
 /* ── celular ───────────────────────── */
@@ -228,8 +314,13 @@ sup.c{font:500 9.5px var(--mono);color:var(--gm2);border:1px solid rgba(230,203,
   .top{padding:0 10px;height:52px}
   .live{display:none}
   .col{padding:0 16px}
-  .hero{padding:5vh 0 22px}
-  .hero h1{font-size:31px}
+  .hero{padding:4vh 0 20px}
+  .hero h1{font-size:32px}
+  .sugs{grid-template-columns:1fr;gap:10px}
+  .sg{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:13px 14px}
+  .sg .lgs{order:0}.sg .tag{display:none}
+  .sg b{font-size:17px;flex:1;min-width:60%}
+  .sg small,.sg .go{display:none}
   .kpis{grid-template-columns:1fr 1fr}
   .kpi:nth-child(3){border-left:0}
   .kpi:nth-child(n+3){border-top:1px solid var(--line)}
@@ -239,8 +330,10 @@ sup.c{font:500 9.5px var(--mono);color:var(--gm2);border:1px solid rgba(230,203,
   .hint .k{display:none}
   .chip .t{display:none}
   .chip{padding:0 8px}
-  .tbl td:last-child,.tbl th:last-child{display:none}
+  .tbl td.r,.tbl th.r{display:none}
   .acts .btn .t2{display:none}
+  .gift ul{grid-template-columns:1fr}
+  .trend svg{height:40%;bottom:30%}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -258,74 +351,75 @@ sup.c{font:500 9.5px var(--mono);color:var(--gm2);border:1px solid rgba(230,203,
       <svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
       Nueva conversación <kbd>N</kbd>
     </button>
-    <div class="hist">
+    <div class="hist" id="hist">
       <div class="hg">Hoy</div>
-      <button class="hi on" id="hNow"><img src="../../assets/logos/nvda.png" alt=""><span>NVIDIA después del 3T</span></button>
-      <button class="hi"><span class="tk"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M12 3a9 9 0 0 1 9 9h-9z"/></svg></span><span>Riesgo de mi cartera</span></button>
+      <button class="hi on"><span class="tk"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M12 3a9 9 0 0 1 9 9h-9z"/></svg></span><span>Análisis de mi cartera</span></button>
+      <button class="hi"><img src="../../assets/logos/nvda.png" alt=""><span>NVIDIA después del 3T</span></button>
       <div class="hg">Ayer</div>
+      <button class="hi"><img src="../../assets/logos/ggal.png" alt=""><span>GGAL o BMA</span></button>
       <button class="hi"><img src="../../assets/logos/ma.png" alt=""><span>Mastercard vs Visa</span></button>
-      <button class="hi"><img src="../../assets/logos/ggal.png" alt=""><span>Tasas y bancos argentinos</span></button>
       <div class="hg">Esta semana</div>
       <button class="hi"><img src="../../assets/logos/ko.png" alt=""><span>¿KO sigue siendo defensiva?</span></button>
       <button class="hi"><img src="../../assets/logos/ypf.png" alt=""><span>YPF con riesgo país en 600</span></button>
       <button class="hi"><img src="../../assets/logos/meli.png" alt=""><span>MELI: margen y crédito</span></button>
     </div>
     <div class="quota">
-      <div class="quota-row"><span>Consultas del mes</span><b>87 / 100</b></div>
-      <div class="qbar"><i></i></div>
-      <div class="plan"><em>Pro</em> Se renuevan el 1 de diciembre</div>
+      <div class="quota-row"><span id="qL">Consultas del mes</span><b id="qN">87 / 100</b></div>
+      <div class="qbar"><i id="qB"></i></div>
+      <div class="plan" id="qP"><em>Pro</em> Se renuevan el 1 de diciembre</div>
+      <button class="up shine">Pasarme a Manfredi Pro</button>
     </div>
   </aside>
 
   <main class="main" id="main">
+    <div class="trend" id="trend" aria-hidden="true"><div class="grid"></div></div>
+
     <header class="top">
       <button class="menu" onclick="nav(true)" aria-label="Conversaciones"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
-      <div class="ttl">NVIDIA después del 3T</div>
+      <div class="ttl" id="ttl"></div>
+      <span class="freepill" id="fp"><b>1</b> consulta gratis</span>
       <span class="live"><i></i>Datos de mercado en vivo</span>
       <button class="ib" title="Compartir"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button>
       <button class="ib" title="Cerrar"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </header>
 
     <div class="scroll" id="scroll">
-      <!-- vacío -->
       <div class="col empty">
         <div class="hero">
           <div class="mark">W</div>
           <h1>¿Qué analizamos <em>hoy</em>?</h1>
-          <p>Empresas, tu cartera o la macro. Te respondo con números, fuentes y una conclusión.</p>
+          <p>Tu cartera, una empresa o el mercado argentino. Te respondo con números, fuentes y una conclusión.</p>
+          <div class="freenote"><svg class="i" viewBox="0 0 24 24"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z"/></svg>Tenés 1 consulta gratis para probar a Warren</div>
         </div>
-        <div class="comp" id="comp1">
+        <div class="comp">
           <textarea rows="1" placeholder="Preguntale a Warren por una empresa, un CEDEAR o tu cartera…" id="ta1"></textarea>
           <div class="cbar">
-            <button class="chip"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M12 3a9 9 0 0 1 9 9h-9z"/></svg><span class="t">Mi cartera</span></button>
+            <button class="chip" onclick="go('cartera')"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M12 3a9 9 0 0 1 9 9h-9z"/></svg><span class="t">Mi cartera</span></button>
             <button class="chip"><svg class="i" viewBox="0 0 24 24"><path d="M4 19h16M7 15l3-4 3 2 4-6"/></svg><span class="t">Ticker</span></button>
             <div class="mode"><button>Rápida</button><button class="on">Profunda</button></div>
             <button class="send" onclick="go(document.getElementById('ta1').value)" aria-label="Enviar"><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
           </div>
         </div>
-        <div class="hint"><span>Warren usa los informes Manfredi y datos en vivo</span><span class="k">Enter para enviar</span></div>
+        <div class="hint"><span>Warren usa los informes Manfredi, tu Portfolio y datos en vivo</span><span class="k">Enter para enviar</span></div>
 
-        <div class="sugs">
-          <h2>Para empezar</h2>
-          <button class="sug" onclick="go('Analizá NVIDIA después del 3T')">
-            <span class="lg"><img src="../../assets/logos/nvda.png" alt=""></span>
-            <span class="tx"><b>Analizá NVIDIA después del 3T</b><small>Valuación, resultados y riesgos</small></span>
-            <svg class="i ar" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        <div class="sugs" id="sugs">
+          <button class="sg star" onclick="go('cartera')">
+            <span class="lgs"><span class="pie"></span><span class="tag">Tu cartera</span></span>
+            <b>Analizá a fondo mi cartera</b>
+            <small>Riesgo, concentración y rendimiento contra el S&amp;P 500, posición por posición.</small>
+            <span class="go">Empezar análisis <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
           </button>
-          <button class="sug" onclick="soon()">
-            <span class="lg"><img src="../../assets/logos/ma.png" alt=""><img src="../../assets/logos/v.png" alt=""></span>
-            <span class="tx"><b>Mastercard o Visa: ¿cuál está más barata?</b><small>Comparación lado a lado</small></span>
-            <svg class="i ar" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          <button class="sg" onclick="go('nvda')">
+            <span class="lgs"><img src="../../assets/logos/nvda.png" alt=""><span class="tag">Empresa</span></span>
+            <b>¿NVIDIA está cara o barata después del 3T?</b>
+            <small>Resultados, valuación y lo que tiene que pasar para que valga más.</small>
+            <span class="go">Ver análisis <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
           </button>
-          <button class="sug" onclick="soon()">
-            <span class="lg"><span class="tk"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M12 3a9 9 0 0 1 9 9h-9z"/></svg></span></span>
-            <span class="tx"><b>¿Qué posición le suma más riesgo a mi cartera?</b><small>Con tus tenencias reales de Portfolio</small></span>
-            <svg class="i ar" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-          </button>
-          <button class="sug" onclick="soon()">
-            <span class="lg"><img src="../../assets/logos/ggal.png" alt=""><img src="../../assets/logos/bma.png" alt=""></span>
-            <span class="tx"><b>¿Cómo pega una suba de tasas en GGAL y BMA?</b><small>Macro argentina aplicada</small></span>
-            <svg class="i ar" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          <button class="sg" onclick="go('bancos')">
+            <span class="lgs"><img src="../../assets/logos/ggal.png" alt=""><img src="../../assets/logos/bma.png" alt=""><span class="tag">Argentina</span></span>
+            <b>Galicia o Macro: ¿qué banco está mejor parado?</b>
+            <small>Precio contra valor, rentabilidad, mora y capital, lado a lado.</small>
+            <span class="go">Comparar <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
           </button>
         </div>
         <div class="trust">
@@ -335,11 +429,10 @@ sup.c{font:500 9.5px var(--mono);color:var(--gm2);border:1px solid rgba(230,203,
         </div>
       </div>
 
-      <!-- conversación -->
       <div class="col thread" id="thread"></div>
     </div>
 
-    <div class="dock">
+    <div class="dock" id="dock">
       <div class="col">
         <div class="comp">
           <textarea rows="1" placeholder="Seguí preguntando…" id="ta2"></textarea>
@@ -353,110 +446,189 @@ sup.c{font:500 9.5px var(--mono);color:var(--gm2);border:1px solid rgba(230,203,
       </div>
     </div>
 
-    <div class="toast" id="toast">En esta vista previa está cargado el ejemplo de NVIDIA</div>
+    <div class="toast" id="toast">En esta vista previa están cargadas las tres preguntas de inicio</div>
   </main>
 </div>
 
 <script>
 var $=function(s){return document.querySelector(s)};
 var main=$('#main'), th=$('#thread'), sc=$('#scroll');
+var FREE=/plan=free/.test(location.search);
 var timers=[];
 function later(fn,ms){timers.push(setTimeout(fn,ms))}
 function nav(o){$('#w').classList.toggle('nav',o)}
-function soon(){var t=$('#toast');t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on')},2200)}
-function reset(){timers.forEach(clearTimeout);timers=[];th.innerHTML='';main.classList.remove('chatting');nav(false);sc.scrollTop=0}
-document.addEventListener('keydown',function(e){
-  if(e.target.id==='ta1'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();go(e.target.value)}
+function soon(){var t=$('#toast');t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on')},2400)}
+
+/* plan gratis: 1 consulta para registrados */
+if(FREE){
+  $('#w').classList.add('free');
+  $('#hist').innerHTML='<div class="hist-free">Con Manfredi Pro tus conversaciones quedan guardadas acá para retomarlas cuando quieras.</div>';
+  $('#qL').textContent='Consulta gratis';$('#qN').textContent='1 / 1';$('#qB').style.width='100%';
+  $('#qP').innerHTML='<em>Registrado</em> Probá a Warren sin pagar';
+}
+function useFree(){
+  if(!FREE)return;
+  $('#qN').textContent='0 / 1';$('#qB').style.width='0%';$('#fp').innerHTML='<b>0</b> consultas gratis';
+  $('#dock').classList.add('lock');$('#ta2').placeholder='Pasate a Pro para seguir preguntando';
+}
+
+/* línea de tendencia del fondo */
+(function(){
+  var W=1600,H=400,n=90,pts=[],y=300,seed=7;
+  function r(){seed=(seed*16807)%2147483647;return seed/2147483647}
+  for(var i=0;i<=n;i++){
+    var t=i/n; y+= (r()-.47)*34 - 1.6; y=Math.max(60,Math.min(360,y));
+    if(i===n) y=pts[0][1]; // cierra igual que empieza, para que el loop no salte
+    pts.push([t*W,y]);
+  }
+  for(var k=n-6;k<n;k++){pts[k][1]=pts[k][1]+(pts[0][1]-pts[k][1])*((k-(n-6))/6)}
+  function path(off){return pts.map(function(p,i){return (i?'L':'M')+(p[0]+off).toFixed(1)+' '+p[1].toFixed(1)}).join(' ')}
+  var d=path(0)+' '+path(W).replace(/^M/,'L');
+  var svg='<svg viewBox="0 0 '+(W*2)+' '+H+'" preserveAspectRatio="none"><defs>'+
+    '<linearGradient id="tg" x1="0" x2="1"><stop offset="0" stop-color="#c9a24f" stop-opacity=".25"/><stop offset=".5" stop-color="#e6cb8a" stop-opacity=".9"/><stop offset="1" stop-color="#c9a24f" stop-opacity=".25"/></linearGradient>'+
+    '<linearGradient id="ta" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6cb8a" stop-opacity=".10"/><stop offset="1" stop-color="#e6cb8a" stop-opacity="0"/></linearGradient></defs>'+
+    '<path class="ar" d="'+d+' L'+(W*2)+' '+H+' L0 '+H+' Z"/>'+
+    '<path class="ln2" d="M0 '+(H*.62)+' L'+(W*2)+' '+(H*.62)+'"/>'+
+    '<path class="ln draw" d="'+d+'"/></svg>';
+  $('#trend').insertAdjacentHTML('beforeend',svg);
+  var ln=$('#trend .ln');var L=ln.getTotalLength();ln.style.setProperty('--len',L);
+})();
+
+/* luz que sigue al mouse en las tarjetas */
+document.querySelectorAll('.sg').forEach(function(el){
+  el.addEventListener('pointermove',function(e){var b=el.getBoundingClientRect();el.style.setProperty('--mx',(e.clientX-b.left)+'px');el.style.setProperty('--my',(e.clientY-b.top)+'px')});
 });
+document.addEventListener('keydown',function(e){if(e.target.id==='ta1'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();go(e.target.value)}});
 
-var ICON_OK='<svg class="i" viewBox="0 0 24 24" style="width:10px;height:10px;stroke-width:2.6"><path d="M5 12l5 5 9-10"/></svg>';
-var STEPS=[
-  ['Precio en vivo de NVDA','US$ 155,46'],
-  ['Informe Manfredi de NVIDIA','Q3 FY2027 · 18 nov'],
-  ['Resultados del trimestre (10-Q)','SEC'],
-  ['Valuación: DCF + múltiplos','blend']
-];
+var OK='<svg class="i" viewBox="0 0 24 24" style="width:10px;height:10px;stroke-width:2.6"><path d="M5 12l5 5 9-10"/></svg>';
+var AR='<svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+function L(t){return '<img src="../../assets/logos/'+t+'.png" alt="">'}
+function srcs(a){return '<div class="srcs">'+a.map(function(s,i){return '<button class="src"><b>'+(i+1)+'</b>'+s+'</button>'}).join('')+'</div>'}
+function fups(a){return '<div class="fups">'+a.map(function(s){return '<button class="fup" onclick="soon()">'+AR+s+'</button>'}).join('')+'</div>'}
+function acts(main){return '<div class="acts"><button class="btn gold">'+main+'</button><button class="btn"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span class="t2">Descargar PDF</span></button><span class="sp"></span>'+
+  '<button class="ib" title="Copiar"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></button>'+
+  '<button class="ib" title="Buena respuesta"><svg class="i" viewBox="0 0 24 24"><path d="M7 10v11M7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2l-2 7a2 2 0 0 1-2 2H7"/></svg></button></div>'}
+var DISC='<p class="disc">Análisis educativo basado en datos públicos y en los informes de Manfredi Investment. No es una recomendación personalizada de compra o venta.</p>';
+var BOOK='<svg class="i" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h6M8 11h6"/></svg>';
 
-function go(q){
-  if(q && !/nvid|nvda/i.test(q)){soon();return}
-  reset();
-  q='Analizá NVIDIA después del 3T';
-  main.classList.add('chatting');
-  th.innerHTML=
-   '<div class="u">'+q+'</div>'+
-   '<div class="a"><div class="mark">W</div><div>'+
-     '<div class="who"><b>Warren</b><span id="tm">pensando…</span></div>'+
-     '<div class="steps" id="steps"><button class="steps-h" onclick="this.parentNode.classList.toggle(\'closed\')"><span class="spin" id="spn"></span><span id="sth">Leyendo fuentes</span><svg class="i chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><ol id="stl"></ol></div>'+
-     '<div class="ans" id="ans"></div>'+
-   '</div></div>';
-  var ol=$('#stl');
-  STEPS.forEach(function(s,i){
-    var li=document.createElement('li');li.className='run';
-    li.innerHTML='<span class="st"></span>'+s[0]+'<em>'+s[1]+'</em>';
-    ol.appendChild(li);
-    later(function(){li.classList.add('in')},120+i*520);
-    later(function(){li.className='in done';li.querySelector('.st').innerHTML=ICON_OK},560+i*520);
+var DEMOS={
+ cartera:{
+  q:'Analizá a fondo mi cartera', t:'Análisis de mi cartera', secs:9,
+  steps:[['Leyó tus 7 posiciones','Portfolio · hoy'],['Precios en vivo y dólar CCL','BYMA · Nasdaq'],['Volatilidad y correlaciones','252 ruedas'],['Informes Manfredi de tus empresas','4 informes'],['Comparación contra el S&P 500','12 meses']],
+  html:function(){return ''+
+   '<h3>Tu cartera le gana al S&amp;P 500, pero un tercio depende de un solo factor: el riesgo país</h3>'+
+   '<div class="kpis"><div class="kpi"><small>Valor</small><b>US$ 25.000</b></div><div class="kpi"><small>Rinde 12 meses</small><b class="pos">+18,4%</b></div><div class="kpi hl"><small>vs. S&amp;P 500</small><b class="pos">+4,3 pp</b></div><div class="kpi"><small>Riesgo</small><b>6,8 / 10</b></div></div>'+
+   '<p>En el último año la cartera rindió <strong>18,4%</strong>, 4,3 puntos más que el S&amp;P 500, con una volatilidad parecida. El problema no está en cuánto rinde sino en <strong>de qué depende</strong>: Galicia, YPF y el bono AL30 suman el 32% de la plata y se mueven juntos cuando sube o baja el riesgo país<sup class="c">1</sup>.</p>'+
+   '<div class="box"><div class="box-h"><span>Dónde está tu plata</span><span>% del total</span></div>'+
+     '<div class="stack" data-w="60,32,8"><i style="background:#8fb8e8"></i><i style="background:var(--gm2)"></i><i style="background:#d6e2f4"></i></div>'+
+     '<div class="leg"><span><i style="background:#8fb8e8"></i>Estados Unidos <b>60%</b></span><span><i style="background:var(--gm2)"></i>Argentina <b>32%</b></span><span><i style="background:#d6e2f4"></i>Dólar MEP <b>8%</b></span></div>'+
+     '<div class="stack" data-w="32,28,12,10,10,8"><i style="background:#c79be6"></i><i style="background:#8fb8e8"></i><i style="background:var(--gm2)"></i><i style="background:#f0a96e"></i><i style="background:var(--pos)"></i><i style="background:#d6e2f4"></i></div>'+
+     '<div class="leg"><span><i style="background:#c79be6"></i>Tecnología <b>32%</b></span><span><i style="background:#8fb8e8"></i>Índice <b>28%</b></span><span><i style="background:var(--gm2)"></i>Bancos <b>12%</b></span><span><i style="background:#f0a96e"></i>Energía <b>10%</b></span><span><i style="background:var(--pos)"></i>Bonos <b>10%</b></span><span><i style="background:#d6e2f4"></i>Liquidez <b>8%</b></span></div>'+
+   '</div>'+
+   '<div class="tbl"><table><thead><tr><th>Posición</th><th class="n">Peso</th><th class="n">Aporte al riesgo</th><th class="r">Lectura</th></tr></thead><tbody>'+
+     '<tr><td><span class="tk">'+L('nvda')+'NVDA</span></td><td class="n">18%</td><td class="n"><span class="rbar hot"><i style="width:100%"></i></span>29%</td><td class="r">Pesa poco, mueve mucho</td></tr>'+
+     '<tr><td><span class="tk"><span class="ph">SPY</span>SPY</span></td><td class="n">28%</td><td class="n"><span class="rbar"><i style="width:59%"></i></span>17%</td><td class="r">La base de la cartera</td></tr>'+
+     '<tr><td><span class="tk">'+L('ggal')+'GGAL</span></td><td class="n">12%</td><td class="n"><span class="rbar hot"><i style="width:59%"></i></span>17%</td><td class="r">Riesgo país puro</td></tr>'+
+     '<tr><td><span class="tk">'+L('meli')+'MELI</span></td><td class="n">14%</td><td class="n"><span class="rbar"><i style="width:55%"></i></span>16%</td><td class="r">Crecimiento con volatilidad</td></tr>'+
+     '<tr><td><span class="tk">'+L('ypf')+'YPF</span></td><td class="n">10%</td><td class="n"><span class="rbar"><i style="width:45%"></i></span>13%</td><td class="r">Se mueve con GGAL</td></tr>'+
+     '<tr><td><span class="tk"><span class="ph">AL30</span>AL30</span></td><td class="n">10%</td><td class="n"><span class="rbar"><i style="width:28%"></i></span>8%</td><td class="r">Bono soberano en dólares</td></tr>'+
+     '<tr><td><span class="tk"><span class="ph">US$</span>Dólar MEP</span></td><td class="n">8%</td><td class="n"><span class="rbar"><i style="width:0"></i></span>0%</td><td class="r">Colchón para oportunidades</td></tr>'+
+   '</tbody></table></div>'+
+   '<div class="lbl">Lo que tenés que revisar</div>'+
+   '<ul class="watch"><li><strong>NVIDIA</strong> es el 18% de la cartera pero explica el 29% de las subas y bajadas. Si querés menos sobresaltos, ese es el primer lugar para mirar<sup class="c">2</sup>.</li>'+
+   '<li><strong>GGAL, YPF y AL30</strong> son tres activos distintos con el mismo motor. Para diversificar de verdad, el riesgo país no debería mover más del 20 o 25% de la plata.</li>'+
+   '<li>El <strong>8% en dólar MEP</strong> está bien como colchón, pero hoy no rinde nada.</li></ul>'+
+   srcs([L('nvda')+'Tu Portfolio · 7 posiciones','Informes Manfredi · NVDA, MELI, GGAL, YPF','Precios BYMA y Nasdaq · en vivo'])+
+   '<div class="done"><span class="st">'+OK+'</span>Análisis completo · 9 segundos</div>'+
+   acts(BOOK+'Guardar en mi Portfolio')+
+   fups(['¿Cómo bajo el riesgo país sin vender todo?','Simulá qué pasa si saco la mitad de NVDA','Compará mi cartera con una 60/40 clásica'])+DISC;}
+ },
+ nvda:{
+  q:'¿NVIDIA está cara o barata después del 3T?', t:'NVIDIA después del 3T', secs:6,
+  steps:[['Precio en vivo de NVDA','US$ 155,46'],['Informe Manfredi de NVIDIA','Q3 FY2027 · 18 nov'],['Resultados del trimestre (10-Q)','SEC'],['Valuación: DCF + múltiplos','blend']],
+  html:function(){return ''+
+   '<h3>NVIDIA tuvo el mejor trimestre de su historia y la acción todavía cotiza lejos de lo que vale</h3>'+
+   '<div class="kpis"><div class="kpi"><small>Precio</small><b>US$ 155,46</b></div><div class="kpi hl"><small>Fair value Manfredi</small><b>US$ 282,39</b></div><div class="kpi"><small>Potencial</small><b class="pos">+81,6%</b></div><div class="kpi"><small>P/E 12 meses</small><b>18,6x</b></div></div>'+
+   '<p>Los ingresos de los últimos doce meses llegaron a <strong>US$ 361.810 millones</strong> y el último trimestre creció <strong>103%</strong> contra el mismo del año pasado<sup class="c">2</sup>. Con un margen operativo de 66,1%, cada dólar que vende deja dos tercios de ganancia operativa. Aun así, el mercado la paga 18,6 veces sus ganancias, un múltiplo de empresa madura y no de una que duplica sus ventas<sup class="c">1</sup>.</p>'+
+   '<div class="box"><div class="box-h"><span>Precio vs. fair value · US$</span></div>'+
+     '<div class="track"><div class="fill" data-w="'+(155.46/300*100)+'"></div><div class="pin p" style="left:'+(155.46/300*100)+'%"><span><small>Hoy</small>155,46</span></div><div class="pin f" style="left:'+(282.39/300*100)+'%"><span><small>Fair value</small>282,39</span></div></div>'+
+     '<div class="scale"><span>0</span><span>100</span><span>200</span><span>300</span></div></div>'+
+   '<div class="tbl"><table><thead><tr><th>Indicador</th><th class="n">Dato</th><th class="r">Lectura</th></tr></thead><tbody>'+
+     '<tr><td>Ingresos 12 meses</td><td class="n">US$ 361,8 B</td><td class="r">Récord histórico</td></tr>'+
+     '<tr><td>Crecimiento último trimestre</td><td class="n pos">+103%</td><td class="r">Duplicó ventas en un año</td></tr>'+
+     '<tr><td>Margen operativo</td><td class="n">66,1%</td><td class="r">De los más altos del S&amp;P 500</td></tr>'+
+     '<tr><td>Caja neta</td><td class="n pos">+US$ 65,4 B</td><td class="r">Más caja que deuda</td></tr></tbody></table></div>'+
+   '<div class="lbl">Lo que tenés que mirar</div>'+
+   '<ul class="watch"><li>Es el primer trimestre sin su fundador al frente: el mercado le está cobrando esa incertidumbre al múltiplo<sup class="c">1</sup>.</li><li>Las ventas dependen de pocos clientes muy grandes. Si recortan inversión en centros de datos, el crecimiento se frena rápido.</li><li>En Argentina la podés comprar como CEDEAR: el precio en pesos sigue al dólar CCL.</li></ul>'+
+   srcs([L('nvda')+'Informe Manfredi · NVIDIA','NVIDIA 10-Q · Q3 FY2027','Precio en vivo · Nasdaq'])+
+   '<div class="done"><span class="st">'+OK+'</span>Análisis completo · 6 segundos</div>'+
+   acts(BOOK+'Abrir informe completo')+
+   fups(['¿Qué tendría que pasar para que llegue a US$ 282?','Comparala con AMD y Broadcom','¿Cuánto me sale el CEDEAR en pesos hoy?'])+DISC;}
+ },
+ bancos:{
+  q:'Galicia o Macro: ¿qué banco está mejor parado?', t:'Galicia o Macro', secs:7,
+  steps:[['Precios de los ADR en vivo','NASDAQ · NYSE'],['Informe Manfredi de Galicia','2T 2026 · 23 nov'],['Informe Manfredi de Macro','2T 2026 · 23 nov'],['Riesgo país implícito en cada precio','modelo']],
+  html:function(){return ''+
+   '<h3>Los dos cotizan por debajo de su valor: Galicia tiene más recorrido y Macro, más colchón</h3>'+
+   '<div class="kpis"><div class="kpi"><small>GGAL · precio</small><b>US$ 25,29</b></div><div class="kpi hl"><small>GGAL · potencial</small><b class="pos">+85,2%</b></div><div class="kpi"><small>BMA · precio</small><b>US$ 49,86</b></div><div class="kpi hl"><small>BMA · potencial</small><b class="pos">+53,6%</b></div></div>'+
+   '<p>Galicia es la mejor franquicia privada del país y cotiza a <strong>0,74 veces su valor libro</strong>: el precio descuenta una Argentina peor que la de hoy<sup class="c">1</sup>. Macro está algo más cara, a <strong>0,84 veces</strong>, pero es más rentable, tiene menos mora y es el banco con más capital del sistema<sup class="c">2</sup>.</p>'+
+   '<div class="tbl"><table><thead><tr><th></th><th class="n"><span class="tk" style="justify-content:flex-end">'+L('ggal')+'GGAL</span></th><th class="n"><span class="tk" style="justify-content:flex-end">'+L('bma')+'BMA</span></th></tr></thead><tbody>'+
+     '<tr><td>Fair value Manfredi</td><td class="n">US$ 46,85</td><td class="n">US$ 76,59</td></tr>'+
+     '<tr><td>Potencial</td><td class="n best">+85,2%</td><td class="n">+53,6%</td></tr>'+
+     '<tr><td>Precio / valor libro</td><td class="n best">0,74x</td><td class="n">0,84x</td></tr>'+
+     '<tr><td>ROE real (2T 2026)</td><td class="n">11,3%</td><td class="n best">13,4%</td></tr>'+
+     '<tr><td>Mora</td><td class="n">10,6%</td><td class="n best">6,25%</td></tr>'+
+     '<tr><td>Capital</td><td class="n">26,0%</td><td class="n best">28%</td></tr></tbody></table></div>'+
+   '<div class="lbl">Lo que tenés que mirar</div>'+
+   '<ul class="watch"><li><strong>Más potencial: Galicia.</strong> Si la macro sigue mejorando, es la que más sube. Su punto débil es la mora de Naranja X, cerca del 20%<sup class="c">1</sup>.</li><li><strong>Más defensiva: Macro.</strong> Gana más sobre su patrimonio y aguanta mejor un mal año, pero depende más de lo que haga el Estado<sup class="c">2</sup>.</li><li>Los dos se mueven con el <strong>riesgo país</strong>: no son una diversificación entre sí.</li></ul>'+
+   srcs([L('ggal')+'Informe Manfredi · Galicia',L('bma')+'Informe Manfredi · Macro','Precios ADR · en vivo'])+
+   '<div class="done"><span class="st">'+OK+'</span>Análisis completo · 7 segundos</div>'+
+   acts(BOOK+'Abrir los dos informes')+
+   fups(['¿Con qué riesgo país vale lo que dice el fair value?','Sumá a BBVA Argentina y Supervielle','¿Me conviene el ADR o la acción en pesos?'])+DISC;}
+ }
+};
+
+function reset(){timers.forEach(clearTimeout);timers=[];th.innerHTML='';main.classList.remove('chatting');nav(false);sc.scrollTop=0}
+
+function go(key){
+  if(typeof key==='string'&&!DEMOS[key]){
+    if(/nvid|nvda/i.test(key))key='nvda';else if(/cartera|portfolio/i.test(key))key='cartera';else if(/galicia|ggal|macro|bma|banco/i.test(key))key='bancos';else{soon();return}
+  }
+  var D=DEMOS[key];reset();
+  main.classList.add('chatting');$('#ttl').textContent=D.t;
+  th.innerHTML='<div class="u">'+D.q+'</div>'+
+   '<div class="a"><div class="mark think" id="mk">W</div><div>'+
+   '<div class="who"><b>Warren</b><span id="tm">analizando…</span></div>'+
+   '<div class="steps working" id="steps"><button class="steps-h" onclick="this.parentNode.classList.toggle(\'closed\')"><span class="spin" id="spn"></span><span id="sth">Leyendo fuentes</span><svg class="i chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><ol id="stl"></ol></div>'+
+   '<div class="ans" id="ans"></div></div></div>';
+  var ol=$('#stl'),gap=560;
+  D.steps.forEach(function(s,i){
+    var li=document.createElement('li');li.className='run';li.innerHTML='<span class="st"></span>'+s[0]+'<em>'+s[1]+'</em>';ol.appendChild(li);
+    later(function(){li.classList.add('in')},120+i*gap);
+    later(function(){li.className='in done';li.querySelector('.st').innerHTML=OK},600+i*gap);
   });
   later(function(){
-    $('#spn').outerHTML='<span class="st" style="width:16px;height:16px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(86,199,147,.5);color:var(--pos)">'+ICON_OK+'</span>';
-    $('#sth').textContent='Analizó 4 fuentes en 6 segundos';
-    $('#tm').textContent='hace un momento';
-    $('#steps').classList.add('closed');
-    answer();
-  },560+STEPS.length*520);
+    $('#spn').outerHTML='<span class="st ok">'+OK+'</span>';
+    $('#sth').textContent='Analizó '+D.steps.length+' fuentes en '+D.secs+' segundos';
+    $('#tm').textContent='hace un momento';$('#mk').classList.remove('think');
+    var st=$('#steps');st.classList.remove('working');st.classList.add('closed');
+    var a=$('#ans');a.innerHTML=D.html();
+    if(FREE){a.insertAdjacentHTML('beforeend',
+      '<div class="gift"><h4>Esa fue tu consulta gratis</h4><p>Así trabaja Warren con cada pregunta. Con Manfredi Pro lo tenés todo el mes.</p>'+
+      '<ul><li>'+OK+'100 consultas por mes</li><li>'+OK+'Análisis de tu cartera cuando quieras</li><li>'+OK+'Más de 50 informes completos</li><li>'+OK+'Historial de conversaciones</li></ul>'+
+      '<div class="row"><button class="cta shine">Pasarme a Manfredi Pro</button><span>USD 15 por mes · cancelás cuando quieras</span></div></div>');}
+    Array.prototype.forEach.call(a.children,function(el,i){later(function(){
+      el.classList.add('in');
+      if(el.tagName==='H3')el.classList.add('sheen');
+      el.querySelectorAll('.fill[data-w]').forEach(function(f){later(function(){f.style.width=f.dataset.w+'%'},250)});
+      el.querySelectorAll('.stack[data-w]').forEach(function(s){var w=s.dataset.w.split(',');s.querySelectorAll('i').forEach(function(x,j){later(function(){x.style.width=w[j]+'%'},200+j*90)})});
+    },i*200)});
+    later(useFree,a.children.length*200);
+  },700+D.steps.length*gap);
 }
 
-function answer(){
-  var a=$('#ans');
-  a.innerHTML=
-  '<h3>NVIDIA tuvo el mejor trimestre de su historia y la acción todavía cotiza lejos de lo que vale</h3>'+
-  '<div class="kpis">'+
-    '<div class="kpi"><small>Precio</small><b>US$ 155,46</b></div>'+
-    '<div class="kpi fv"><small>Fair value Manfredi</small><b>US$ 282,39</b></div>'+
-    '<div class="kpi"><small>Potencial</small><b class="pos">+81,6%</b></div>'+
-    '<div class="kpi"><small>P/E 12 meses</small><b>18,6x</b></div>'+
-  '</div>'+
-  '<p>Los ingresos de los últimos doce meses llegaron a <strong>US$ 361.810 millones</strong> y el último trimestre creció <strong>103%</strong> contra el mismo del año pasado<sup class="c">2</sup>. Con un margen operativo de 66,1%, cada dólar que vende deja dos tercios de ganancia operativa. Aun así, el mercado la paga 18,6 veces sus ganancias, un múltiplo de empresa madura y no de una que duplica sus ventas<sup class="c">1</sup>.</p>'+
-  '<div class="gauge"><div class="gauge-h"><span>Precio vs. fair value · US$</span></div>'+
-    '<div class="track"><div class="fill" id="fill"></div>'+
-      '<div class="pin p" style="left:'+(155.46/300*100)+'%"><span><small>Hoy</small>155,46</span></div>'+
-      '<div class="pin f" style="left:'+(282.39/300*100)+'%"><span><small>Fair value</small>282,39</span></div>'+
-    '</div><div class="scale"><span>0</span><span>100</span><span>200</span><span>300</span></div></div>'+
-  '<div class="tbl"><table><thead><tr><th>Indicador</th><th style="text-align:right">Dato</th><th>Lectura</th></tr></thead><tbody>'+
-    '<tr><td>Ingresos 12 meses</td><td class="n">US$ 361,8 B</td><td>Récord histórico</td></tr>'+
-    '<tr><td>Crecimiento último trimestre</td><td class="n pos">+103%</td><td>Duplicó ventas en un año</td></tr>'+
-    '<tr><td>Margen operativo</td><td class="n">66,1%</td><td>De los más altos del S&amp;P 500</td></tr>'+
-    '<tr><td>Caja neta</td><td class="n pos">+US$ 65,4 B</td><td>Más caja que deuda</td></tr>'+
-  '</tbody></table></div>'+
-  '<div class="lbl">Lo que tenés que mirar</div>'+
-  '<ul class="watch">'+
-    '<li>Es el primer trimestre sin su fundador al frente: el mercado le está cobrando esa incertidumbre al múltiplo<sup class="c">1</sup>.</li>'+
-    '<li>Las ventas dependen de pocos clientes muy grandes. Si recortan inversión en centros de datos, el crecimiento se frena rápido.</li>'+
-    '<li>En Argentina la podés comprar como CEDEAR: el precio en pesos sigue al dólar CCL.</li>'+
-  '</ul>'+
-  '<div class="srcs">'+
-    '<button class="src"><b>1</b><img src="../../assets/logos/nvda.png" alt="">Informe Manfredi · NVIDIA</button>'+
-    '<button class="src"><b>2</b>NVIDIA 10-Q · Q3 FY2027</button>'+
-    '<button class="src"><b>3</b>Precio en vivo · Nasdaq</button>'+
-  '</div>'+
-  '<div class="acts">'+
-    '<button class="btn gold"><svg class="i" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h6M8 11h6"/></svg>Abrir informe completo</button>'+
-    '<button class="btn"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span class="t2">Descargar PDF</span></button>'+
-    '<span class="sp"></span>'+
-    '<button class="ib" title="Copiar"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></button>'+
-    '<button class="ib" title="Buena respuesta"><svg class="i" viewBox="0 0 24 24"><path d="M7 10v11M7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2l-2 7a2 2 0 0 1-2 2H7"/></svg></button>'+
-    '<button class="ib" title="Volver a generar"><svg class="i" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>'+
-  '</div>'+
-  '<div class="fups">'+
-    '<button class="fup" onclick="soon()"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>¿Qué tendría que pasar para que llegue a US$ 282?</button>'+
-    '<button class="fup" onclick="soon()"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Comparala con AMD y Broadcom</button>'+
-    '<button class="fup" onclick="soon()"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>¿Cuánto me sale el CEDEAR en pesos hoy?</button>'+
-  '</div>'+
-  '<p class="disc">Análisis educativo basado en datos públicos y en el informe de Manfredi Investment. No es una recomendación personalizada de compra o venta.</p>';
-  Array.prototype.forEach.call(a.children,function(el,i){later(function(){el.classList.add('in');if(i===3)later(function(){$('#fill').style.width=(155.46/300*100)+'%'},250)},i*230)});
-}
-
-if(/demo=1/.test(location.search)){later(function(){go('NVDA')},500)}
+var m=location.search.match(/demo=(\w+)/);
+if(m){later(function(){go(DEMOS[m[1]]?m[1]:'cartera')},500)}
 </script>
 </body>
 </html>

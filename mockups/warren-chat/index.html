@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Warren IA · rediseño</title>
+<title>Warren IA · rediseño v2</title>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#04080f;--line:rgba(214,226,244,.1);--line2:rgba(214,226,244,.18);--ink:#f3f6fb;--champ:#e9d3a0;--champ2:#f3e3bd;--gm1:#c9a24f;--gm2:#e6cb8a;
@@ -11,72 +11,76 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 14px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-.wrap{max-width:1320px;margin:0 auto;padding:28px 28px 60px}
-.head{display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:20px}
+.wrap{max-width:1360px;margin:0 auto;padding:26px 28px 60px}
+.head{display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:14px}
 .head h1{font:400 30px/1.1 var(--serif);letter-spacing:-.02em;margin:0}
 .head h1 em{color:var(--gm2)}
 .k{font:600 10px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--champ);margin-bottom:10px}
-.ctrls{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+.ctrls{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.ctrl{display:flex;align-items:center;gap:8px}
+.ctrl>span{font:600 9.5px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--champ)}
 .seg{display:inline-flex;border:1px solid var(--line2);border-radius:999px;padding:3px}
-.seg button{height:30px;padding:0 14px;border-radius:999px;font-size:13px;color:var(--champ);transition:background-color .2s,color .2s}
+.seg button{height:30px;padding:0 13px;border-radius:999px;font-size:13px;color:var(--champ);transition:background-color .2s,color .2s}
 .seg button.on{background:rgba(230,203,138,.13);color:var(--ink)}
-.stage{position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#060c17;display:flex;justify-content:center;transition:height .4s var(--ease)}
-.stage iframe{border:0;display:block;width:100%;height:780px;background:#060c17}
-.stage.phone{background:radial-gradient(600px 400px at 50% 0, rgba(201,162,79,.06), transparent 70%),#04080f;padding:28px 0}
-.stage.phone iframe{width:390px;height:780px;border:1px solid var(--line2);border-radius:34px;box-shadow:0 30px 80px -30px rgba(0,0,0,.9)}
+.stage{position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#060c17;display:flex;justify-content:center}
+.stage iframe{border:0;display:block;width:100%;height:800px;background:#060c17}
+.stage.phone{background:radial-gradient(600px 400px at 50% 0,rgba(201,162,79,.07),transparent 70%),#04080f;padding:28px 0}
+.stage.phone iframe{width:390px;height:800px;border:1px solid var(--line2);border-radius:34px;box-shadow:0 30px 80px -30px rgba(0,0,0,.9)}
 .stage img{display:block;width:100%;height:auto}
-.stage .tag{position:absolute;top:14px;left:14px;z-index:2;font:600 10px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--champ2);background:rgba(4,8,15,.8);border:1px solid var(--line2);border-radius:999px;padding:6px 10px}
 .hide{display:none!important}
-.notes{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:28px;border-top:1px solid var(--line)}
+.notes{display:grid;grid-template-columns:repeat(3,1fr);margin-top:28px;border-top:1px solid var(--line)}
 .note{padding:18px 22px 4px 0}
 .note b{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
 .note p{margin:0;font-size:13.5px;line-height:1.6}
 .note i{display:block;font:500 11px 'IBM Plex Mono',monospace;font-style:normal;color:var(--gm2);margin-bottom:10px}
-@media (max-width:900px){.notes{grid-template-columns:1fr}.stage iframe{height:700px}.wrap{padding:20px 16px 40px}}
+@media (max-width:900px){.notes{grid-template-columns:1fr}.stage iframe{height:720px}.wrap{padding:20px 16px 40px}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="head">
     <div>
-      <div class="k">Vista previa · no está en el sitio todavía</div>
+      <div class="k">Vista previa v2 · no está en el sitio todavía</div>
       <h1>Warren IA, <em>rediseñado</em></h1>
     </div>
-    <div class="ctrls">
-      <div class="seg" id="segV"><button class="on" data-v="despues">Después</button><button data-v="antes">Antes</button></div>
-      <div class="seg" id="segS"><button class="on" data-s="vacio">Inicio</button><button data-s="chat">Conversación</button></div>
-      <div class="seg" id="segD"><button class="on" data-d="desk">Escritorio</button><button data-d="phone">Celular</button></div>
-    </div>
+  </div>
+  <div class="ctrls">
+    <div class="ctrl"><span>Vista</span><div class="seg" id="sV"><button class="on" data-x="chat">Chat</button><button data-x="pf">Botón en Portfolio</button><button data-x="antes">Antes</button></div></div>
+    <div class="ctrl" id="cU"><span>Usuario</span><div class="seg" id="sU"><button data-x="free" class="on">Registrado · 1 gratis</button><button data-x="pro">Pro</button></div></div>
+    <div class="ctrl" id="cQ"><span>Pantalla</span><div class="seg" id="sQ"><button class="on" data-x="">Inicio</button><button data-x="cartera">Cartera</button><button data-x="nvda">NVIDIA</button><button data-x="bancos">GGAL vs BMA</button></div></div>
+    <div class="ctrl" id="cD"><span>Dispositivo</span><div class="seg" id="sD"><button class="on" data-x="desk">Escritorio</button><button data-x="phone">Celular</button></div></div>
   </div>
 
   <div class="stage" id="stage">
-    <span class="tag" id="tag">Después · tocá una sugerencia</span>
-    <iframe id="fr" src="app.html" title="Warren IA rediseñado"></iframe>
+    <iframe id="fr" src="app.html?plan=free" title="Warren IA rediseñado"></iframe>
     <img id="antes" class="hide" src="antes.png" alt="Chat de Warren como está hoy en el sitio">
   </div>
 
   <div class="notes">
-    <div class="note"><i>01</i><b>Un lugar propio, no un cartelito</b><p>Warren deja de ser una ventana chica flotando arriba de la home. Ocupa toda la pantalla, con el historial a la izquierda y la conversación centrada, como un producto en serio.</p></div>
-    <div class="note"><i>02</i><b>Respuestas con forma de análisis</b><p>Título con la conclusión, cuatro números clave, precio contra fair value, tabla con lectura y lo que hay que mirar. Se ve qué fuentes leyó y cuánto tardó.</p></div>
-    <div class="note"><i>03</i><b>Fuentes y próximos pasos</b><p>Cada dato está citado. La respuesta abre el informe completo, se baja en PDF y propone las tres preguntas que siguen, incluida la del CEDEAR en pesos.</p></div>
-    <div class="note"><i>04</i><b>Arranque que invita a preguntar</b><p>Una pregunta grande, una caja de texto amplia con modo Rápida o Profunda y cuatro ideas en filas con los logos reales.</p></div>
-    <div class="note"><i>05</i><b>Confianza a la vista</b><p>Datos de mercado en vivo, más de 50 informes y balances oficiales. El cupo pasa a decir "87 / 100 consultas" con una línea fina, en lugar de la fila de puntitos.</p></div>
-    <div class="note"><i>06</i><b>Mismo acabado que el sitio</b><p>Instrument Serif y Sans, dorado metálico apagado, líneas finas y nada de texto gris. En el celular, el historial se abre como cajón.</p></div>
+    <div class="note"><i>01</i><b>Tres preguntas que lucen a Warren</b><p>Tu cartera a fondo, NVIDIA después del 3T y Galicia contra Macro. Tarjetas con logos, luz que sigue al mouse y cada una abre un análisis completo con datos reales de los informes.</p></div>
+    <div class="note"><i>02</i><b>1 consulta gratis para registrados</b><p>Quien tiene cuenta prueba a Warren una vez. Al terminar la respuesta aparece "Esa fue tu consulta gratis" con lo que incluye Pro, y la caja de texto queda bloqueada.</p></div>
+    <div class="note"><i>03</i><b>Análisis a fondo de la cartera</b><p>Dónde está la plata por país y sector, cuánto aporta cada posición al riesgo, contra el S&amp;P 500 y qué revisar. Se puede guardar en tu Portfolio.</p></div>
+    <div class="note"><i>04</i><b>Botón en Portfolio</b><p>Una banda arriba de Tu portafolio con el borde que gira despacio, Warren latiendo y "Analizar mi cartera" con un brillo. También hay un acceso chico junto al título.</p></div>
+    <div class="note"><i>05</i><b>Línea de tendencia de fondo</b><p>Antes de la primera pregunta, una línea dorada se dibuja y avanza sin cortes detrás de todo. Cuando arrancás a preguntar se desenfoca y desaparece.</p></div>
+    <div class="note"><i>06</i><b>Brillos y terminaciones</b><p>Borde que gira en la caja de texto, "hoy" con brillo metálico, el anillo de Warren gira mientras piensa, el título se ilumina al terminar y aparece "Análisis completo".</p></div>
   </div>
 </div>
 <script>
-var st={v:'despues',s:'vacio',d:'desk'};
-function seg(id,key){document.getElementById(id).addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
-  this.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});st[key]=b.dataset[key[0]];render(key)})}
-seg('segV','v');seg('segS','s');seg('segD','d');
-function render(changed){
-  var fr=document.getElementById('fr'),img=document.getElementById('antes'),stage=document.getElementById('stage'),tag=document.getElementById('tag');
-  var antes=st.v==='antes';
+var st={V:'chat',U:'free',Q:'',D:'desk'};
+['V','U','Q','D'].forEach(function(k){document.getElementById('s'+k).addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+  this.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});st[k]=b.dataset.x;render()})});
+function render(){
+  var fr=document.getElementById('fr'),img=document.getElementById('antes'),stage=document.getElementById('stage');
+  var antes=st.V==='antes';
   fr.classList.toggle('hide',antes);img.classList.toggle('hide',!antes);
-  document.getElementById('segS').classList.toggle('hide',antes);document.getElementById('segD').classList.toggle('hide',antes);
-  stage.classList.toggle('phone',!antes&&st.d==='phone');
-  tag.textContent=antes?'Antes · como está hoy en el sitio':(st.s==='chat'?'Después · conversación':'Después · tocá una sugerencia');
-  if(!antes&&(changed==='s'||changed==='d')){fr.src='app.html'+(st.s==='chat'?'?demo=1':'')}
+  ['cU','cD'].forEach(function(id){document.getElementById(id).classList.toggle('hide',antes)});
+  document.getElementById('cQ').classList.toggle('hide',st.V!=='chat');
+  stage.classList.toggle('phone',!antes&&st.D==='phone');
+  if(antes)return;
+  var qs=[];if(st.U==='free')qs.push('plan=free');
+  var src=st.V==='pf'?'portfolio.html':'app.html';
+  if(st.V==='chat'&&st.Q)qs.push('demo='+st.Q);
+  fr.src=src+(qs.length?'?'+qs.join('&'):'');
 }
 </script>
 </body>
