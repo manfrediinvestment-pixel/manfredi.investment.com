@@ -225,7 +225,7 @@ footer { padding: 46px 0 70px; font-size: 13px; }
       s.v.forEach(function (v, i) { if (v == null) return; d += (started ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); started = true; });
       if (s.area) { var last = s.v.length - 1; while (s.v[last] == null) last--; g += '<path d="' + d + ' L' + X(last) + ' ' + (H - pb) + ' L' + pl + ' ' + (H - pb) + 'Z" fill="' + s.area + '"/>'; }
       g += '<path d="' + d + '" fill="none" stroke="' + s.c + '" stroke-width="' + (s.w || 2) + '"' + (s.dash ? ' stroke-dasharray="' + s.dash + '"' : '') + '/>';
-      if (s.label) { var li = s.v.length - 1; while (s.v[li] == null) li--; g += '<text x="' + (X(li) - 4) + '" y="' + (Y(s.v[li]) - 8) + '" text-anchor="end" style="fill:' + s.c + '">' + s.label + '</text>'; }
+      if (s.label) { var li = s.v.length - 1; while (s.v[li] == null) li--; g += '<text x="' + (X(li) - 4) + '" y="' + (Y(s.v[li]) - 8 + (s.dy || 0)) + '" text-anchor="end" style="fill:' + s.c + '">' + s.label + '</text>'; }
     });
     (o.marks || []).forEach(function (m) { g += '<line x1="' + X(m.i) + '" x2="' + X(m.i) + '" y1="' + pt + '" y2="' + (H - pb) + '" stroke="rgba(242,133,123,.35)" stroke-dasharray="3 4"/><text x="' + (X(m.i) + 4) + '" y="' + (pt + 10 + (m.dy || 0)) + '" style="fill:#f2857b;font-size:10.5px">' + m.t + '</text>'; });
     (o.xl || []).forEach(function (l) { g += '<text x="' + X(l.i) + '" y="' + (H - 7) + '" text-anchor="' + (l.a || 'middle') + '">' + l.t + '</text>'; });
@@ -239,7 +239,7 @@ footer { padding: 46px 0 70px; font-size: 13px; }
   var rem = xs.map(function (i) { return 1.7 * (i + 1) / 30; }), bon = xs.map(function (i) { return 1.8 * (i + 1) / 30; });
   var ter = xs.map(function (i) { return i < acum.length ? acum[i] : null; });
   $('terChart').innerHTML = lineas({ xs: xs, min: 0, max: 2.2, ticks: [0, .5, 1, 1.5, 2], fmt: function (t) { return f(t, 1) + '%'; }, aria: 'Inflación acumulada de noviembre, día por día (ejemplo)',
-    series: [{ v: rem, c: '#8cc2f2', dash: '4 5', w: 1.4, label: 'REM 1,7%' }, { v: bon, c: '#f4f7fb', dash: '2 4', w: 1.2, label: 'Bonos 1,8%' }, { v: ter, c: '#f2c94c', w: 2.4, area: 'rgba(242,201,76,.08)' }],
+    series: [{ v: rem, c: '#8cc2f2', dash: '4 5', w: 1.4, label: 'REM 1,7%', dy: 24 }, { v: bon, c: '#f4f7fb', dash: '2 4', w: 1.2, label: 'Bonos 1,8%' }, { v: ter, c: '#f2c94c', w: 2.4, area: 'rgba(242,201,76,.08)' }],
     xl: [{ i: 0, t: '1 nov', a: 'start' }, { i: 14, t: '15 nov' }, { i: 29, t: '30 nov', a: 'end' }] });
   $('terBack').innerHTML = [['may-26', 2.3, 2.1], ['jun-26', 1.8, 1.9], ['jul-26', 2.0, 2.1], ['ago-26', 1.9, 1.7], ['sep-26', 1.7, 1.9], ['oct-26', 2.1, 2.2]].map(function (r) {
     var e = r[1] - r[2]; return '<tr><td>' + r[0] + '</td><td class="r num">' + f(r[1], 1) + '%</td><td class="r num">' + f(r[2], 1) + '%</td><td class="r num ' + (Math.abs(e) <= .2 ? 'up' : '') + '" style="' + (Math.abs(e) > .2 ? 'color:#f2c94c' : '') + '">' + sgn(e, 1) + '</td></tr>'; }).join('');
