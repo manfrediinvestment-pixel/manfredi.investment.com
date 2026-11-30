@@ -200,3 +200,26 @@ Cada +100 pb de costo de riesgo le resta ~2,3 pp de ROE (GGAL 1,5; BMA 1,2).
 | Fuera de ventana | UBS 11,50 (10-jul); consenso Bloomberg 12,44 (previo a los recortes) | — | pricetargets.com; notas varias |
 
 Comparables Latam y beta: los de las secciones 2 y 4 (23-nov), sin cambios.
+
+## 9. Actualización 27-nov-2026 — Cresud (CRESY), holding agro + IRSA
+
+Macro: la misma del punto 8 (corte 27-nov). Modelo: `modelos/cresy/valuacion.py` (todo el bloque DATOS con
+fuente). Serie: `cresy_adr` y `cresy_pbv` en `serie-trimestral.json` (3T19 → 3T26).
+
+| Dato | Valor | Fecha | Fuente |
+|---|---|---|---|
+| ADR / local | USD 8,60 / ARS 1.517 → CCL implícito 1.764 (ratio **10**, verificado contra CCL 1.751) | 27-nov-2026 | Yahoo; 20-F FY2026 ("Each ADS represents 10 common shares") |
+| Acciones en circulación | 709.308.309 | 30-sep-2026 | 6-K 1T FY27 (20-nov-2026) |
+| Tenencia en IRSA | 55,14% al 30-sep; **53,36%** después del dividendo en acciones de IRSA (15,1 M de acciones) | 30-sep / nov-2026 | 6-K 1T FY27; presentación institucional IQ 2027 p. 3; 6-K 22-oct-2026 |
+| IRSA: acciones / ADR | 846.115.922 / USD 11,43 (1 ADS = 10) → cap. USD 967 M | 14-oct / 27-nov-2026 | SEC dei; Yahoo |
+| BrasilAgro: tenencia / acciones / ADR | 35,4% (20-F al 30-jun: 35,22%) / 102.683.444 / USD 3,15 (AGRO3 BRL 17,46 ÷ 5,6503) | 27-nov-2026 | presentación IQ27; SEC dei; Yahoo |
+| NAV publicado por la compañía | IRSA 1.231 + BrasilAgro 243 + campos Argentina 346 (valuación interna) + otras inversiones y activos biológicos 225 = GAV 2.045; deuda neta ajustada 313 → NAV 1.733; P/NAV 0,37x | 30-sep-2026 | presentación IQ27 p. 23 |
+| Deuda de la holding | bruta USD 390,7 M, caja 11,4, neta 379,3; granos 43,8 → ajustada 335,6; después del dividendo **313** | 30-sep / nov-2026 | 6-K 1T FY27; presentación IQ27 p. 22 |
+| Vencimientos | FY27 83,8 · FY28 65,0 · FY29 178,5 · FY30 63,4 (USD M) | 30-sep-2026 | presentación IQ27 p. 22 |
+| Dividendo | ARS 81.200 M en efectivo + 15,1 M de acciones de IRSA (ARS 34.800 M); ARS 1.144,85 + 0,2129 acciones de IRSA por ADS; pago 5-nov (ADS 12-nov) | aprobado 22-oct-2026 | 6-K 22-oct-2026; presentación IQ27 p. 24 |
+| Hectáreas en Argentina (propias + concesión) | agrícolas 63.982 · ganaderas 139.662 · reservas 323.293 (incluye 132.000 de concesión y 85.000 de ovinos) | 30-sep-2026 | 6-K 1T FY27 |
+| Resultado 1T FY27 | ganancia ARS 26.331 M (atribuible 2.655 M); EBITDA ajustado 130.401 M (+66%); pérdida por revaluación de propiedades de IRSA | 30-sep-2026 | 6-K 9-nov y 20-nov-2026 |
+| Segmento "producción agropecuaria" | resultado operativo FY26 −ARS 18.480 M; FY25 +21.774 M | jun-2026 | 20-F FY2026 |
+| Accionistas | Eduardo S. Elsztain 39,2% · directores 4,5% · ANSES (FGS) 5,0% · Kopernik 6,7% · otros 44,6% | 30-jun-2026 | 20-F FY2026, Item 7.A |
+| Beta | Damodaran EE.UU. ene-2026, desapalancada y corregida por caja: Farming/Agriculture 0,846, Real Estate (Operations & Services) 0,858 → 0,852, re-apalancada con deuda neta / capitalización (0,51) → 1,14 | ene-2026 | betas.xls |
+| Consenso | 2 analistas: USD 15,01 y 16,00 (promedio 15,505); StockAnalysis 15,86 (2 analistas, 23-oct) | sep-oct 2026 | Investing.com; StockAnalysis. TipRanks (10,50) es un modelo automático, no un analista: excluido |

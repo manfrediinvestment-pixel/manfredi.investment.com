@@ -9,6 +9,9 @@ Construye, a cada cierre de trimestre (dic-2016 → sep-2026):
     (patrimonio: 20-F XBRL de SEC a cada 31-dic 2018-2024 + trimestres 2025-2026 de los 6-K;
      entre dos datos se interpola geométricamente; antes de 2020 el patrimonio NO está ajustado
      por inflación — NIC 29 para bancos rige desde ene-2020 — así que el P/BV 2018-19 está inflado).
+  CRESY (sumado el 30-nov-2026, holding agro + IRSA): patrimonio atribuible de la "Comparative Summary" de los
+  6-K del 1T de cada ejercicio (sep-19 → sep-23 en pesos de sep-2023, 6-K 24-nov-2023; sep-24 → sep-26 en pesos de
+  sep-2026, 6-K 20-nov-2026), interpolado en términos reales y llevado a pesos de cada fecha con el IPC.
   SUPV (sumado el 30-nov-2026): patrimonio de los 20-F (XBRL, valor publicado en la moneda de cada cierre)
   2018-2024 + 6-K 1T26, 2T26 y 3T26 (este último presentado el 30-nov-2026); dic-2025 = el comparativo del
   6-K 3T26 deflactado por IPC a pesos de dic-2025. Las columnas de GGAL y BMA no cambian.
@@ -33,6 +36,8 @@ FUENTES = {
     "h_BMA.BA.json": "https://query1.finance.yahoo.com/v8/finance/chart/BMA.BA?period1=1451606400&period2=1795000000&interval=1d",
     "h_SUPV.json": "https://query1.finance.yahoo.com/v8/finance/chart/SUPV?period1=1451606400&period2=1796000000&interval=1d",
     "h_SUPV.BA.json": "https://query1.finance.yahoo.com/v8/finance/chart/SUPV.BA?period1=1451606400&period2=1796000000&interval=1d",
+    "h_CRESY.json": "https://query1.finance.yahoo.com/v8/finance/chart/CRESY?period1=1451606400&period2=1796000000&interval=1d",
+    "h_CRES.BA.json": "https://query1.finance.yahoo.com/v8/finance/chart/CRES.BA?period1=1451606400&period2=1796000000&interval=1d",
 }
 for f, u in FUENTES.items():
     p = os.path.join(RAW, f)
@@ -75,7 +80,7 @@ for d, v in ipc_m:
     elif d[:7] == "2016-12":
         idx.append((d, 100.0))
 
-px = {t: yahoo(f"h_{t}.json") for t in ["GGAL", "BMA", "SUPV", "GGAL.BA", "BMA.BA", "SUPV.BA"]}
+px = {t: yahoo(f"h_{t}.json") for t in ["GGAL", "BMA", "SUPV", "CRESY", "GGAL.BA", "BMA.BA", "SUPV.BA", "CRES.BA"]}
 
 # Patrimonio nominal (ARS) a cada fecha — fuente en el docstring
 PATRIMONIO = {
@@ -120,6 +125,39 @@ def patrimonio_interp(t, fecha):
 
 PATRIMONIO["SUPV"]["2025-12-31"] = SUPV_DIC25_EN_SEP26 * ultimo_hasta(idx, "2025-12-31") / ultimo_hasta(idx, "2026-09-30")
 
+# CRESY: patrimonio atribuible en moneda constante (millones de ARS) y fecha de esa moneda
+CRES_PN = [("2019-09-30", 150604e6, "2023-09-30"), ("2020-09-30", 154643e6, "2023-09-30"),
+           ("2021-09-30", 154891e6, "2023-09-30"), ("2022-09-30", 243320e6, "2023-09-30"),
+           ("2023-09-30", 318442e6, "2023-09-30"), ("2024-09-30", 1312014e6, "2026-09-30"),
+           ("2025-09-30", 1447556e6, "2026-09-30"), ("2026-09-30", 1524536e6, "2026-09-30")]
+# todo a pesos de sep-2026 (real) para interpolar
+CRES_REAL = [(d, v * ultimo_hasta(idx, "2026-09-30") / ultimo_hasta(idx, ref)) for d, v, ref in CRES_PN]
+
+
+def patrimonio_cresy(fecha):
+    """Nominal en pesos de `fecha`: interpolación geométrica en términos reales × IPC(fecha) / IPC(sep-26)."""
+    if fecha < CRES_REAL[0][0] or fecha > CRES_REAL[-1][0]:
+        return None
+    for (d0, v0), (d1, v1) in zip(CRES_REAL, CRES_REAL[1:]):
+        if d0 <= fecha <= d1:
+            f0 = datetime.date.fromisoformat(d0); f1 = datetime.date.fromisoformat(d1)
+            w = (datetime.date.fromisoformat(fecha) - f0).days / (f1 - f0).days
+            real = exp(log(v0) + w * (log(v1) - log(v0)))
+            return real * ultimo_hasta(idx, fecha) / ultimo_hasta(idx, "2026-09-30")
+
+
+def acciones_cresy(fecha):
+    """501,6 M (dei jun-2020) → 593,4 M tras el aumento con warrants de feb-2021 (dei oct-2023) → 614,1 M (oct-2025)
+    → 709,3 M (6-K 1T FY27, ejercicio final de warrants en el ejercicio 2026)."""
+    if fecha < "2021-03-31":
+        return 501.643e6
+    if fecha < "2025-03-31":
+        return 593.390e6
+    if fecha < "2025-12-31":
+        return 614.074e6
+    return 709.308e6
+
+
 cierres = []
 for y in range(2016, 2027):
     for m, dd in ((3, 31), (6, 30), (9, 30), (12, 31)):
@@ -136,6 +174,9 @@ for f in cierres:
         fila[f"{t.lower()}_adr"] = round(adr, 2)
         eq = patrimonio_interp(t, f)
         fila[f"{t.lower()}_pbv"] = round(loc * acciones(t, f) / eq, 3) if eq and loc else None
+    adr = ultimo_hasta(px["CRESY"], f); loc = ultimo_hasta(px["CRES.BA"], f); eq = patrimonio_cresy(f)
+    fila["cresy_adr"] = round(adr, 2)
+    fila["cresy_pbv"] = round(loc * acciones_cresy(f) / eq, 3) if eq and loc else None
     filas.append(fila)
 
 out = {"generado": "2026-11-30", "nota": __doc__.strip().split("\n")[0], "filas": filas}
