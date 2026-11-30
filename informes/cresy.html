@@ -305,9 +305,10 @@
     <div class="chartcap">ADR de CRESY (USD) a cada cierre de trimestre, dic-2016 → sep-2026, contra el riesgo país EMBI invertido. Fuentes: Yahoo Finance, argentinadatos (EMBI JP Morgan).</div>
   </div>
   <p>
-    Cresud cae menos que los bancos en las crisis (−52% en 2018 contra −65% de Macro) porque buena parte de su valor
-    está en activos que se miden en dólares: tierra y propiedades. Pero también sube menos en las recuperaciones: el
-    descuento de holding se agranda cuando el mercado prefiere comprar IRSA directamente.
+    En la crisis cambiaria de 2018 Cresud cayó menos que los bancos (−52% contra −65% de Macro), porque buena parte
+    de su valor está en activos que se miden en dólares: tierra y propiedades. En la de 2019, con el riesgo país
+    arriba de 2,000 puntos, cayó tanto como ellos (−71%): cuando se cierra el crédito, el descuento de holding se
+    agranda. Y en las recuperaciones sube menos que IRSA, porque el mercado prefiere comprar la subsidiaria directamente.
   </p>
 
   <!-- 03 -->
@@ -1047,7 +1048,7 @@
     var N = (document.getElementById('compsChart').parentElement.clientWidth - 44) < 520;
     function L(full, corto){ return N ? corto : full; }
     drawDual(document.getElementById('historyChart'), {
-      labels:FECHAS, rp:RP, rpMax:4000, priceMax:25, events:EVENTOS, priceName:L('ADR CRESY (USD, eje izq.)','ADR CRESY (USD)'),
+      labels:FECHAS, rp:RP, rpMax:4000, priceMax:24, events:EVENTOS, priceName:L('ADR CRESY (USD, eje izq.)','ADR CRESY (USD)'),
       price:[13.9, 17.69, 17.14, 16.46, 19.47, 17.76, 13.06, 12.48, 10.71, 10.22, 9.24, 5.21, 6.21, 3.07, 2.61, 2.48, 4.22, 4.6, 5.27, 4.28, 4.16, 7.23, 4.44, 4.82, 5.9, 5.61, 6.96, 6.03, 9.25, 8.71, 8.02, 8.43, 12.32, 10.78, 10.5, 8.98, 12.63, 12.72, 11.21, 11.51]
     });
 
@@ -1071,7 +1072,7 @@
       labels:L(['IRSA','BrasilAgro','Campos','Agro','Deuda','Costos','Bruto','−10%'],['IRSA','BrAg','Tierra','Agro','Deuda','Cost.']),
       values:L([7.28, 1.61, 4.88, 3.17, -4.41, -0.43, 12.1, 10.89],[7.28, 1.61, 4.88, 3.17, -4.41, -0.43]),
       colors:[PALETTE.navy,PALETTE.blueLight,PALETTE.gold,PALETTE.blue,PALETTE.red,PALETTE.red,PALETTE.navy2,PALETTE.navy],
-      valueFmt:function(v){ return (N ? '' : '$')+v.toFixed(N ? 1 : 2); }
+      valueFmt:function(v){ return (v < 0 ? '−' : '')+(N ? '' : '$')+Math.abs(v).toFixed(N ? 1 : 2); }
     });
 
     drawVBars(document.getElementById('descuentoChart'), {
