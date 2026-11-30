@@ -14,7 +14,8 @@ Construye, a cada cierre de trimestre (dic-2016 → sep-2026):
   sep-2026, 6-K 20-nov-2026), interpolado en términos reales y llevado a pesos de cada fecha con el IPC.
   SUPV (sumado el 30-nov-2026): patrimonio de los 20-F (XBRL, valor publicado en la moneda de cada cierre)
   2018-2024 + 6-K 1T26, 2T26 y 3T26 (este último presentado el 30-nov-2026); dic-2025 = el comparativo del
-  6-K 3T26 deflactado por IPC a pesos de dic-2025. Las columnas de GGAL y BMA no cambian.
+  6-K 3T26 deflactado por IPC a pesos de dic-2025. GGAL y BMA suman el PN del 30-sep-2026 (6-K del 3T26,
+  24 y 25/27-nov-2026), que reemplaza la extrapolación por IPC del último trimestre.
 
 Uso:  python construir_serie.py <dir_con_json_crudos>
       (si falta un archivo lo baja; escribe serie-trimestral.json al lado de este script)
@@ -87,11 +88,13 @@ PATRIMONIO = {
     "GGAL": {"2018-12-31": 60125152e3, "2019-12-31": 113941959e3, "2020-12-31": 182333732e3,
              "2021-12-31": 304469220e3, "2022-12-31": 608877539e3, "2023-12-31": 2017155269e3,
              "2024-12-31": 6063585599e3, "2025-06-30": 6927260013e3, "2025-09-30": 7092570000e3,
-             "2025-12-31": 7759335807e3, "2026-03-31": 8589046000e3, "2026-06-30": 9197727443e3},
+             "2025-12-31": 7759335807e3, "2026-03-31": 8589046000e3, "2026-06-30": 9197727443e3,
+             "2026-09-30": 9832161000e3},
     "BMA": {"2018-12-31": 60908329e3, "2019-12-31": 106054978e3, "2020-12-31": 151543943e3,
             "2021-12-31": 239599563e3, "2022-12-31": 512144187e3, "2023-12-31": 2043559163e3,
             "2024-12-31": 4049083078e3, "2025-03-31": 4439133000e3, "2025-06-30": 4515765900e3,
-            "2025-09-30": 4756885134e3, "2026-03-31": 5855969445e3, "2026-06-30": 6291414498e3},
+            "2025-09-30": 4756885134e3, "2026-03-31": 5855969445e3, "2026-06-30": 6291414498e3,
+            "2026-09-30": 6731977000e3},
     "SUPV": {"2018-12-31": 16953987e3, "2019-12-31": 23415797e3, "2020-12-31": 35651135e3,
              "2021-12-31": 51509505e3, "2022-12-31": 92272973e3, "2023-12-31": 341377494e3,
              "2024-12-31": 797735341e3, "2025-12-31": None, "2026-03-31": 1087674233e3,

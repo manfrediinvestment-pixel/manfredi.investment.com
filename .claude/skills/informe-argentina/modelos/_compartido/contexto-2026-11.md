@@ -223,3 +223,16 @@ fuente). Serie: `cresy_adr` y `cresy_pbv` en `serie-trimestral.json` (3T19 → 3
 | Accionistas | Eduardo S. Elsztain 39,2% · directores 4,5% · ANSES (FGS) 5,0% · Kopernik 6,7% · otros 44,6% | 30-jun-2026 | 20-F FY2026, Item 7.A |
 | Beta | Damodaran EE.UU. ene-2026, desapalancada y corregida por caja: Farming/Agriculture 0,846, Real Estate (Operations & Services) 0,858 → 0,852, re-apalancada con deuda neta / capitalización (0,51) → 1,14 | ene-2026 | betas.xls |
 | Consenso | 2 analistas: USD 15,01 y 16,00 (promedio 15,505); StockAnalysis 15,86 (2 analistas, 23-oct) | sep-oct 2026 | Investing.com; StockAnalysis. TipRanks (10,50) es un modelo automático, no un analista: excluido |
+
+### 8.4 Actualización de GGAL y BMA al 3T26 (30-nov-2026)
+
+Los dos `valuacion.py` pasan al motor de SUPV (`contexto_bancos_3t26.py`, corte 27-nov) con los datos del 3T26 de la
+tabla 8.1 y, para el mapa de exposición: Galicia — financiaciones al sector privado en moneda extranjera 39.8%
+(ARS 10.37 de 26.04 billones), depósitos en USD ~39% (saldos promedio), activos que rinden interés en USD 30.4%,
+exposición neta al sector público ARS 8.28 billones (−14% t/t), posición global neta en moneda extranjera ARS 18,074 M;
+Naranja X mora 17.8% (19.7%), cobertura 96.7%. Macro — depósitos en USD 34.4% del total, financiaciones en USD 25.5% del
+sector privado, transaccionales 45.0%, líquidos/depósitos 75%, mora consumo 8.7% / comercial 0.5% (sistema 12.2% /
+3.8%). Año 1 del Base: 11% en los dos (antes 12%). La serie suma el PN del 30-sep-2026 de los dos.
+Resultado: GGAL USD 48.44 (antes 46.85), RP implícito 1,188 pb; BMA USD 79.80 (antes 76.59), RP implícito 1,126 pb.
+Consenso: sin precios objetivo nuevos con fecha después de los balances (búsqueda del 30-nov); se mantienen los de la
+sección 5, todos dentro de la ventana de 90 días al 27-nov.

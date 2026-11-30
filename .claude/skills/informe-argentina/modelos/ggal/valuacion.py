@@ -1,12 +1,12 @@
-"""Valuación de Grupo Financiero Galicia (GGAL) — skill informe-argentina. Corte: 20-nov-2026.
+"""Valuación de Grupo Financiero Galicia (GGAL) — skill informe-argentina. Corte: viernes 27-nov-2026 (actualización 3T26).
 
-Macro, costo de capital, comparables, consenso y serie histórica: ../_compartido (búsqueda única,
-contexto-2026-11.md + contexto_2026_11.py). Acá solo van los datos propios del banco (bloque DATOS).
-Para otro banco: copiar este archivo y cambiar SOLO el bloque DATOS.
+Mismo motor que BMA y SUPV (DDM de payout total = RIM, P/BV justificado − 10% de holding, comparables Latam, reversión
+P/BV ~ riesgo país, consenso). Contexto: ../_compartido/contexto_bancos_3t26.py (macro del 27-nov de la búsqueda de
+generación + bancos de contexto_2026_11 + los tres bancos al 3T26).
 
-Fuentes propias: 6-K del 25-ago-2026 (resultados 2T26, NIC 29, moneda de jun-2026), SEC EDGAR;
-Yahoo (precios 20-nov-2026); 6-K 16-nov-2026 (class action); notas de ON (Beccar Varela, iProUP).
-El 3T26 NO estaba publicado al corte (fecha estimada 24/26-nov-2026).
+Fuentes propias: Financial Report 3Q26 (6-K del 24-nov-2026, NIC 29, moneda de sep-2026), SEC EDGAR; 6-K del 25-ago-2026
+(2T26); Yahoo (precios 27-nov-2026); consenso en contexto-2026-11.md (sección 5, ventana de 90 días al 27-nov).
+Versión anterior (2T26, corte 20-nov-2026): FV USD 46.85, en el historial de git.
 
 Correr: python valuacion.py   → imprime todo y escribe salida.json (lo que usa el HTML).
 """
@@ -16,35 +16,35 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(AQUI, ".."))
 sys.path.insert(0, os.path.join(AQUI, "..", "_compartido"))
 from _ar import *                       # noqa: E402,F401
-import contexto_2026_11 as C            # noqa: E402
+import contexto_bancos_3t26 as C         # noqa: E402
 
 # =============================== DATOS (propios del banco) ===============================
 DATOS = dict(
     ticker="GGAL",
     nombre="Grupo Financiero Galicia",
-    precio_adr=25.29,             # USD, cierre 20-nov-2026 (Nasdaq)
-    precio_local=4557.5,          # ARS, cierre 20-nov-2026 (BYMA)
+    precio_adr=28.08,             # USD, cierre 27-nov-2026 (Nasdaq)
+    precio_local=4982.5,          # ARS, cierre 27-nov-2026 (BYMA)
     ratio_adr=10,                 # 1 ADR = 10 acciones Clase B
-    acciones=1606.3e6,            # acciones en circulación (cap. bursátil / precio, tras HSBC dic-2024)
-    patrimonio_jun26=9_197_727e6, # ARS, PN atribuible 30-jun-2026 (moneda de jun-2026)
-    ganancia_2t26=258_322e6,      # ARS, ganancia atribuible 2T26
-    roe_2t26=0.113, roe_6m26=0.073,
-    capital_total=0.260,          # ratio de capital total Banco Galicia 2T26 (Tier 1 25,9%)
-    capital_computable=6_844_464e6,
+    acciones=1606.3e6,            # en circulación (3T26: 229.002 M / ARS 142,6 por acción = 1.605,9 M)
+    patrimonio=9_832_161e6,       # ARS, PN 30-sep-2026 (moneda de sep-2026)
+    ganancia_trim=229_002e6,      # ARS, ganancia atribuible 3T26
+    roe_trim=0.093, roe_9m=0.080,
+    capital_total=0.257,          # ratio de capital total Banco Galicia 3T26 (Tier 1 25,6%; consolidado con Naranja X 23,5%)
+    capital_computable=7_032_432e6,
     capital_objetivo=0.15,        # nivel "cómodo" para medir el capital que sobra
-    expo_publica=9_086_605e6,     # exposición neta al sector público 30-jun-2026
-    descuento_holding=0.10,       # GGAL es holding (Banco, Naranja X, Seguros, Fima): piso del rango local 10-15%
+    expo_publica=8_282_506e6,     # exposición neta al sector público 30-sep-2026 (−14% t/t)
+    descuento_holding=0.10,       # GGAL es holding (Banco, Naranja X, Seguros, Galicia AM): piso del rango local 10-15%
     # ROE real (NIC 29) año 1..5 (2027-2031) y largo plazo; crecimiento real del patrimonio año 1..5
     escenarios=dict(
         bear=dict(roe=[0.04, 0.06, 0.08, 0.09, 0.10], roe_lp=0.10, g=[0.00, 0.02, 0.02, 0.02, 0.02]),
-        base=dict(roe=[0.12, 0.135, 0.145, 0.15, 0.15], roe_lp=0.15, g=[0.06, 0.06, 0.05, 0.04, 0.03]),
+        base=dict(roe=[0.11, 0.13, 0.14, 0.15, 0.15], roe_lp=0.15, g=[0.06, 0.06, 0.05, 0.04, 0.03]),
         bull=dict(roe=[0.14, 0.16, 0.17, 0.18, 0.18], roe_lp=0.175, g=[0.10, 0.10, 0.08, 0.06, 0.04]),
     ),
     # Bear: pérdida sobre la exposición soberana (ancla: reperfilamiento ago-2019, Decreto 596/2019)
     haircut_soberano_bear=0.20,
-    # Ganancia atribuible por trimestre (ARS) y en qué moneda está: "nominal" o reexpresada a jun-2026
-    resultados=[("2T25", 230_554e6, "jun26"), ("3T25", -87_710e6, "nominal"), ("4T25", -34_982e6, "nominal"),
-                ("1T26", 66_488e6, "nominal"), ("2T26", 258_322e6, "nominal")],
+    # Ganancia atribuible por trimestre (ARS) y fecha de la moneda en que está expresada
+    resultados=[("3T25", -116_964e6, "2026-09-30"), ("4T25", -34_982e6, "2025-12-31"), ("1T26", 66_488e6, "2026-03-31"),
+                ("2T26", 273_345e6, "2026-09-30"), ("3T26", 229_002e6, "2026-09-30")],
     par_directo="BMA",
 )
 # =========================================================================================
@@ -55,13 +55,13 @@ G_REAL_LP = (1 + G_USD_TERMINAL) / (1 + C.INFL_USA) - 1
 PROBS = {k: v["p"] for k, v in C.ESCENARIOS.items()}
 
 ccl_imp = ccl_implicito(D["precio_local"], D["ratio_adr"], D["precio_adr"])
-bvps_ars = D["patrimonio_jun26"] / D["acciones"] * C.REEXP_JUN_OCT26          # moneda de oct-2026
+bvps_ars = D["patrimonio"] / D["acciones"] * C.REEXP_SEP_OCT26                # moneda de oct-2026
 bv_adr = bvps_ars * D["ratio_adr"] / ccl_imp                                  # USD por ADR al CCL implícito
 pbv_mercado = D["precio_adr"] / bv_adr
-expo_sobre_pn = D["expo_publica"] / D["patrimonio_jun26"]
+expo_sobre_pn = D["expo_publica"] / D["patrimonio"]
 haircut_bear = expo_sobre_pn * D["haircut_soberano_bear"] * (1 - 0.35)
 exceso_capital_ars = (D["capital_total"] - D["capital_objetivo"]) / D["capital_total"] * D["capital_computable"]
-exceso_capital_adr = exceso_capital_ars * C.REEXP_JUN_OCT26 / D["acciones"] * D["ratio_adr"] / ccl_imp
+exceso_capital_adr = exceso_capital_ars * C.REEXP_SEP_OCT26 / D["acciones"] * D["ratio_adr"] / ccl_imp
 
 
 def ke_path(rp1, rp_lp):
@@ -179,7 +179,7 @@ if __name__ == "__main__":
           f"| brecha vs mayorista {brecha(ccl_imp, C.OFICIAL_MAYORISTA):.1%}")
     print(f"BV/acción (oct-26) ARS {bvps_ars:,.0f} → BV/ADR USD {bv_adr:.2f} | P/BV mercado {pbv_mercado:.2f}x")
     print(f"Exposición sector público / PN {expo_sobre_pn:.0%} → haircut Bear {haircut_bear:.1%} | "
-          f"capital que sobra vs 15%: USD {exceso_capital_adr:.2f}/ADR ({exceso_capital_adr / D['precio_adr']:.0%} del precio)")
+          f"capital que sobra (negativo = falta) vs 15%: USD {exceso_capital_adr:.2f}/ADR ({exceso_capital_adr / D['precio_adr']:.0%} del precio)")
     print("\nKe USD por escenario (año 1 → LP):")
     for k in ("bear", "base", "bull"):
         ks = ke_path(esc[k]["rp1"], esc[k]["rp_lp"])
@@ -212,7 +212,7 @@ if __name__ == "__main__":
     print(f"M6 riesgo país implícito (constante) = {rpi:.0f} pb vs mercado {C.RP_SPOT} pb (prom. 90 d {C.RP_PROM_90D})")
 
     # Grilla 5x5: riesgo país LP del Base × shock real del CCL (devaluación real que achica el BV en USD)
-    rps = [550, 680, 810, 950, 1100]
+    rps = [500, 630, 755, 880, 1000]
     fxs = [-0.10, 0.0, 0.10, 0.20, 0.30]
     grilla = [[valuar(rp, fx) for fx in fxs] for rp in rps]
     assert abs(grilla[2][1] - fv) < 1e-9, "la celda Base tiene que ser el fair value publicado"
@@ -222,15 +222,15 @@ if __name__ == "__main__":
 
     # Chequeo de sesgo
     base = r["ddm"]["base"]["valor"]
-    pe_2t26 = D["precio_local"] * D["acciones"] / (D["ganancia_2t26"] * 4 * C.REEXP_JUN_OCT26)
+    pe_trim = D["precio_local"] * D["acciones"] / (D["ganancia_trim"] * 4 * C.REEXP_SEP_OCT26)
     dcf_rp_spot = ddm("base", C.RP_SPOT, C.RP_SPOT)["valor"]
-    print(f"\nP/E sobre 2T26 anualizado y reexpresado: {pe_2t26:.1f}x | DDM Base con RP {C.RP_SPOT} constante: {dcf_rp_spot:.2f}")
+    print(f"\nP/E sobre 3T26 anualizado y reexpresado: {pe_trim:.1f}x | DDM Base con RP {C.RP_SPOT} constante: {dcf_rp_spot:.2f}")
     print("\nCHEQUEO DE SESGO:")
     print(f"  DDM Base / precio = {base / D['precio_adr']:.2f} (alerta si fuera de 0,5-1,5) | Bear {r['ddm']['bear']['valor']:.2f} (>0)")
     print("  1 monedas: BV en ARS de oct-26 / CCL implícito del mismo día; ROE real vs Ke real (Regla 7) → OK")
     print("  2 riesgo país 1 vez: beta de bancos EE.UU. (no local) + CRP = EMBI; Bear con RP alto + haircut soberano, sin ROE negativo → OK")
     print(f"  3 tipo de cambio: CCL implícito {ccl_imp:,.0f} (no oficial) para BV y precio → OK")
-    print("  4 año base: ROE 2T26 11,3% (6M 7,3%); el año 1 del Base parte de la guía 2026 (~10-12%), no del pico → OK")
+    print("  4 año base: ROE 3T26 9,3%, 9M26 8,0%; el año 1 del Base (11%) supone menos previsiones y no el pico del 2T26 → OK")
     print("  5 limpio: ROE NIC 29 ya incluye RECPAM (es real); sin diferencia de cambio extraordinaria → OK")
 
     out = dict(
@@ -245,14 +245,14 @@ if __name__ == "__main__":
         exceso_capital_adr=exceso_capital_adr, expo_publica_pn=expo_sobre_pn,
         ke={k: ke_path(v["rp1"], v["rp_lp"]) for k, v in esc.items()},
     )
-    # Serie en USD (Regla 3): desreexpresar a pesos del trimestre (IPC del 6-K de Galicia) y pasar al CCL
-    # de cierre de cada trimestre (serie compartida).
-    IPC_TRIM = {"2T25": 8855.5681, "2T26": 11826.4103}
-    CIERRE = {"2T25": "2025-06-30", "3T25": "2025-09-30", "4T25": "2025-12-31", "1T26": "2026-03-31", "2T26": "2026-06-30"}
+    # Serie en USD (Regla 3): cada trimestre en la moneda indicada → desreexpresar a pesos de cada cierre con el IPC
+    # de la serie compartida y pasar al CCL de cierre de cada trimestre.
+    CIERRE = {"3T25": "2025-09-30", "4T25": "2025-12-31", "1T26": "2026-03-31", "2T26": "2026-06-30", "3T26": "2026-09-30"}
     ccl_q = {r["fecha"]: r["ccl"] for r in C.serie()}
+    ipc_q = {r["fecha"]: r["ipc_idx"] for r in C.serie()}
     ni_usd = []
-    for q, v, mon in D["resultados"]:
-        nominal = desreexpresar(v, IPC_TRIM["2T26"], IPC_TRIM[q]) if mon == "jun26" else v
+    for q, v, moneda in D["resultados"]:
+        nominal = desreexpresar(v, ipc_q[moneda], ipc_q[CIERRE[q]])
         ni_usd.append((q, nominal / ccl_q[CIERRE[q]] / 1e6))
     print("Ganancia trimestral en USD M (CCL de cierre):", [(q, round(x, 1)) for q, x in ni_usd])
     reg = r["rev"]["regimen"]
@@ -264,6 +264,7 @@ if __name__ == "__main__":
         "consenso": r["con"],
     }
     print("Football field:", {k: (round(a, 2), round(b, 2)) for k, (a, b) in ff.items()})
-    out.update(ni_usd=ni_usd, football=ff, pe_2t26=pe_2t26, ddm_rp_spot=dcf_rp_spot)
+    out.update(ni_usd=ni_usd, football=ff, pe_trim=pe_trim, ddm_rp_spot=dcf_rp_spot,
+               comparacion=C.comparacion(), exceso_capital_ars=exceso_capital_ars)
     json.dump(out, open(os.path.join(AQUI, "salida.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
     print("\nsalida.json escrito")
