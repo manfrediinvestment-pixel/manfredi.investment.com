@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cresud (CRESY): análisis y valuación de la acción en dólares | Manfredi Investment</title>
+<link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="16x16" href="/assets/img/favicon-16x16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="/assets/img/favicon-48x48.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/img/apple-touch-icon.png">
+<link rel="canonical" href="https://manfredinvestment.com/informes/cresy">
+<meta name="description" content="Informe institucional sobre CRESY (Cresud), holding agro + IRSA, en dólares y con riesgo país explícito: suma de partes con IRSA y BrasilAgro a mercado, campos a valor de tierra en USD y descuento de holding. La parte de IRSA ya vale 85% de la capitalización; el precio descuenta un descuento de holding de ~29%. P/BV justificado, P/NAV, reversión, consenso y fair value.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Manfredi Investment">
+<meta property="og:locale" content="es_AR">
+<meta property="og:url" content="https://manfredinvestment.com/informes/cresy">
+<meta property="og:title" content="CRESY — Cresud | Manfredi Investment Research">
+<meta property="og:description" content="CRESY en dólares: suma de partes con IRSA a mercado, campos en USD y descuento de holding. La parte de IRSA vale 85% de la capitalización. Tesis, valuación y fair value.">
+<meta property="og:image" content="https://manfredinvestment.com/assets/img/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="CRESY — Cresud | Manfredi Investment Research">
+<meta name="twitter:description" content="CRESY en dólares: IRSA a mercado ya vale 85% de la capitalización; el precio descuenta ~29% de descuento de holding. Tesis, valuación y fair value.">
+<meta name="twitter:image" content="https://manfredinvestment.com/assets/img/og-image.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy-dark:#0b1f3a;
+    --navy:#0e2748;
+    --navy2:#15335c;
+    --blue:#2f5f9e;
+    --blue-light:#5f8fc7;
+    --blue-pale:#eaf1f9;
+    --line:#d7e0ea;
+    --text:#161a20;
+    --muted:#1c2a44;
+    --green:#1a7a54;
+    --red:#a8291f;
+    --serif:'Newsreader',serif;
+    --sans:'Inter',sans-serif;
+    --mono:'IBM Plex Mono',monospace;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0; background:#fff; color:var(--text); font-family:var(--sans); font-size:15.5px; line-height:1.7;}
+  .wrap{max-width:900px; margin:0 auto; padding:0 30px 90px;}
+
+  .brandbar{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:26px 30px 20px; max-width:900px; margin:0 auto; border-bottom:1px solid var(--line);
+  }
+  .brand{display:flex; align-items:center; gap:12px;}
+  .brand-mark{
+    width:38px; height:38px; border:1.5px solid var(--navy-dark); display:flex; align-items:center; justify-content:center;
+    font-family:var(--serif); font-weight:700; color:var(--navy-dark); font-size:16px;
+  }
+  .brand-name{font-family:var(--serif); font-weight:700; font-size:17px; color:var(--text); line-height:1.15;}
+  .brand-sub{font-family:var(--sans); font-size:10px; letter-spacing:.14em; color:var(--muted); text-transform:uppercase;}
+  .brandbar .doctype{font-family:var(--mono); font-size:11px; color:var(--muted); text-align:right;}
+
+  .frontbox{border:1px solid var(--navy-dark); margin:34px 0 8px; padding:0;}
+  .frontbox-top{display:flex; justify-content:space-between; align-items:baseline; padding:22px 28px 14px; border-bottom:1px solid var(--line);}
+  .ticker-big{font-family:var(--serif); font-size:42px; font-weight:700; color:var(--navy-dark);}
+  .exch{font-family:var(--mono); font-size:12px; color:var(--muted); margin-left:10px;}
+  .rating{font-family:var(--mono); font-size:12px; font-weight:600; color:var(--blue); text-align:right; letter-spacing:.03em;}
+  .rating small{display:block; font-family:var(--mono); font-size:10.5px; color:var(--muted); font-weight:400; margin-top:3px; letter-spacing:normal;}
+  .frontbox-body{padding:20px 28px 26px;}
+  .company-line{color:var(--muted); font-size:13.5px; margin-bottom:16px;}
+  .thesis-block{font-family:var(--serif); font-size:17.5px; line-height:1.65; color:var(--text); font-style:italic;}
+
+  .statsrow{display:grid; grid-template-columns:repeat(4,1fr); border-top:1px solid var(--line);}
+  .statcell{padding:16px 20px; border-right:1px solid var(--line);}
+  .statcell:last-child{border-right:none;}
+  .statcell .k{font-family:var(--mono); font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin-bottom:6px;}
+  .statcell .v{font-family:var(--mono); font-size:16px; font-weight:600; color:var(--text);}
+  .pos{color:var(--green);} .neg{color:var(--red);}
+
+  .secnum{font-family:var(--mono); font-size:11px; color:var(--blue-light); letter-spacing:.1em; margin:50px 0 2px;}
+  h2{font-family:var(--serif); font-size:24px; font-weight:600; color:var(--navy2); margin:2px 0 18px; padding-bottom:10px; border-bottom:1.5px solid var(--navy-dark); text-wrap:balance;}
+  h3{font-family:var(--serif); font-size:17px; font-weight:600; color:var(--navy2); margin:30px 0 10px;}
+  p{margin:0 0 15px; max-width:68ch;}
+  strong{color:var(--text);}
+
+  .table-scroll{overflow-x:auto; margin:18px 0 22px;}
+  .table-scroll table{margin:0;}
+  table{width:100%; min-width:520px; border-collapse:collapse; font-size:13.5px;}
+  th{font-family:var(--mono); font-size:10.5px; text-transform:uppercase; letter-spacing:.03em; color:var(--muted); text-align:left; padding:8px 10px; border-bottom:1.5px solid var(--navy-dark); white-space:nowrap;}
+  td{padding:8px 10px; border-bottom:1px solid var(--line); font-family:var(--mono); color:var(--text); font-variant-numeric:tabular-nums;}
+  td.label{font-family:var(--sans); color:var(--text);}
+  tr.total td{font-weight:600; border-top:1px solid var(--navy-dark); border-bottom:none;}
+  .right-al{text-align:right;}
+
+  .chartbox{border:1px solid var(--line); padding:20px 22px 16px; margin:22px 0;}
+  .chartbox canvas{width:100% !important; display:block;}
+  .chartcap{font-family:var(--mono); font-size:11px; color:var(--muted); margin-top:14px; text-align:center;}
+
+  .pull{border-left:2px solid var(--navy-dark); padding-left:18px; margin:22px 0; color:var(--muted); font-size:13.5px; max-width:68ch;}
+
+  .footnote{font-family:var(--mono); font-size:11px; color:var(--muted); margin:-6px 0 18px; max-width:none;}
+
+  .watermark-block{
+    position:relative; margin:60px 0; padding:26px 30px; border:1px solid var(--line); overflow:hidden;
+  }
+  .watermark-block::before{
+    content:"CRESY"; position:absolute; right:10px; top:-30px; font-family:var(--serif); font-weight:700;
+    font-size:110px; color:var(--blue-pale); z-index:0; line-height:1;
+  }
+  .watermark-block > *{position:relative; z-index:1;}
+
+  .toc{border:1px solid var(--line); padding:22px 26px; margin:30px 0;}
+  .toc-title{font-family:var(--mono); font-size:10.5px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin-bottom:12px;}
+  .toc ol{margin:0; padding-left:20px; columns:2; column-gap:30px;}
+  .toc li{font-size:13px; margin-bottom:7px; break-inside:avoid;}
+  .toc a{color:var(--navy2); text-decoration:none;}
+  .toc a:hover{text-decoration:underline;}
+  .toc .toc-final a{font-weight:600;}
+
+  .disclosure{margin-top:70px; padding-top:22px; border-top:1px solid var(--navy-dark); font-family:var(--mono); font-size:11px; color:var(--muted); line-height:1.8; max-width:none;}
+
+  .fv-block{text-align:right;}
+  .fv-block .fv-label{font-family:var(--mono); font-size:10px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted);}
+  .fv-block .fv-value{font-family:var(--mono); font-size:22px; font-weight:600; color:var(--navy-dark); line-height:1.3;}
+  .fv-block .fv-gap{font-family:var(--mono); font-size:12.5px; font-weight:600;}
+  .fv-block .fv-gap.neg{color:var(--red);} .fv-block .fv-gap.pos{color:var(--green);}
+
+  .verdict-bar{display:flex; justify-content:space-between; align-items:center; gap:20px; flex-wrap:wrap; background:var(--blue-pale); border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:14px 28px;}
+  .verdict-stance{font-family:var(--mono); font-size:12px; letter-spacing:.04em; color:var(--navy-dark);}
+  .verdict-stance strong{color:var(--navy-dark);}
+  .verdict-note{font-family:var(--sans); font-size:11.5px; color:var(--muted); max-width:56ch; line-height:1.5;}
+
+  .sens-table td, .sens-table th{text-align:center;}
+  .sens-table td.axis{font-family:var(--mono); font-weight:600; background:#fff; color:var(--text);}
+  .sens-table td.base-cell{outline:2px solid var(--navy-dark); outline-offset:-2px;}
+
+  .govrow{display:grid; grid-template-columns:repeat(3,1fr); gap:0; border:1px solid var(--line); margin:20px 0;}
+  .govcell{padding:16px 18px; border-right:1px solid var(--line); border-bottom:1px solid var(--line);}
+  .govcell:nth-child(3n){border-right:none;}
+  .govcell .k{font-family:var(--mono); font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin-bottom:6px;}
+  .govcell .v{font-family:var(--mono); font-size:15px; font-weight:600; color:var(--text);}
+  .govcell .sub{font-size:11.5px; color:var(--muted); margin-top:4px; line-height:1.4;}
+
+  a{color:var(--blue);}
+  :focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+
+  @media (max-width:720px){
+    .statsrow{grid-template-columns:repeat(2,1fr);}
+    .frontbox-top{flex-direction:column; gap:10px;}
+    .rating{text-align:left;}
+    .toc ol{columns:1;}
+    .verdict-bar{flex-direction:column; align-items:flex-start;}
+    .govrow{grid-template-columns:1fr;}
+    .govcell{border-right:none;}
+  }
+  .tk-id{display:grid; grid-template-columns:auto 1fr; column-gap:16px; align-items:center; flex:1 1 auto; min-width:280px; margin-right:24px;}
+  .tk-id .tk-logo{grid-row:1 / span 2; width:56px; height:56px; border-radius:14px; margin:0;}
+  .tk-id .ticker-big{line-height:1; grid-column:2;}
+  .tk-id .exch{grid-column:2; margin:6px 0 0; min-width:0; line-height:1.45;}
+  @media (max-width:720px){ .tk-id{min-width:0; margin-right:0; width:100%;} .tk-id .tk-logo{width:48px; height:48px; border-radius:12px;} }
+  .tk-logo{width:48px; height:48px; border-radius:12px; margin-right:14px; flex-shrink:0; background:#fff; box-shadow:0 0 0 1px var(--line), 0 2px 6px rgba(11,31,58,.08);}
+
+  /* ── Integración con el sitio (pulido-2): emblema real, volver al sitio, contraste ── */
+  .site-back{max-width:900px; margin:0 auto; padding:14px 30px 0; display:flex; justify-content:space-between; gap:16px; font-family:var(--sans); font-size:13.5px;}
+  .site-back a{color:#1a3a66; text-decoration:none; font-weight:600; padding:10px 0;}
+  .site-back a:hover{text-decoration:underline; text-underline-offset:3px;}
+  .site-back a:focus-visible, .toc a:focus-visible, .brand-mark:focus-visible{outline:2px solid #b8943f; outline-offset:2px;}
+  .brand-mark{border:0 !important; width:38px !important; height:38px !important; display:block !important; padding:0 !important;}
+  .brand-mark img{width:38px; height:38px; display:block; border-radius:9px;}
+  .secnum{color:#3d6ea8 !important;}
+  .verdict-note{color:#5d646f !important;}
+  .thesis-block{font-style:normal !important;}
+  .toc a{display:inline-block; padding:5px 0;}
+  @media (max-width:560px){ .site-back{padding:10px 18px 0;} .site-back a:last-child{display:none;} .brandbar{flex-wrap:wrap; gap:12px;} .brandbar .doctype{text-align:left; width:100%;} }
+</style>
+</head>
+<body>
+
+<nav class="site-back" aria-label="Sitio"><a href="/#inversiones">&larr; Todos los informes</a><a href="/">manfredinvestment.com</a></nav>
+<div class="brandbar">
+  <div class="brand">
+    <a class="brand-mark" href="/" aria-label="Manfredi Investment, ir al sitio"><img src="../assets/img/favicon.svg" alt="" width="38" height="38"></a>
+    <div>
+      <div class="brand-name">Manfredi Investment</div>
+      <div class="brand-sub">Research &amp; Markets</div>
+    </div>
+  </div>
+  <div class="doctype">Equity Research · Acciones Argentinas · Informe Institucional<br>Datos al 1T FY2027 (cierre 30 sep 2026) · precios y macro al 27 nov 2026</div>
+</div>
+
+<div class="wrap">
+
+  <div class="frontbox">
+    <div class="frontbox-top">
+      <div class="tk-id"><img class="tk-logo" src="../assets/logos/cresy.png" alt="Logo de Cresud" width="48" height="48" onerror="this.onerror=null;this.src='../assets/img/logo-mark-512.png'"><span class="ticker-big">CRESY</span><span class="exch">Nasdaq (ADR) · BYMA · Cresud S.A.C.I.F. y A.</span></div>
+      <div class="fv-block">
+        <div class="fv-label">Fair value por ADR (blend propio)</div>
+        <div class="fv-value">USD 11.92</div>
+        <div class="fv-gap pos">vs. USD 8.60 mercado · +38.6%</div>
+        <div class="fv-label" style="margin-top:6px;text-transform:none;letter-spacing:0">Local ARS 1,517 · ratio 10:1 · CCL implícito 1,764 · cierre 27-nov-2026</div>
+      </div>
+    </div>
+    <div class="verdict-bar">
+      <div class="verdict-stance">POSTURA DEL ANÁLISIS: <strong>CONSTRUCTIVA, CON DESCUENTO DE HOLDING PERSISTENTE</strong> — el precio no descuenta un país peor: con el riesgo país constante, el valor justificado por su ROE iguala al precio en ~441 pb, contra 960 de mercado. Lo que descuenta es la estructura: un descuento de holding de ~29% sobre las partes, contra el 10% que usa este informe.</div>
+      <div class="verdict-note">Este documento es análisis independiente con fines informativos y educativos. El autor no es un asesor financiero registrado (no CFA / no matriculado ante la CNV/SEC) y este contenido no constituye una recomendación de compra, venta o mantenimiento para ningún lector en particular. Ver disclosure completo al pie.</div>
+    </div>
+    <div class="frontbox-body">
+      <div class="company-line">Holding agropecuaria con 90 años · 53.36% de IRSA (shoppings, oficinas, hoteles, 29.12% de Banco Hipotecario) · 35.4% de BrasilAgro · 526,937 ha propias y en concesión en Argentina · granos, hacienda y servicios agrícolas (FyO)</div>
+      <div class="thesis-block">
+        Cresud cotiza a USD 8.60 por ADR, una capitalización de USD 610 millones. Solo su 53.36% de IRSA, a precio de
+        mercado del 27 de noviembre, vale USD 516 millones: 85% de lo que el mercado paga por toda la compañía. Los otros
+        USD 94 millones compran el resto: la participación en BrasilAgro (USD 115 millones a mercado), los campos en
+        Argentina (USD 346 millones según la valuación de la propia compañía), la hacienda, los cultivos y las otras
+        inversiones (USD 225 millones), neto de USD 313 millones de deuda de la holding. Este informe arma esa suma de
+        partes en dólares, le aplica el mismo descuento de holding que a Galicia y pregunta qué está pagando el
+        mercado: no un riesgo país peor, sino un descuento de ~29% sobre las partes que viene de lejos.
+      </div>
+    </div>
+    <div class="statsrow">
+      <div class="statcell"><div class="k">IRSA a mercado / capitalización</div><div class="v">85%</div></div>
+      <div class="statcell"><div class="k">P/NAV (NAV de la compañía)</div><div class="v">0.35x</div></div>
+      <div class="statcell"><div class="k">Descuento de holding implícito</div><div class="v">29%</div></div>
+      <div class="statcell"><div class="k">Riesgo país implícito</div><div class="v">441 pb</div></div>
+    </div>
+  </div>
+  <p class="footnote">Cifras fundamentales: estados contables del 1T del ejercicio 2027 (cierre 30-sep-2026; 6-K presentado ante la SEC el 20-nov-2026), bajo NIC 29 en moneda de septiembre de 2026; 20-F del ejercicio 2026 (21-oct-2026); presentación institucional IQ 2027 (NAV y deuda de la holding). Precios, CCL y riesgo país al cierre del viernes 27-nov-2026, después del dividendo de noviembre. Valores en USD al CCL implícito salvo indicación. Modelo reproducible en <code>.claude/skills/informe-argentina/modelos/cresy/valuacion.py</code>. Este documento es 100% analítico — no constituye una recomendación de compra, venta ni mantenimiento.</p>
+
+  <div class="toc">
+    <div class="toc-title">Contenido</div>
+    <ol>
+      <li><a href="#s01">Resumen Ejecutivo</a></li>
+      <li><a href="#s02">Historia: cómo sobrevivió a Argentina</a></li>
+      <li><a href="#s03">Modelo de Negocio y Mapa de Exposición</a></li>
+      <li><a href="#s04">Desarrollos Recientes y Contexto Macro</a></li>
+      <li><a href="#s05">Estados Financieros en USD y en Términos Reales</a></li>
+      <li><a href="#s06">Deuda de la Holding y Descalce de Monedas</a></li>
+      <li><a href="#s07">Dividendos y Acceso a Divisas</a></li>
+      <li><a href="#s08">Comparables: el Descuento de las Holdings</a></li>
+      <li><a href="#s09">Gobierno Corporativo y Estructura Accionaria</a></li>
+      <li><a href="#s10">Registro de Riesgos</a></li>
+      <li><a href="#s11">Catalizadores</a></li>
+      <li><a href="#s12">Supuestos y Consenso</a></li>
+      <li class="toc-final"><a href="#s13">Valuación: Suma de Partes, 6 Métodos y Fair Value</a></li>
+      <li><a href="#s14">Limitaciones del Modelo</a></li>
+    </ol>
+  </div>
+
+  <!-- 01 -->
+  <p class="secnum" id="s01">01 — Resumen Ejecutivo</p>
+  <h2>Comprar IRSA a 85 centavos por dólar y llevarse los campos casi gratis: el descuento de holding es la tesis y también el riesgo</h2>
+  <p>
+    <strong>La tesis en una frase:</strong> el precio de Cresud ya está cubierto en 85% por su participación en IRSA a
+    precio de mercado, así que quien compra el ADR paga muy poco por los campos, BrasilAgro y el negocio agro; el valor
+    está ahí, pero el mercado lleva años cobrándole a esta estructura un descuento mucho mayor que el 10% que se le
+    aplica a una holding argentina "normal".
+  </p>
+  <p>
+    El primer trimestre del ejercicio 2027 (julio-septiembre de 2026) dejó una ganancia de ARS 26,331 millones
+    (atribuible a Cresud: ARS 2,655 millones), 82% menos que un año antes, por la caída del valor razonable de las
+    propiedades de IRSA. El EBITDA ajustado subió 66% real, a ARS 130,401 millones (USD 81 millones al CCL de cierre),
+    con la venta de parte de un campo de BrasilAgro en Bahía. En octubre la asamblea aprobó un dividendo de ARS 81,200
+    millones en efectivo más 15.1 millones de acciones de IRSA, pagado el 5 de noviembre: por eso la participación en
+    IRSA bajó de 55.14% a 53.36%.
+  </p>
+  <p>
+    La suma de partes del caso Base da USD 12.10 por ADR antes del descuento de holding y USD 10.89 después del 10%
+    (el mismo criterio que en Galicia). El precio de USD 8.60 equivale a un descuento de 29%. Los cinco métodos del
+    blend dan un fair value de <strong>USD 11.92 por ADR</strong> (+38.6%): la suma de partes (USD 10.50), el P/NAV de
+    IRSA y BrasilAgro aplicado al NAV de Cresud (USD 10.87), la reversión del P/BV a su historia (USD 13.55) y el
+    consenso (USD 15.50) quedan arriba del precio; el P/BV justificado por su rentabilidad (USD 6.68) queda abajo.
+  </p>
+  <p>
+    Esa diferencia es el resumen honesto del caso. Contra lo que valen sus partes, Cresud está barato. Contra lo que
+    gana —un ROE real de 8% a 12% en los últimos tres ejercicios, apoyado en revalúos de IRSA—, no tanto: <strong>con
+    el ROE de largo plazo del caso Base (8%), el precio equivale a un riesgo país constante de ~441 puntos
+    básicos</strong>, menos de la mitad del de mercado (960). El precio no apuesta a una Argentina peor; apuesta a que
+    el descuento de la holding no se cierra.
+  </p>
+
+  <!-- 02 -->
+  <p class="secnum" id="s02">02 — Historia: cómo sobrevivió a Argentina</p>
+  <h2>De la administradora de campos de un banco belga a la holding agro-inmobiliaria de los Elsztain</h2>
+  <p>
+    Según el 20-F, Cresud nació el 31 de diciembre de 1936 como subsidiaria de Credit Foncier, una compañía belga de
+    préstamos rurales y urbanos, para administrar los inmuebles que el banco ejecutaba. Cuando Credit Foncier se
+    liquidó en 1959, las acciones se repartieron entre sus accionistas y desde 1960 cotizan en la Bolsa de Buenos
+    Aires. En los años sesenta y setenta pasó a ser una empresa exclusivamente agropecuaria. En 1993-94 un grupo de
+    inversores encabezado por Eduardo Elsztain compró ~22% en la bolsa y tomó el control; en 1995 colocó ADS en
+    Nasdaq. En 2002, en plena crisis, compró 19.85% de IRSA, la inmobiliaria del mismo grupo, y en 2009 subió a
+    55.64%: desde entonces IRSA es su principal subsidiaria. En Brasil, Paraguay y Bolivia opera a través de
+    BrasilAgro.
+  </p>
+  <div class="table-scroll"><table>
+    <tr><th>Crisis</th><th>Qué le pasó a Cresud</th><th>Precio del ADR (USD)</th></tr>
+    <tr><td class="label">2001-02: default y pesificación</td><td class="label">Compra 19.85% de IRSA con la crisis encima</td><td>Sin serie comparable en este informe</td></tr>
+    <tr><td class="label">2018: crisis cambiaria</td><td class="label">La tierra en dólares aguanta; el ADR cae con el país</td><td>20.29 (7-nov-17) → 9.78 (24-oct-18): −52%</td></tr>
+    <tr><td class="label">2019: PASO y reperfilamiento</td><td class="label">Riesgo país a 2,143 pb</td><td>12.29 (feb-19) → 3.61 (15-nov-19): −71%</td></tr>
+    <tr><td class="label">2020: pandemia</td><td class="label">Mínimo histórico del ADR; desconsolidación de IDBD (Israel) en IRSA</td><td>2.11 (23-mar-20)</td></tr>
+    <tr><td class="label">2021: aumento de capital con warrants</td><td class="label">Las acciones pasan de 501.6 a 593.4 millones; los warrants se ejercen hasta 2026 (709.3 millones)</td><td>4.60 (mar-21) → 4.16 (dic-21)</td></tr>
+    <tr><td class="label">2024: desarme del cepo</td><td class="label">Rally de real estate y tierra en dólares</td><td>6.94 (ago-24) → 13.83 (11-dic-24)</td></tr>
+    <tr><td class="label">2026: estrés de noviembre</td><td class="label">Dividendo en efectivo y en acciones de IRSA</td><td>14.11 (27-ene-26) → 7.79 (20-nov-26) → 8.60 (27-nov-26)</td></tr>
+  </table></div>
+  <div class="chartbox">
+    <canvas id="historyChart" height="320"></canvas>
+    <div class="chartcap">ADR de CRESY (USD) a cada cierre de trimestre, dic-2016 → sep-2026, contra el riesgo país EMBI invertido. Fuentes: Yahoo Finance, argentinadatos (EMBI JP Morgan).</div>
+  </div>
+  <p>
+    Cresud cae menos que los bancos en las crisis (−52% en 2018 contra −65% de Macro) porque buena parte de su valor
+    está en activos que se miden en dólares: tierra y propiedades. Pero también sube menos en las recuperaciones: el
+    descuento de holding se agranda cuando el mercado prefiere comprar IRSA directamente.
+  </p>
+
+  <!-- 03 -->
+  <p class="secnum" id="s03">03 — Modelo de Negocio y Mapa de Exposición</p>
+  <h2>Cuatro partes en dólares y una deuda en dólares: el riesgo no es de monedas, es de estructura</h2>
+  <p>
+    Cresud tiene dos negocios. El <strong>agropecuario</strong>: siembra granos y caña, cría y engorda hacienda,
+    alquila campos, compra tierra barata, la pone a producir y la vende cuando se valorizó (en Argentina vendió 1.5
+    campos por año con una TIR de 16% en dólares, según la compañía), y presta servicios con FyO. En Argentina tiene
+    526,937 hectáreas propias y en concesión: 63,982 agrícolas, 139,662 ganaderas y 323,293 de reserva (incluye
+    132,000 de concesión y 85,000 de ovinos), más 86,711 alquiladas. El <strong>urbano</strong>: a través de IRSA,
+    shoppings, oficinas, hoteles, tierra urbana y 29.12% de Banco Hipotecario. Como IRSA se consolida, los estados de
+    Cresud mezclan los dos; para valuarla hay que separarlos.
+  </p>
+  <div class="chartbox">
+    <canvas id="exposureChart" height="250"></canvas>
+    <div class="chartcap">De qué está hecho el valor bruto de la suma de partes del caso Base (USD 1,202 millones antes de deuda, costos y descuento), y en qué moneda está la deuda de la holding. Fuentes: valuacion.py; 6-K del 20-nov-2026; presentación IQ 2027.</div>
+  </div>
+  <div class="chartbox">
+    <canvas id="hectaresChart" height="220"></canvas>
+    <div class="chartcap">Hectáreas propias y en concesión en Argentina por uso, al 30-sep-2026 (las reservas incluyen 132,000 ha de concesión y 85,000 de ovinos). Fuente: 6-K del 20-nov-2026.</div>
+  </div>
+  <p>
+    El mapa de exposición deja una lectura simple: las cuatro partes valen en dólares (IRSA y BrasilAgro cotizan en
+    dólares; la tierra se negocia en dólares; la hacienda y los granos son commodities en dólares) y la deuda de la
+    holding también es en dólares (obligaciones negociables). No hay un descalce de monedas grande como en un banco.
+    El riesgo de Cresud es otro: que el valor de las partes no llegue al accionista de la holding.
+  </p>
+
+  <!-- 04 -->
+  <p class="secnum" id="s04">04 — Desarrollos Recientes y Contexto Macro</p>
+  <h2>Noviembre de 2026: dividendo en IRSA, riesgo país a 1,094 y el ADR en el mínimo del año</h2>
+  <div class="table-scroll"><table>
+    <tr><th>Tablero macro (corte 27-nov-2026)</th><th>Valor</th><th>Fuente</th></tr>
+    <tr><td class="label">Riesgo país EMBI</td><td>960 pb (máximo de noviembre 1,094 el 24-nov; promedio de 90 días 694)</td><td class="label">JP Morgan vía argentinadatos</td></tr>
+    <tr><td class="label">CCL / MEP / oficial mayorista</td><td>1,751 / 1,662 / 1,602</td><td class="label">argentinadatos; Yahoo</td></tr>
+    <tr><td class="label">Inflación octubre / 12 meses</td><td>2.2% / 33.2%</td><td class="label">INDEC</td></tr>
+    <tr><td class="label">Real brasileño</td><td>BRL 5.65 por dólar (5.17 al 30-sep)</td><td class="label">Yahoo; 6-K</td></tr>
+  </table></div>
+  <p>
+    <strong>Lo propio de Cresud.</strong> (1) El 22 de octubre la asamblea aprobó el dividendo: ARS 81,200 millones en
+    efectivo y 15.1 millones de acciones de IRSA (ARS 1,144.85 y 0.2129 acciones de IRSA por ADS), pagado el 5 de
+    noviembre (12 de noviembre a los tenedores de ADS). (2) En julio rescató anticipadamente la ON Serie XLIV
+    (USD 39.8 millones, vencía en enero de 2027). (3) En septiembre BrasilAgro vendió 2,593 hectáreas del campo Rio do
+    Meio (Bahía) por BRL 96.4 millones nominales, con una ganancia de BRL 51.5 millones. (4) La campaña 2026/27 arranca
+    con buena humedad en Argentina y sequía en el norte de Brasil, según la compañía. (5) En la semana al 20 de
+    noviembre el ADR tocó USD 7.79, el mínimo del año; al 27-nov cerró en USD 8.60.
+  </p>
+
+  <!-- 05 -->
+  <p class="secnum" id="s05">05 — Estados Financieros en USD y en Términos Reales</p>
+  <h2>El EBITDA sube, la ganancia cae: los resultados de Cresud los mueve el revalúo de IRSA</h2>
+  <div class="table-scroll"><table>
+    <tr><th>1T del ejercicio (jul-sep), ARS M de sep-26</th><th class="right-al">1T FY27</th><th class="right-al">1T FY26</th><th class="right-al">Var. real</th><th class="right-al">1T FY27 USD M*</th></tr>
+    <tr><td class="label">Ingresos</td><td class="right-al">381,382</td><td class="right-al">391,217</td><td class="right-al">−2.5%</td><td class="right-al">235.8</td></tr>
+    <tr><td class="label">EBITDA ajustado — agro</td><td class="right-al">49,194</td><td class="right-al"></td><td class="right-al"></td><td class="right-al">30.4</td></tr>
+    <tr><td class="label">EBITDA ajustado — urbano (IRSA, 100%)</td><td class="right-al">84,016</td><td class="right-al">76,802</td><td class="right-al">+9.4%</td><td class="right-al">51.9</td></tr>
+    <tr class="total"><td class="label">EBITDA ajustado consolidado</td><td class="right-al">130,401</td><td class="right-al">78,362</td><td class="right-al">+66.4%</td><td class="right-al">80.6</td></tr>
+    <tr><td class="label">Resultado por revaluación de propiedades de IRSA</td><td class="right-al">(73,790)</td><td class="right-al">289,375</td><td class="right-al"></td><td class="right-al">(45.6)</td></tr>
+    <tr><td class="label">Ganancia neta</td><td class="right-al">26,331</td><td class="right-al">146,866</td><td class="right-al">−82.1%</td><td class="right-al">16.3</td></tr>
+    <tr><td class="label">Ganancia atribuible a Cresud</td><td class="right-al">2,655</td><td class="right-al">49,133</td><td class="right-al">−94.6%</td><td class="right-al">1.6</td></tr>
+  </table></div>
+  <p class="footnote">* Al CCL de cierre del 30-sep-2026 (1,617.4). El EBITDA ajustado agro incluye ARS 37,705 millones del segmento de venta de campos (Rio do Meio). Fuente: 6-K del 9-nov y del 20-nov-2026.</p>
+  <p>
+    <strong>Lectura.</strong> La operación agrícola propiamente dicha no ganó plata en los dos últimos ejercicios: el
+    segmento "producción agropecuaria" tuvo un resultado operativo de −ARS 18,480 millones en el ejercicio 2026 y de
+    +ARS 21,774 millones en el 2025 (20-F). Lo que genera valor en el agro de Cresud es la tierra —comprarla, mejorarla
+    y venderla—, y en lo urbano, IRSA. Por eso la suma de partes valúa el negocio agro por sus activos (hacienda,
+    cultivos, otras inversiones), sin prima por flujo. El ROE real atribuible fue 9.8% en el ejercicio 2024, 8.1% en
+    el 2025 y 12.2% en el 2026, con revalúos de IRSA adentro; en el primer trimestre del 2027, anualizado, fue de
+    menos de 1%.
+  </p>
+
+  <!-- 06 -->
+  <p class="secnum" id="s06">06 — Deuda de la Holding y Descalce de Monedas</p>
+  <h2>USD 313 millones de deuda neta de la holding, toda en obligaciones negociables en dólares</h2>
+  <div class="table-scroll"><table>
+    <tr><th>Deuda de Cresud (holding agro, sin IRSA)</th><th>USD M</th></tr>
+    <tr><td class="label">Deuda bruta (8 series de ON en USD + otras)</td><td>390.7</td></tr>
+    <tr><td class="label">Caja</td><td>11.4</td></tr>
+    <tr><td class="label">Deuda neta al 30-sep-2026</td><td>379.3</td></tr>
+    <tr><td class="label">Stock de granos (líquido)</td><td>43.8</td></tr>
+    <tr><td class="label">Deuda neta ajustada al 30-sep / después del dividendo de noviembre</td><td>335.6 / <strong>313.0</strong></td></tr>
+    <tr><td class="label">Vencimientos FY27 / FY28 / FY29 / FY30</td><td>83.8 / 65.0 / 178.5 / 63.4</td></tr>
+    <tr><td class="label">Deuda neta / valor bruto de las partes (Base)</td><td>26% (la compañía informa un LTV de 15.3% sobre su propio GAV)</td></tr>
+    <tr><td class="label">IRSA (aparte, no consolidada en esta deuda)</td><td>deuda neta USD 308.7 M</td></tr>
+  </table></div>
+  <p>
+    La deuda de la holding está en dólares y sus activos también, así que una devaluación no la desbalancea. El
+    riesgo es de refinanciación: USD 178.5 millones vencen en el ejercicio 2029, y Cresud depende de tres fuentes para
+    pagarlos —los dividendos de IRSA, la venta de campos y el mercado de ON—. En el estrés de 2019 las tres se cerraron
+    a la vez. El caso Bear no castiga la deuda, pero sí recorta 25% el valor de la tierra, que es la reserva para
+    pagarla.
+  </p>
+
+  <!-- 07 -->
+  <p class="secnum" id="s07">07 — Dividendos y Acceso a Divisas</p>
+  <h2>Un dividendo de ~10% del precio, en parte pagado con acciones de IRSA</h2>
+  <p>
+    Según la presentación de la compañía, Cresud distribuyó el equivalente a USD 38.8 millones sobre el ejercicio
+    2025, USD 63.7 millones sobre el 2026 (44.2 en efectivo y 19.5 en acciones de IRSA) y USD 75.5 millones en noviembre
+    de 2026 (52.8 en efectivo y 22.6 en acciones de IRSA, al tipo de cambio de octubre). Por ADS fueron ARS 1,144.85 y
+    0.2129 acciones de IRSA: ~USD 0.89 a precios del 27-nov, 10.4% del precio del ADR. Ojo con la lectura: la parte en
+    acciones de IRSA no es "ganancia" sino una devolución de activos —la participación baja de 55.14% a 53.36%—.
+  </p>
+  <p>
+    <strong>Acceso a divisas.</strong> Desde 2025 las empresas pueden girar al exterior los dividendos de ejercicios
+    iniciados a partir del 1-ene-2025 (Com. "A" 8226 del BCRA); el tenedor de ADS cobra en dólares a través del
+    depositario. Retención de 7% (art. 97 de la Ley de Ganancias).
+  </p>
+
+  <!-- 08 -->
+  <p class="secnum" id="s08">08 — Comparables: el Descuento de las Holdings</p>
+  <h2>IRSA y BrasilAgro cotizan a menos de la mitad de su NAV; Cresud, a un tercio</h2>
+  <p>
+    <strong>Pares más directos: IRSA (IRS) y BrasilAgro (LND)</strong>, los dos vehículos cotizados de real estate y
+    tierra de la región que publican NAV —y las dos subsidiarias de Cresud—. No hay otra holding agro-inmobiliaria
+    latinoamericana con NAV comparable. Ninguno de los dos tiene todavía informe con este método.
+  </p>
+  <div class="table-scroll"><table>
+    <tr><th>Vehículo</th><th class="right-al">Capitalización (USD M)</th><th class="right-al">NAV (USD M)</th><th class="right-al">P/NAV</th></tr>
+    <tr><td class="label">IRSA (100%)</td><td class="right-al">967</td><td class="right-al">2,307</td><td class="right-al">0.42x</td></tr>
+    <tr><td class="label">BrasilAgro (100%)</td><td class="right-al">323</td><td class="right-al">686</td><td class="right-al">0.47x</td></tr>
+    <tr class="total"><td class="label"><strong>Cresud</strong></td><td class="right-al">610</td><td class="right-al">1,732</td><td class="right-al"><strong>0.35x</strong></td></tr>
+  </table></div>
+  <p class="footnote">NAV de IRSA y BrasilAgro al 100% = la parte que Cresud informa en su NAV (USD 1,231 y 243 millones al 30-sep-2026) dividida por su participación (53.36% y 35.4%). NAV de Cresud según la compañía, con la deuda neta después del dividendo. Precios al 27-nov-2026.</p>
+  <div class="chartbox">
+    <canvas id="compsChart" height="200"></canvas>
+    <div class="chartcap">Precio sobre NAV publicado. Fuentes: presentación institucional IQ 2027 de Cresud; Yahoo; SEC (acciones en circulación).</div>
+  </div>
+  <p>
+    <strong>El descuento sobre el descuento.</strong> El mercado ya le cobra a IRSA y a BrasilAgro más de 50% de
+    descuento sobre el valor de sus activos; a Cresud le cobra eso y un descuento más por ser la holding: 29% sobre la
+    suma de partes a mercado. Para comparar, este informe usa 10% en Galicia (el piso del rango de 10-15% de los
+    research locales) y el de Pampa usa 15%.
+  </p>
+
+  <!-- 09 -->
+  <p class="secnum" id="s09">09 — Gobierno Corporativo y Estructura Accionaria</p>
+  <h2>Un grupo controlado por los Elsztain en las dos puntas: Cresud e IRSA</h2>
+  <div class="govrow">
+    <div class="govcell"><div class="k">Eduardo S. Elsztain</div><div class="v">39.2%</div><div class="sub">beneficiario a través de IFISA y otras sociedades; presidente</div></div>
+    <div class="govcell"><div class="k">Directores y gerentes</div><div class="v">4.5%</div><div class="sub">incluye a Alejandro Elsztain (CEO, 2.8%) y Saúl Zang (1.4%)</div></div>
+    <div class="govcell"><div class="k">Kopernik Global Investors</div><div class="v">6.7%</div><div class="sub">3.9% un año antes (13-F del 11-ago-2026)</div></div>
+    <div class="govcell"><div class="k">ANSES (FGS)</div><div class="v">5.0%</div><div class="sub">4.0% en 2025</div></div>
+    <div class="govcell"><div class="k">Otros</div><div class="v">44.6%</div><div class="sub">709.3 M de acciones</div></div>
+    <div class="govcell"><div class="k">ADR</div><div class="v">1 ADR = 10 acciones</div><div class="sub">Nasdaq desde 1995; 70.9 M de ADR equivalentes</div></div>
+  </div>
+  <p>
+    Fuente: 20-F 2026, Item 7.A (al 30-jun-2026). Elsztain es también el mayor beneficiario de IRSA (~58.5%, casi todo a
+    través de Cresud). Para el minoritario esto explica parte del descuento: las decisiones de asignar capital entre
+    la holding y la subsidiaria —pagar el dividendo con acciones de IRSA, recomprar ON de una u otra, vender tierra o
+    propiedades— las toma el mismo grupo en las dos puntas, y el 20-F advierte sobre posibles conflictos de interés.
+    A favor: la familia tiene casi 40% del capital, el mismo incentivo económico que el resto de los accionistas.
+  </p>
+
+  <!-- 10 -->
+  <p class="secnum" id="s10">10 — Registro de Riesgos</p>
+  <h2>Riesgos en capas, cada uno con el episodio argentino que lo ancla</h2>
+  <div class="table-scroll"><table>
+    <tr><th>Capa</th><th>Riesgo</th><th>Ancla histórica</th></tr>
+    <tr><td class="label">(a) País / soberano</td><td class="label">Caída de IRSA y de Banco Hipotecario con el riesgo país; cierre del mercado de ON</td><td class="label">2019: el ADR −71% en nueve meses</td></tr>
+    <tr><td class="label">(a) Valor de la tierra</td><td class="label">La tierra argentina en dólares cae en crisis y con retenciones altas</td><td class="label">Resolución 125 (2008); 2018-19</td></tr>
+    <tr><td class="label">(b) Político-electoral</td><td class="label">Elecciones de oct-2027; retenciones a la soja y al maíz</td><td class="label">PASO 2019</td></tr>
+    <tr><td class="label">(c) Regulatorio</td><td class="label">Derechos de exportación, ley de tierras rurales (límites a extranjeros), regulación de alquileres comerciales</td><td class="label">Ley 26.737 (2011)</td></tr>
+    <tr><td class="label">(d) Estructura</td><td class="label">Descuento de holding persistente; asignación de capital entre Cresud e IRSA por el mismo controlante</td><td class="label">P/NAV de 0.35x a sep-2026</td></tr>
+    <tr><td class="label">(e) Operativo / clima</td><td class="label">Sequía (la de 2022-23 fue la peor en décadas); precios de granos moderados</td><td class="label">Segmento producción: −ARS 18,480 M en el ejercicio 2026</td></tr>
+    <tr><td class="label">(f) Refinanciación</td><td class="label">USD 178.5 M de vencimientos en el ejercicio 2029</td><td class="label">2019: mercado de ON cerrado</td></tr>
+    <tr><td class="label">(g) Brasil</td><td class="label">BrasilAgro expuesta al real (BRL 5.65) y a la sequía del norte</td><td class="label">Contagio de noviembre de 2026</td></tr>
+  </table></div>
+
+  <!-- 11 -->
+  <p class="secnum" id="s11">11 — Catalizadores</p>
+  <h2>Agenda de eventos que pueden mover la acción</h2>
+  <div class="table-scroll"><table>
+    <tr><th>Fecha</th><th>Evento</th><th>Por qué importa</th></tr>
+    <tr><td>principios de dic-2026</td><td class="label">Directorio del FMI: 3ª revisión</td><td class="label">Riesgo país y valor de IRSA</td></tr>
+    <tr><td>dic-2026 / ene-2027</td><td class="label">Vencimientos de ON Serie XL (USD 13.0 M) y LI (USD 46.8 M)</td><td class="label">Primera prueba de refinanciación después del estrés</td></tr>
+    <tr><td>feb-2027</td><td class="label">Resultados del 2T del ejercicio 2027 (Cresud e IRSA)</td><td class="label">Revalúo de propiedades y avance de la campaña</td></tr>
+    <tr><td>mar-may 2027</td><td class="label">Cosecha gruesa 2026/27</td><td class="label">El resultado de la operación agrícola del año</td></tr>
+    <tr><td>en el año</td><td class="label">Ventas de campos (Argentina y BrasilAgro)</td><td class="label">Cristalizan el valor de la tierra que el precio no reconoce</td></tr>
+    <tr><td>ago-oct-2027</td><td class="label">Elecciones presidenciales</td><td class="label">El evento binario más grande del horizonte</td></tr>
+  </table></div>
+
+  <!-- 12 -->
+  <p class="secnum" id="s12">12 — Supuestos y Consenso</p>
+  <h2>Dos analistas con objetivo entre USD 15 y USD 16, de antes del estrés de noviembre</h2>
+  <div class="table-scroll"><table>
+    <tr><th>Fuente</th><th>Fecha</th><th class="right-al">Precio objetivo (USD/ADR)</th><th>Comentario</th></tr>
+    <tr><td class="label">Analista 1 (agregado de Investing.com)</td><td>sep-2026</td><td class="right-al">15.01</td><td class="label">Mínimo de los dos analistas que cubren</td></tr>
+    <tr><td class="label">Analista 2 (agregado de Investing.com)</td><td>sep-2026</td><td class="right-al">16.00</td><td class="label">Máximo</td></tr>
+    <tr class="total"><td class="label">Promedio</td><td></td><td class="right-al">15.50</td><td class="label">Entra al blend con 20%</td></tr>
+    <tr><td class="label">StockAnalysis (2 analistas)</td><td>23-oct-2026</td><td class="right-al">15.86</td><td class="label">Referencia; no entra</td></tr>
+  </table></div>
+  <p class="footnote">Los agregadores no publican el nombre de las dos casas. La cobertura de Cresud es escasa; el consenso es la pata más frágil de este blend. El objetivo de USD 10.50 de TipRanks es un modelo automático, no un analista: no se usa.</p>
+  <div class="table-scroll"><table>
+    <tr><th>Supuesto por escenario</th><th class="right-al">Campos en Argentina</th><th class="right-al">Negocio agro</th><th class="right-al">ROE real LP</th><th class="right-al">Riesgo país LP</th><th class="right-al">Prob.</th></tr>
+    <tr><td class="label">Bear — "ruptura"</td><td class="right-al">−25% (USD 260 M)</td><td class="right-al">−20%</td><td class="right-al">4%</td><td class="right-al">1,000 pb</td><td class="right-al">30%</td></tr>
+    <tr><td class="label">Base — "statu quo"</td><td class="right-al">USD 346 M</td><td class="right-al">USD 225 M</td><td class="right-al">8%</td><td class="right-al">755 pb</td><td class="right-al">45%</td></tr>
+    <tr><td class="label">Bull — "normalización"</td><td class="right-al">+10% (USD 381 M)</td><td class="right-al">USD 225 M</td><td class="right-al">11%</td><td class="right-al">500 pb</td><td class="right-al">25%</td></tr>
+  </table></div>
+  <p class="footnote">IRSA y BrasilAgro entran a precio de mercado en los tres escenarios: su precio ya incorpora el riesgo país del día y no se lo castiga dos veces. Los USD 346 millones de campos son la valuación interna de la compañía (USD 876 por hectárea propia en promedio, con mucha reserva en el norte). ROE real LP: el Base (8%) queda debajo del promedio de los ejercicios 2024-26 (10.0%), que tuvo revalúos de IRSA de la recuperación de 2024.</p>
+
+  <!-- 13 -->
+  <p class="secnum" id="s13">13 — Valuación: Suma de Partes, 6 Métodos y Fair Value</p>
+  <h2>Cuánto valen las partes en dólares, cuánto se pierde en la holding, y qué descuenta el precio</h2>
+  <h3>Costo de capital en USD, con riesgo país explícito</h3>
+  <p>
+    Ke en USD = Treasury 10Y (4.94% al 27-nov) + beta × 4.23% + riesgo país. Beta: Damodaran ene-2026, EE.UU.,
+    desapalancada y corregida por caja, promedio de agro (0.846) y real estate (0.858), re-apalancada con la deuda neta
+    de la holding sobre la capitalización (0.51) → 1.14. Con el CRP de Damodaran (9.71%), el Ke sería 19.45%.
+  </p>
+  <div class="table-scroll"><table>
+    <tr><th>Escenario</th><th class="right-al">Riesgo país año 1 → LP</th><th class="right-al">Ke USD LP</th><th class="right-al">Ke real LP</th><th class="right-al">Prob.</th></tr>
+    <tr><td class="label">Bear</td><td class="right-al">1,500 → 1,000 pb</td><td class="right-al">19.74%</td><td class="right-al">16.82%</td><td class="right-al">30%</td></tr>
+    <tr><td class="label">Base</td><td class="right-al">960 → 755 pb</td><td class="right-al">17.29%</td><td class="right-al">14.43%</td><td class="right-al">45%</td></tr>
+    <tr><td class="label">Bull</td><td class="right-al">960 → 500 pb</td><td class="right-al">14.74%</td><td class="right-al">11.95%</td><td class="right-al">25%</td></tr>
+  </table></div>
+
+  <h3>Método 1 — Suma de partes con descuento de holding (15%)</h3>
+  <div class="table-scroll"><table>
+    <tr><th>Parte (caso Base)</th><th class="right-al">USD M</th><th class="right-al">USD por ADR</th><th>Cómo se valúa</th></tr>
+    <tr><td class="label">IRSA (53.36%)</td><td class="right-al">516.1</td><td class="right-al">7.28</td><td class="label">A mercado: 846.1 M de acciones × USD 1.143 (ADR 11.43 ÷ 10)</td></tr>
+    <tr><td class="label">BrasilAgro (35.4%)</td><td class="right-al">114.5</td><td class="right-al">1.61</td><td class="label">A mercado: 102.7 M de acciones × USD 3.15</td></tr>
+    <tr><td class="label">Campos en Argentina</td><td class="right-al">346.0</td><td class="right-al">4.88</td><td class="label">Valor de tierra en USD (valuación de la compañía, 394,937 ha propias)</td></tr>
+    <tr><td class="label">Negocio agro: hacienda, cultivos, otras inversiones</td><td class="right-al">225.0</td><td class="right-al">3.17</td><td class="label">A sus activos (la operación no ganó plata en promedio de dos ejercicios)</td></tr>
+    <tr><td class="label">Deuda neta de la holding</td><td class="right-al">(313.0)</td><td class="right-al">(4.41)</td><td class="label">Después del dividendo de noviembre</td></tr>
+    <tr><td class="label">Costos de la holding (valor presente)</td><td class="right-al">(30.3)</td><td class="right-al">(0.43)</td><td class="label">USD 4.2 M por año a Ke, crecimiento 3% en USD</td></tr>
+    <tr class="total"><td class="label">Suma de partes antes del descuento</td><td class="right-al">858.3</td><td class="right-al">12.10</td><td class="label"></td></tr>
+    <tr class="total"><td class="label">Después del 10% de descuento de holding</td><td class="right-al">772.4</td><td class="right-al">10.89</td><td class="label">Mismo criterio que GGAL</td></tr>
+  </table></div>
+  <div class="chartbox">
+    <canvas id="sotpChart" height="260"></canvas>
+    <div class="chartcap">Suma de partes del caso Base en USD por ADR: cada parte, el total antes del descuento (USD 12.10) y después del 10% (USD 10.89; en celular se muestran solo las partes). Fuente: valuacion.py.</div>
+  </div>
+  <p>
+    Bear USD 9.28 (tierra −25%, negocio agro −20%), Base USD 10.89, Bull USD 11.25 (tierra +10%) →
+    <strong>esperado USD 10.50</strong>. El rango es angosto porque 60% del valor bruto está en partes que cotizan.
+  </p>
+
+  <h3>Método 2 — P/BV justificado por el ROE real (15%)</h3>
+  <p>
+    La misma fórmula que en los bancos: P/BV = (ROE real − g) / (Ke real − g), sobre un libro de USD 12.45 por ADR
+    (patrimonio atribuible de septiembre reexpresado a octubre, al CCL implícito). ROE de largo plazo 4% / 8% / 11% →
+    0.21x / 0.54x / 0.92x → USD 2.68 / 6.71 / 11.43 → <strong>esperado USD 6.68</strong>. Es el único método debajo del
+    precio: con un ROE de 8% y un costo de capital real de 14.4%, Cresud destruye valor sobre su libro.
+  </p>
+  <h3>Método 3 — P/NAV de IRSA y BrasilAgro aplicado al NAV de Cresud (20%)</h3>
+  <p>
+    P/NAV de 0.42x (IRSA) y 0.47x (BrasilAgro), mediana 0.45x, sobre el NAV de Cresud (USD 1,732 millones) →
+    <strong>USD 10.87</strong> (rango USD 10.24-11.51). Es lo que valdría Cresud si el mercado no le cobrara un descuento
+    adicional al de sus subsidiarias.
+  </p>
+  <h3>Método 4 — Reversión del P/BV condicionada al riesgo país (30%)</h3>
+  <p>
+    29 trimestres (3T19-3T26): P/BV = 1.108 − 0.027 × (riesgo país / 1,000), con un R² de 0.006. A diferencia de los
+    bancos, <strong>el P/BV de Cresud no dependió del riesgo país</strong>: su libro ya se mueve con él, porque las
+    propiedades de IRSA se tasan en dólares con tasas que incluyen el riesgo país. La recta es casi horizontal, así que
+    este método es, en la práctica, una vuelta al promedio histórico (1.07x): en los 755 pb del Base, 1.09x →
+    <strong>USD 13.55</strong>. Medianas por régimen: 0.94x por debajo de 800 pb, 0.86x entre 800 y 1,500, 1.06x por
+    encima de 1,500. Es el método más generoso y el que más pesa en el blend; si el P/BV se quedara en la mediana del
+    régimen actual (0.86x), daría USD 10.65.
+  </p>
+  <div class="chartbox">
+    <canvas id="scatterChart" height="320"></canvas>
+    <div class="chartcap">P/BV de CRESY (precio local × acciones / patrimonio atribuible de cada fecha) contra el riesgo país a cada cierre de trimestre, 3T19-3T26. Fuentes: 6-K del 1T de cada ejercicio (SEC), Yahoo, argentinadatos; cálculos propios.</div>
+  </div>
+  <h3>Método 5 — Consenso (20%)</h3>
+  <p>Promedio de los dos analistas que cubren (Sección 12): <strong>USD 15.50</strong>. Advertencia: son de septiembre, antes de la caída de noviembre y del dividendo.</p>
+  <h3>Método 6 — Riesgo país y descuento implícitos (no entran al blend)</h3>
+  <p>
+    Con el ROE de largo plazo del Base (8%) fijo, el P/BV justificado iguala el precio de USD 8.60 con un riesgo país
+    <strong>constante de 441 puntos básicos</strong>, contra 960 de mercado: el precio no le pide a Argentina más riesgo
+    que el del 27 de noviembre, le pide menos. La otra cara: con la suma de partes del Base, el precio equivale a un <strong>descuento de
+    holding de 29%</strong>. Las dos lecturas dicen lo mismo: lo que el mercado castiga es la rentabilidad y la
+    estructura de la holding, no el país.
+  </p>
+  <div class="chartbox">
+    <canvas id="descuentoChart" height="240"></canvas>
+    <div class="chartcap">Suma de partes del caso Base en USD por ADR según el descuento de holding. El precio de USD 8.60 cae entre 20% y 30%. Fuente: valuacion.py.</div>
+  </div>
+
+  <h3>Blend y fair value</h3>
+  <div class="table-scroll"><table>
+    <tr><th>Método</th><th class="right-al">Valor (USD/ADR)</th><th class="right-al">Peso</th><th class="right-al">Aporte</th></tr>
+    <tr><td class="label">1. Suma de partes − 10% de holding (esperado 3 escenarios)</td><td class="right-al">10.50</td><td class="right-al">15%</td><td class="right-al">1.57</td></tr>
+    <tr><td class="label">2. P/BV justificado por ROE real</td><td class="right-al">6.68</td><td class="right-al">15%</td><td class="right-al">1.00</td></tr>
+    <tr><td class="label">3. P/NAV de IRSA y BrasilAgro</td><td class="right-al">10.87</td><td class="right-al">20%</td><td class="right-al">2.17</td></tr>
+    <tr><td class="label">4. Reversión del P/BV</td><td class="right-al">13.55</td><td class="right-al">30%</td><td class="right-al">4.07</td></tr>
+    <tr><td class="label">5. Consenso</td><td class="right-al">15.50</td><td class="right-al">20%</td><td class="right-al">3.10</td></tr>
+    <tr class="total"><td class="label">Fair value (blend)</td><td class="right-al">11.92</td><td class="right-al">100%</td><td class="right-al">+38.6% vs. USD 8.60</td></tr>
+    <tr><td class="label">6. Riesgo país implícito / descuento implícito</td><td class="right-al" colspan="3">441 pb constantes vs. 960 de mercado · 29% vs. 10% supuesto</td></tr>
+  </table></div>
+  <p>
+    Lectura honesta: tres de los cinco métodos se apoyan en que el descuento se achique (suma de partes, P/NAV) o en
+    que el P/BV vuelva a su promedio (reversión), y el consenso es viejo y de dos analistas. El único método que mira la
+    rentabilidad da menos que el precio. Si el descuento de holding sigue en 29%, la suma de partes vale lo que el
+    precio.
+  </p>
+  <h3>Grilla de sensibilidad: riesgo país de largo plazo × devaluación real del CCL</h3>
+  <div class="table-scroll"><table class="sens-table">
+    <tr><th>RP largo plazo ↓ / shock real CCL →</th><th>−10%</th><th>0%</th><th>+10%</th><th>+20%</th><th>+30%</th></tr>
+    <tr><td class="axis">500 pb</td><td>12.61</td><td>12.03</td><td>11.56</td><td>11.17</td><td>10.84</td></tr>
+    <tr><td class="axis">630 pb</td><td>12.54</td><td>11.97</td><td>11.50</td><td>11.12</td><td>10.79</td></tr>
+    <tr><td class="axis">755 pb (Base)</td><td>12.48</td><td class="base-cell">11.92</td><td>11.46</td><td>11.07</td><td>10.75</td></tr>
+    <tr><td class="axis">880 pb</td><td>12.43</td><td>11.87</td><td>11.41</td><td>11.03</td><td>10.71</td></tr>
+    <tr><td class="axis">1,000 pb</td><td>12.38</td><td>11.83</td><td>11.38</td><td>11.00</td><td>10.68</td></tr>
+  </table></div>
+  <p class="footnote">Cada celda recalcula el blend completo. El riesgo país de largo plazo cambia el Ke del P/BV justificado y de los costos de la holding y el punto de evaluación de la reversión; el shock real del CCL achica el libro en USD (métodos 2 y 4). Las partes cotizadas y la tierra están en dólares y no se mueven: por eso la grilla es tan plana. La variable que de verdad mueve el valor es el descuento de holding (gráfico del Método 6). La celda Base es el fair value publicado.</p>
+  <div class="chartbox">
+    <canvas id="footballChart" height="320"></canvas>
+    <div class="chartcap">Football field: rango de cada método (Bear → Bull, rango de comparables o regímenes), precio de mercado y fair value. Fuente: valuacion.py.</div>
+  </div>
+  <p>
+    <strong>Chequeo de sesgo de la skill.</strong> Suma de partes Base (USD 10.89) a 1.27 veces el precio y P/BV
+    justificado Base (USD 6.71) a 0.78 veces, los dos dentro de ±50%; Bear de la suma de partes USD 9.28, no cero.
+    (1) Monedas: partes cotizadas a mercado en USD; libro en pesos de octubre sobre el CCL implícito; ROE real contra
+    Ke real. (2) Riesgo país una vez: IRSA y BrasilAgro ya traen el suyo en el precio. (3) Tipo de cambio: CCL, no
+    oficial. (4) Año base: ROE de 8%, debajo del promedio de 10% de los ejercicios 2024-26. (5) Dividendo de noviembre
+    ya descontado: precio ex dividendo, deuda después del pago y 53.36% de IRSA.
+  </p>
+
+  <!-- 14 -->
+  <p class="secnum" id="s14">14 — Limitaciones del Modelo</p>
+  <h2>Qué asume este análisis, y dónde puede fallar</h2>
+  <p>
+    <strong>Tierra:</strong> los USD 346 millones son la valuación interna de la compañía, no una tasación
+    independiente ni un cálculo propio por zona; un analista externo (Seeking Alpha) la estima en USD 290 millones.
+    <strong>Negocio agro a sus activos:</strong> los USD 225 millones son la cifra de la compañía para otras
+    inversiones y activos biológicos. <strong>NAV de IRSA y BrasilAgro:</strong> se deduce del NAV que publica Cresud.
+    <strong>Deuda después del dividendo:</strong> cifra de la presentación (USD 313 millones), no de un balance.
+    <strong>Reversión sin relación con el riesgo país:</strong> R² de 0.006; es una vuelta al promedio. <strong>Serie de
+    P/BV:</strong> patrimonio anual de septiembre interpolado; acciones aproximadas por tramos (warrants 2021-26).
+    <strong>Consenso:</strong> dos analistas sin nombre, de septiembre. <strong>Paridad del poder adquisitivo</strong>
+    de largo plazo en el Ke real. <strong>Partes cotizadas:</strong> tomadas al precio de un día; IRSA se mueve ±5% en
+    una semana normal, y eso mueve ±USD 0.36 por ADR.
+  </p>
+
+  <div class="disclosure">
+    Documento elaborado a partir de fuentes públicas: SEC EDGAR (6-K de Cresud del 20-nov-2026 —estados al
+    30-sep-2026—, del 9-nov-2026 y del 22-oct-2026, 6-K del 1T de los ejercicios 2022 y 2024, 20-F del ejercicio 2026;
+    datos dei de IRSA y BrasilAgro), presentación institucional IQ 2027 de Cresud (investorrelations.com.ar), BCRA
+    (Com. "A" 8226), INDEC (IPC), api.argentinadatos.com (riesgo país EMBI, CCL, MEP, oficial, inflación), Yahoo
+    Finance (precios, BRL, Treasury 10Y), Damodaran Online (ctryprem.xlsx y betas.xls, ene-2026), Investing.com y
+    StockAnalysis (precios objetivo), Seeking Alpha (referencia de valor de la tierra). Cifras fundamentales al
+    30-sep-2026; precios, tipo de cambio y riesgo país al 27-nov-2026. Contexto compartido y fuentes con fecha en
+    <code>.claude/skills/informe-argentina/modelos/_compartido/contexto-2026-11.md</code> (sección 9).
+    <br><br>
+    <strong>Riesgos específicos:</strong> las acciones argentinas tienen riesgo país, cambiario, regulatorio y de
+    liquidez adicionales a los de una acción de EE.UU.; los valores en USD dependen del tipo de cambio utilizado.
+    <br><br>
+    <strong>Sobre el autor y la naturaleza de este documento:</strong> este informe es un análisis independiente
+    elaborado por Manfredi Investment Research &amp; Markets con fines exclusivamente informativos y educativos. El
+    autor no es un asesor de inversión registrado, no está matriculado ante la Comisión Nacional de Valores (CNV), la
+    SEC, ni ningún otro organismo regulador equivalente, y no mantiene una relación de asesoramiento financiero
+    personalizado con el lector. Ninguna cifra de este documento —incluido el "fair value" de portada, los escenarios
+    de valuación, ni la síntesis de la Sección 13— constituye una recomendación de compra, venta o mantenimiento para
+    ningún lector en particular, ni considera la situación financiera, los objetivos o el perfil de riesgo individual
+    de quien lo lee. Los escenarios de valuación son estimaciones propias sujetas a los supuestos declarados
+    explícitamente en la Sección 13, y no representan guidance oficial de ninguna de las compañías mencionadas salvo
+    donde se cita de forma directa y atribuida. Verificar cifras contra los últimos estados contables presentados ante
+    la CNV y la SEC, y consultar a un asesor financiero matriculado, antes de tomar cualquier decisión de inversión.
+  </div>
+
+</div>
+
+<script>
+/* ---- Motor de gráficos propio, sin dependencias externas (Canvas 2D) ---- */
+(function(){
+  var PALETTE = {ink:'#161a20', muted:'#1c2a44', line:'#e3e9f0', navy:'#0b1f3a', navy2:'#15335c', blue:'#2f5f9e', blueLight:'#5f8fc7', pale:'#c7d9ec', red:'#a8291f', gold:'#c99a3c'};
+
+  function setupCanvas(canvas, cssHeight){
+    var dpr = window.devicePixelRatio || 1;
+    var cssWidth = canvas.parentElement.clientWidth - 44; // padding del chartbox
+    canvas.style.height = cssHeight + 'px';
+    canvas.width = Math.max(1, Math.round(cssWidth * dpr));
+    canvas.height = Math.max(1, Math.round(cssHeight * dpr));
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return {ctx: ctx, w: cssWidth, h: cssHeight};
+  }
+
+  function drawVBars(canvas, opts){
+    var cssH = parseInt(canvas.getAttribute('height'), 10) || 260;
+    var setup = setupCanvas(canvas, cssH);
+    var ctx = setup.ctx, W = setup.w, H = setup.h;
+    ctx.clearRect(0,0,W,H);
+    ctx.font = '11px "IBM Plex Mono", monospace';
+
+    var labels = opts.labels, values = opts.values, colors = opts.colors;
+    var log = !!opts.log;
+    var padL = 46, padR = 10, padT = 16, padB = 46;
+    var plotW = W - padL - padR, plotH = H - padT - padB;
+
+    var rawMax = Math.max.apply(null, values);
+    var rawMin = Math.min.apply(null, values);
+    var maxV = Math.max(rawMax, 0);
+    var minV = Math.min(rawMin, 0);
+    function scaleY(v){
+      if(log){
+        var lv = Math.log10(Math.max(v,0.01)), lmax = Math.log10(maxV*1.15), lmin = Math.log10(Math.max(minV*0.5,1));
+        return padT + plotH - ((lv - lmin) / (lmax - lmin)) * plotH;
+      }
+      var span = (maxV*1.15) - (minV*1.15);
+      return padT + plotH - ((v - minV*1.15) / span) * plotH;
+    }
+    var zeroY = scaleY(0);
+
+    // gridlines
+    ctx.strokeStyle = PALETTE.line; ctx.lineWidth = 1;
+    var gridSteps = 4;
+    for(var g=0; g<=gridSteps; g++){
+      var yy = padT + (plotH/gridSteps)*g;
+      ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(W-padR, yy); ctx.stroke();
+    }
+    // axis (zero line)
+    ctx.strokeStyle = PALETTE.navy; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(padL, zeroY); ctx.lineTo(W-padR, zeroY); ctx.stroke();
+
+    var n = values.length;
+    var slot = plotW / n;
+    var barW = Math.min(slot * 0.56, 64);
+
+    for(var i=0;i<n;i++){
+      var cx = padL + slot*i + slot/2;
+      var y0 = scaleY(values[i]);
+      ctx.fillStyle = colors[i % colors.length];
+      var bw = barW;
+      var top = Math.min(y0, zeroY), h = Math.abs(zeroY - y0);
+      ctx.fillRect(cx - bw/2, top, bw, h);
+
+      // value label
+      ctx.fillStyle = PALETTE.ink;
+      ctx.textAlign = 'center';
+      ctx.font = '600 11px "IBM Plex Mono", monospace';
+      var vLabel = opts.valueFmt ? opts.valueFmt(values[i]) : values[i];
+      ctx.fillText(vLabel, cx, (values[i]>=0 ? y0-6 : zeroY-6));
+
+      // x label
+      ctx.fillStyle = PALETTE.muted;
+      ctx.font = '10px "Inter", sans-serif';
+      wrapLabel(ctx, labels[i], cx, padT+plotH + 16, slot + 6);
+    }
+  }
+
+  function wrapLabel(ctx, text, cx, y, maxW, align){
+    var words = String(text).split(' ');
+    var lines = [];
+    var cur = '';
+    for(var i=0;i<words.length;i++){
+      var test = cur ? cur + ' ' + words[i] : words[i];
+      if(ctx.measureText(test).width > maxW && cur){ lines.push(cur); cur = words[i]; }
+      else cur = test;
+    }
+    if(cur) lines.push(cur);
+    lines = lines.slice(0,2);
+    ctx.textAlign = align || 'center';
+    for(var j=0;j<lines.length;j++){
+      ctx.fillText(lines[j], cx, y + j*11);
+    }
+  }
+
+  function drawHBars(canvas, opts){
+    var cssH = parseInt(canvas.getAttribute('height'), 10) || 260;
+    var setup = setupCanvas(canvas, cssH);
+    var ctx = setup.ctx, W = setup.w, H = setup.h;
+    ctx.clearRect(0,0,W,H);
+
+    var labels = opts.labels, values = opts.values, colors = opts.colors;
+    var padL = opts.padL || 180, padR = 54, padT = 10, padB = 10;
+    var plotW = W - padL - padR, plotH = H - padT - padB;
+    var maxV = Math.max.apply(null, values) * 1.12;
+
+    var n = values.length;
+    var slot = plotH / n;
+    var barH = Math.min(slot * 0.5, 30);
+
+    // gridlines (vertical)
+    ctx.strokeStyle = PALETTE.line; ctx.lineWidth = 1;
+    for(var g=0; g<=4; g++){
+      var xx = padL + (plotW/4)*g;
+      ctx.beginPath(); ctx.moveTo(xx, padT); ctx.lineTo(xx, padT+plotH); ctx.stroke();
+    }
+    ctx.strokeStyle = PALETTE.navy;
+    ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT+plotH); ctx.stroke();
+
+    for(var i=0;i<n;i++){
+      var cy = padT + slot*i + slot/2;
+      var x0 = padL;
+      var w = (values[i]/maxV) * plotW;
+      ctx.fillStyle = colors[i % colors.length];
+      ctx.fillRect(x0, cy - barH/2, w, barH);
+
+      ctx.fillStyle = PALETTE.ink;
+      ctx.font = '12px "Inter", sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(labels[i], padL - 10, cy + 4);
+
+      ctx.fillStyle = PALETTE.ink;
+      ctx.font = '600 11px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'left';
+      var vLabel = opts.valueFmt ? opts.valueFmt(values[i]) : values[i];
+      ctx.fillText(vLabel, x0 + w + 8, cy + 4);
+    }
+  }
+
+  function drawRangeBars(canvas, opts){
+    var cssH = parseInt(canvas.getAttribute('height'), 10) || 260;
+    var setup = setupCanvas(canvas, cssH);
+    var ctx = setup.ctx, W = setup.w, H = setup.h;
+    ctx.clearRect(0,0,W,H);
+
+    var labels = opts.labels, ranges = opts.ranges, colors = opts.colors, refLines = opts.refLines || [];
+    var padL = opts.padL || 200, padR = 40, padT = 26, padB = 10;
+    var plotW = W - padL - padR, plotH = H - padT - padB;
+
+    var allVals = [];
+    ranges.forEach(function(r){ allVals.push(r[0], r[1]); });
+    refLines.forEach(function(r){ allVals.push(r.value); });
+    var domMin = Math.min.apply(null, allVals) * 0.94;
+    var domMax = Math.max.apply(null, allVals) * 1.04;
+    function scaleX(v){ return padL + ((v - domMin)/(domMax - domMin)) * plotW; }
+
+    var n = ranges.length;
+    var slot = plotH / n;
+    var barH = Math.min(slot * 0.42, 22);
+
+    // vertical gridlines
+    ctx.strokeStyle = PALETTE.line; ctx.lineWidth = 1;
+    for(var g=0; g<=4; g++){
+      var xx = padL + (plotW/4)*g;
+      ctx.beginPath(); ctx.moveTo(xx, padT); ctx.lineTo(xx, padT+plotH); ctx.stroke();
+    }
+
+    for(var i=0;i<n;i++){
+      var cy = padT + slot*i + slot/2;
+      var x0 = scaleX(ranges[i][0]), x1 = scaleX(ranges[i][1]);
+      ctx.fillStyle = colors[i % colors.length];
+      ctx.fillRect(x0, cy - barH/2, Math.max(x1-x0,2), barH);
+      ctx.beginPath(); ctx.arc(x0, cy, barH/2, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x1, cy, barH/2, 0, Math.PI*2); ctx.fill();
+
+      ctx.fillStyle = PALETTE.ink;
+      ctx.font = '12px "Inter", sans-serif';
+      ctx.textAlign = 'right';
+      wrapLabel(ctx, labels[i], padL - 12, cy - 11, padL - 20, 'right');
+
+      ctx.font = '600 10.5px "IBM Plex Mono", monospace';
+      var vf = opts.valueFmt || function(v){ return '$'+v.toFixed(0); };
+      ctx.textAlign = 'right';
+      ctx.fillText(vf(ranges[i][0]), x0 - barH/2 - 4, cy + 12);
+      ctx.textAlign = 'left';
+      ctx.fillText(vf(ranges[i][1]), x1 + barH/2 + 4, cy + 12);
+    }
+
+    refLines.forEach(function(r){
+      var x = scaleX(r.value);
+      ctx.strokeStyle = r.color; ctx.lineWidth = 1.6; ctx.setLineDash([4,3]);
+      ctx.beginPath(); ctx.moveTo(x, padT-6); ctx.lineTo(x, padT+plotH); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = r.color;
+      ctx.font = '600 10.5px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(r.label, x, padT - 12);
+    });
+  }
+
+  function drawLines(canvas, opts){
+    var cssH = parseInt(canvas.getAttribute('height'), 10) || 260;
+    var setup = setupCanvas(canvas, cssH);
+    var ctx = setup.ctx, W = setup.w, H = setup.h;
+    ctx.clearRect(0,0,W,H);
+
+    var labels = opts.labels, series = opts.series; // [{name,color,values}]
+    var padL = 40, padR = 14, padT = 16, padB = 54;
+    var plotW = W - padL - padR, plotH = H - padT - padB;
+
+    var allVals = [];
+    series.forEach(function(s){ allVals = allVals.concat(s.values); });
+    var maxV = Math.max.apply(null, allVals) * 1.08;
+    var minV = Math.min.apply(null, allVals) * 0.92;
+
+    function scaleX(i){ return padL + (plotW/(labels.length-1)) * i; }
+    function scaleY(v){ return padT + plotH - ((v - minV)/(maxV-minV)) * plotH; }
+
+    ctx.strokeStyle = PALETTE.line; ctx.lineWidth = 1;
+    for(var g=0; g<=4; g++){
+      var yy = padT + (plotH/4)*g;
+      ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(W-padR, yy); ctx.stroke();
+    }
+    ctx.strokeStyle = PALETTE.navy;
+    ctx.beginPath(); ctx.moveTo(padL, padT+plotH); ctx.lineTo(W-padR, padT+plotH); ctx.stroke();
+
+    series.forEach(function(s){
+      ctx.strokeStyle = s.color; ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      s.values.forEach(function(v,i){
+        var x = scaleX(i), y = scaleY(v);
+        if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+      });
+      ctx.stroke();
+      s.values.forEach(function(v,i){
+        var x = scaleX(i), y = scaleY(v);
+        ctx.fillStyle = s.color;
+        ctx.beginPath(); ctx.arc(x,y,2.6,0,Math.PI*2); ctx.fill();
+      });
+    });
+
+    // x labels
+    ctx.fillStyle = PALETTE.muted;
+    ctx.font = '10px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'center';
+    labels.forEach(function(l,i){ ctx.fillText(l, scaleX(i), padT+plotH+16); });
+
+    // legend
+    var lx = padL, ly = H - 12;
+    ctx.font = '11px "Inter", sans-serif';
+    series.forEach(function(s){
+      ctx.fillStyle = s.color;
+      ctx.fillRect(lx, ly-8, 10, 10);
+      ctx.fillStyle = PALETTE.ink;
+      ctx.textAlign = 'left';
+      ctx.fillText(s.name, lx+14, ly);
+      lx += 14 + ctx.measureText(s.name).width + 22;
+    });
+  }
+
+  /* ---- Gráficos propios de informe-argentina ---- */
+  // Precio del ADR (eje izq.) vs riesgo país INVERTIDO (eje der.), con crisis marcadas.
+  function drawDual(canvas, opts){
+    var cssH = parseInt(canvas.getAttribute('height'), 10) || 300;
+    var setup = setupCanvas(canvas, cssH);
+    var ctx = setup.ctx, W = setup.w, H = setup.h;
+    ctx.clearRect(0,0,W,H);
+    var labels = opts.labels, px = opts.price, rp = opts.rp, n = labels.length;
+    var narrow = W < 520;
+    var padL = narrow ? 34 : 44, padR = narrow ? 38 : 52, padT = 34, padB = narrow ? 58 : 46;
+    var plotW = W - padL - padR, plotH = H - padT - padB;
+    var pMax = opts.priceMax, rMax = opts.rpMax;
+    function X(i){ return padL + plotW * i / (n - 1); }
+    function Yp(v){ return padT + plotH - (v / pMax) * plotH; }
+    function Yr(v){ return padT + (v / rMax) * plotH; }          // invertido: más riesgo = más abajo
+    ctx.strokeStyle = PALETTE.line; ctx.lineWidth = 1;
+    ctx.font = '10px "IBM Plex Mono", monospace';
+    for(var g=0; g<=4; g++){
+      var yy = padT + plotH * g / 4;
+      ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(W - padR, yy); ctx.stroke();
+      ctx.fillStyle = PALETTE.navy; ctx.textAlign = 'right';
+      ctx.fillText('$' + Math.round(pMax * (4 - g) / 4), padL - 6, yy + 3);
+      ctx.fillStyle = PALETTE.red; ctx.textAlign = 'left';
+      ctx.fillText(Math.round(rMax * g / 4) + '', W - padR + 6, yy + 3);
+    }
+    (opts.events || []).forEach(function(e, k){
+      var x = X(e.i);
+      ctx.strokeStyle = PALETTE.gold; ctx.setLineDash([3,3]); ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(x, padT - 2); ctx.lineTo(x, padT + plotH); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = PALETTE.navy2; ctx.font = '600 9.5px "Inter", sans-serif';
+      var et = (narrow && e.c) ? e.c : e.t;
+      var tw = ctx.measureText(et).width;
+      var tx = Math.min(Math.max(x, padL + tw / 2), W - padR - tw / 2);
+      ctx.textAlign = 'center'; ctx.fillText(et, tx, (k % 2 === 0) ? padT - 20 : padT - 8);
+    });
+    function line(vals, f, color, w){
+      ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath();
+      vals.forEach(function(v, i){ var y = f(v); if(i === 0) ctx.moveTo(X(i), y); else ctx.lineTo(X(i), y); });
+      ctx.stroke();
+    }
+    line(rp, Yr, PALETTE.red, 1.6);
+    line(px, Yp, PALETTE.navy, 2.4);
+    ctx.fillStyle = PALETTE.muted; ctx.font = '10px "IBM Plex Mono", monospace'; ctx.textAlign = 'center';
+    labels.forEach(function(l, i){ var y = +l.slice(0,2); if(l.slice(3) === '12' && (!narrow || y % 2 === 0)) ctx.fillText(narrow ? "'" + l.slice(0,2) : '20' + l.slice(0,2), X(i), padT + plotH + 15); });
+    var lx = padL, ly = narrow ? H - 26 : H - 10; ctx.font = '11px "Inter", sans-serif';
+    [[opts.priceName, PALETTE.navy], [narrow ? 'Riesgo país, pb (der., invertido)' : 'Riesgo país EMBI, pb (eje der., invertido)', PALETTE.red]].forEach(function(s, k){
+      if(narrow && k === 1){ lx = padL; ly += 16; }
+      ctx.fillStyle = s[1]; ctx.fillRect(lx, ly - 8, 10, 10);
+      ctx.fillStyle = PALETTE.ink; ctx.textAlign = 'left'; ctx.fillText(s[0], lx + 14, ly);
+      lx += 14 + ctx.measureText(s[0]).width + 22;
+    });
+  }
+
+  // Dispersión P/BV vs riesgo país (Método 4), con la recta de regresión y los puntos de referencia.
+  function drawScatter(canvas, opts){
+    var cssH = parseInt(canvas.getAttribute('height'), 10) || 300;
+    var setup = setupCanvas(canvas, cssH);
+    var ctx = setup.ctx, W = setup.w, H = setup.h;
+    ctx.clearRect(0,0,W,H);
+    var narrow = W < 520;
+    var padL = 46, padR = 16, padT = 14, padB = narrow ? 70 : 58;
+    var plotW = W - padL - padR, plotH = H - padT - padB;
+    var xMax = opts.xMax, yMax = opts.yMax;
+    function X(v){ return padL + plotW * v / xMax; }
+    function Y(v){ return padT + plotH - plotH * v / yMax; }
+    ctx.strokeStyle = PALETTE.line; ctx.lineWidth = 1; ctx.font = '10px "IBM Plex Mono", monospace';
+    for(var g=0; g<=4; g++){
+      var yy = padT + plotH * g / 4, xx = padL + plotW * g / 4;
+      ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(W - padR, yy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(xx, padT); ctx.lineTo(xx, padT + plotH); ctx.stroke();
+      ctx.fillStyle = PALETTE.muted; ctx.textAlign = 'right';
+      ctx.fillText((yMax * (4 - g) / 4).toFixed(1) + 'x', padL - 6, yy + 3);
+      ctx.textAlign = g === 4 ? 'right' : (g === 0 ? 'left' : 'center'); ctx.fillText(Math.round(xMax * g / 4) + (narrow ? '' : ' pb'), xx, padT + plotH + 15);
+    }
+    ctx.strokeStyle = PALETTE.blue; ctx.lineWidth = 1.6; ctx.setLineDash([5,4]);
+    ctx.beginPath(); ctx.moveTo(X(0), Y(opts.a)); ctx.lineTo(X(xMax), Y(opts.a + opts.b * xMax)); ctx.stroke();
+    ctx.setLineDash([]);
+    opts.points.forEach(function(p){
+      ctx.fillStyle = 'rgba(21,51,92,.55)'; ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 4, 0, Math.PI * 2); ctx.fill();
+    });
+    (opts.marks || []).forEach(function(m){
+      ctx.fillStyle = m.color; ctx.beginPath(); ctx.arc(X(m.x), Y(m.y), 6, 0, Math.PI * 2); ctx.fill();
+      ctx.font = '600 10px "Inter", sans-serif';
+      var tw = ctx.measureText(m.t).width, tx = X(m.x) + 9;
+      if(tx + tw > W - padR) tx = X(m.x) - 9 - tw;
+      ctx.textAlign = 'left'; ctx.fillText(m.t, tx, Y(m.y) + (m.dy || -8));
+    });
+    var lx = padL, ly = narrow ? H - 26 : H - 10; ctx.font = '11px "Inter", sans-serif';
+    [['Trimestres 3T19-3T26', 'rgba(21,51,92,.55)'], ['Regresión P/BV ~ riesgo país', PALETTE.blue]].forEach(function(s, k){
+      if(narrow && k === 1){ lx = padL; ly += 16; }
+      ctx.fillStyle = s[1]; ctx.fillRect(lx, ly - 8, 10, 10);
+      ctx.fillStyle = PALETTE.ink; ctx.textAlign = 'left'; ctx.fillText(s[0], lx + 14, ly);
+      lx += 14 + ctx.measureText(s[0]).width + 22;
+    });
+  }
+
+  var FECHAS = ["16-12","17-03","17-06","17-09","17-12","18-03","18-06","18-09","18-12","19-03","19-06","19-09","19-12","20-03","20-06","20-09","20-12","21-03","21-06","21-09","21-12","22-03","22-06","22-09","22-12","23-03","23-06","23-09","23-12","24-03","24-06","24-09","24-12","25-03","25-06","25-09","25-12","26-03","26-06","26-09"];
+  var RP = [455,452,432,367,351,420,610,623,817,774,835,2143,1744,3803,2495,1300,1368,1589,1596,1607,1688,1718,2428,2754,2213,2276,2037,2543,1906,1439,1456,1290,635,816,701,1222,571,617,426,607];
+  var EVENTOS = [{i:6,t:'Crisis 2018',c:'2018'},{i:11,t:'PASO 2019',c:'PASO'},{i:13,t:'Pandemia',c:'Covid'},{i:28,t:'Devaluación dic-23',c:'Dic-23'},{i:35,t:'Pre-legislativas 2025',c:'2025'}];
+
+  var FECHAS = ["16-12","17-03","17-06","17-09","17-12","18-03","18-06","18-09","18-12","19-03","19-06","19-09","19-12","20-03","20-06","20-09","20-12","21-03","21-06","21-09","21-12","22-03","22-06","22-09","22-12","23-03","23-06","23-09","23-12","24-03","24-06","24-09","24-12","25-03","25-06","25-09","25-12","26-03","26-06","26-09"];
+  var RP = [455,452,432,367,351,420,610,623,817,774,835,2143,1744,3803,2495,1300,1368,1589,1596,1607,1688,1718,2428,2754,2213,2276,2037,2543,1906,1439,1456,1290,635,816,701,1222,571,617,426,607];
+  var EVENTOS = [{i:6,t:'Crisis 2018',c:'2018'},{i:11,t:'PASO 2019',c:'PASO'},{i:13,t:'Pandemia',c:'Covid'},{i:28,t:'Devaluación dic-23',c:'Dic-23'},{i:35,t:'Pre-legislativas 2025',c:'2025'}];
+
+  var FECHAS = ["16-12", "17-03", "17-06", "17-09", "17-12", "18-03", "18-06", "18-09", "18-12", "19-03", "19-06", "19-09", "19-12", "20-03", "20-06", "20-09", "20-12", "21-03", "21-06", "21-09", "21-12", "22-03", "22-06", "22-09", "22-12", "23-03", "23-06", "23-09", "23-12", "24-03", "24-06", "24-09", "24-12", "25-03", "25-06", "25-09", "25-12", "26-03", "26-06", "26-09"];
+  var RP = [455, 452, 432, 367, 351, 420, 610, 623, 817, 774, 835, 2143, 1744, 3803, 2495, 1300, 1368, 1589, 1596, 1607, 1688, 1718, 2428, 2754, 2213, 2276, 2037, 2543, 1906, 1439, 1456, 1290, 635, 816, 701, 1222, 571, 617, 426, 607];
+  var EVENTOS = [{i:6,t:'Crisis 2018',c:'2018'},{i:11,t:'PASO 2019',c:'PASO'},{i:13,t:'Pandemia',c:'Covid'},{i:28,t:'Devaluación dic-23',c:'Dic-23'},{i:35,t:'Pre-legislativas 2025',c:'2025'}];
+
+  function renderAll(){
+    var N = (document.getElementById('compsChart').parentElement.clientWidth - 44) < 520;
+    function L(full, corto){ return N ? corto : full; }
+    drawDual(document.getElementById('historyChart'), {
+      labels:FECHAS, rp:RP, rpMax:4000, priceMax:25, events:EVENTOS, priceName:L('ADR CRESY (USD, eje izq.)','ADR CRESY (USD)'),
+      price:[13.9, 17.69, 17.14, 16.46, 19.47, 17.76, 13.06, 12.48, 10.71, 10.22, 9.24, 5.21, 6.21, 3.07, 2.61, 2.48, 4.22, 4.6, 5.27, 4.28, 4.16, 7.23, 4.44, 4.82, 5.9, 5.61, 6.96, 6.03, 9.25, 8.71, 8.02, 8.43, 12.32, 10.78, 10.5, 8.98, 12.63, 12.72, 11.21, 11.51]
+    });
+
+    drawHBars(document.getElementById('exposureChart'), {
+      labels:L(['IRSA a mercado / valor bruto','BrasilAgro a mercado / valor bruto','Campos en Argentina / valor bruto','Negocio agro / valor bruto','Deuda de la holding en USD'],['IRSA','BrasilAgro','Campos AR','Negocio agro','Deuda en USD']),
+      values:[42.9, 9.5, 28.8, 18.7, 100],
+      colors:[PALETTE.navy,PALETTE.blueLight,PALETTE.gold,PALETTE.blue,PALETTE.red],
+      padL:N ? 100 : 260,
+      valueFmt:function(v){ return v+'%'; }
+    });
+
+    drawHBars(document.getElementById('hectaresChart'), {
+      labels:L(['Reservas (incluye concesión y ovinos)','Ganaderas','Agrícolas'],['Reservas','Ganaderas','Agrícolas']),
+      values:[323.293,139.662,63.982],
+      colors:[PALETTE.pale,PALETTE.blueLight,PALETTE.navy],
+      padL:N ? 90 : 250,
+      valueFmt:function(v){ return v.toFixed(0)+(N ? 'k' : ' mil ha'); }
+    });
+
+    drawVBars(document.getElementById('sotpChart'), {
+      labels:L(['IRSA','BrasilAgro','Campos','Agro','Deuda','Costos','Bruto','−10%'],['IRSA','BrAg','Tierra','Agro','Deuda','Cost.']),
+      values:L([7.28, 1.61, 4.88, 3.17, -4.41, -0.43, 12.1, 10.89],[7.28, 1.61, 4.88, 3.17, -4.41, -0.43]),
+      colors:[PALETTE.navy,PALETTE.blueLight,PALETTE.gold,PALETTE.blue,PALETTE.red,PALETTE.red,PALETTE.navy2,PALETTE.navy],
+      valueFmt:function(v){ return (N ? '' : '$')+v.toFixed(N ? 1 : 2); }
+    });
+
+    drawVBars(document.getElementById('descuentoChart'), {
+      labels:["0%", "10%", "20%", "30%", "40%"],
+      values:[12.1, 10.89, 9.68, 8.47, 7.26],
+      colors:[PALETTE.blueLight,PALETTE.navy,PALETTE.blueLight,PALETTE.blueLight,PALETTE.pale],
+      valueFmt:function(v){ return '$'+v.toFixed(2); }
+    });
+
+    drawHBars(document.getElementById('compsChart'), {
+      labels:['BrasilAgro','IRSA','Cresud'],
+      values:[0.47,0.42,0.35],
+      colors:[PALETTE.blueLight,PALETTE.blueLight,PALETTE.navy],
+      padL:N ? 90 : 150,
+      valueFmt:function(v){ return v.toFixed(2)+'x'; }
+    });
+
+    drawScatter(document.getElementById('scatterChart'), {
+      xMax:4000, yMax:2.0, a:1.108, b:-2.66e-05,
+      points:[[2143, 1.056], [1744, 1.363], [3803, 0.661], [2495, 0.715], [1300, 0.836], [1368, 1.208], [1589, 1.514], [1596, 1.793], [1607, 1.533], [1688, 1.288], [1718, 1.579], [2428, 0.987], [2754, 0.955], [2213, 1.044], [2276, 0.89], [2037, 1.067], [2543, 1.026], [1906, 1.199], [1439, 0.855], [1456, 0.93], [1290, 0.854], [635, 1.072], [816, 0.971], [701, 0.799], [1222, 0.799], [571, 1.147], [617, 1.01], [426, 0.876], [607, 0.865]],
+      marks:[{x:960,y:0.691,color:PALETTE.red,t:L('27-nov-26: 0.69x con 960 pb','27-nov 0.69x'),dy:16},{x:755,y:1.088,color:PALETTE.gold,t:L('Base: 1.09x en 755 pb','Base 1.09x'),dy:-12}]
+    });
+
+    drawRangeBars(document.getElementById('footballChart'), {
+      labels:L(['Suma de partes (Bear → Bull)','P/BV justificado (Bear → Bull)','P/NAV IRSA y BrasilAgro','Reversión por régimen','Consenso (mín. → máx.)'],['Suma de partes','P/BV justif.','P/NAV','Reversión','Consenso']),
+      ranges:[[9.28, 11.25], [2.68, 11.43], [10.24, 11.51], [10.65, 13.22], [15.01, 16.0]],
+      colors:[PALETTE.blue,PALETTE.navy2,PALETTE.gold,PALETTE.blueLight,PALETTE.navy],
+      padL:N ? 110 : 250,
+      refLines:[{value:8.6,color:PALETTE.red,label:L('Mercado $8.60','$8.6')},{value:11.92,color:PALETTE.navy,label:L('Blend $11.92','$11.9')}],
+      valueFmt:function(v){ return '$'+v.toFixed(0); }
+    });
+  }
+
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', renderAll);
+  } else {
+    renderAll();
+  }
+  var resizeTimer;
+  window.addEventListener('resize', function(){
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(renderAll, 150);
+  });
+})();
+</script>
+<script src="_preview-gate.js" defer></script>
+</body>
+</html>
