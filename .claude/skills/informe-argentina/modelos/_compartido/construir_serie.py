@@ -1,14 +1,17 @@
-"""Serie histórica trimestral compartida por los bancos argentinos (GGAL, BMA, BBAR, SUPV).
+"""Serie histórica trimestral compartida por los bancos argentinos (GGAL, BMA, SUPV; BBAR cuando se sume).
 
 Construye, a cada cierre de trimestre (dic-2016 → sep-2026):
   - riesgo país EMBI (pb)              — api.argentinadatos.com /v1/finanzas/indices/riesgo-pais
   - CCL (venta)                        — api.argentinadatos.com /v1/cotizaciones/dolares/contadoconliqui
   - IPC (índice encadenado, base dic-2016 = 100) — api.argentinadatos.com /v1/finanzas/indices/inflacion (INDEC)
-  - precio ADR GGAL / BMA (USD) y acción local (ARS) — Yahoo chart API
-  - P/BV en pesos de GGAL y BMA = precio local × acciones / patrimonio nominal de esa fecha
+  - precio ADR GGAL / BMA / SUPV (USD) y acción local (ARS) — Yahoo chart API
+  - P/BV en pesos de GGAL, BMA y SUPV = precio local × acciones / patrimonio nominal de esa fecha
     (patrimonio: 20-F XBRL de SEC a cada 31-dic 2018-2024 + trimestres 2025-2026 de los 6-K;
      entre dos datos se interpola geométricamente; antes de 2020 el patrimonio NO está ajustado
      por inflación — NIC 29 para bancos rige desde ene-2020 — así que el P/BV 2018-19 está inflado).
+  SUPV (sumado el 30-nov-2026): patrimonio de los 20-F (XBRL, valor publicado en la moneda de cada cierre)
+  2018-2024 + 6-K 1T26, 2T26 y 3T26 (este último presentado el 30-nov-2026); dic-2025 = el comparativo del
+  6-K 3T26 deflactado por IPC a pesos de dic-2025. Las columnas de GGAL y BMA no cambian.
 
 Uso:  python construir_serie.py <dir_con_json_crudos>
       (si falta un archivo lo baja; escribe serie-trimestral.json al lado de este script)
@@ -28,6 +31,8 @@ FUENTES = {
     "h_BMA.json": "https://query1.finance.yahoo.com/v8/finance/chart/BMA?period1=1451606400&period2=1795000000&interval=1d",
     "h_GGAL.BA.json": "https://query1.finance.yahoo.com/v8/finance/chart/GGAL.BA?period1=1451606400&period2=1795000000&interval=1d",
     "h_BMA.BA.json": "https://query1.finance.yahoo.com/v8/finance/chart/BMA.BA?period1=1451606400&period2=1795000000&interval=1d",
+    "h_SUPV.json": "https://query1.finance.yahoo.com/v8/finance/chart/SUPV?period1=1451606400&period2=1796000000&interval=1d",
+    "h_SUPV.BA.json": "https://query1.finance.yahoo.com/v8/finance/chart/SUPV.BA?period1=1451606400&period2=1796000000&interval=1d",
 }
 for f, u in FUENTES.items():
     p = os.path.join(RAW, f)
@@ -70,7 +75,7 @@ for d, v in ipc_m:
     elif d[:7] == "2016-12":
         idx.append((d, 100.0))
 
-px = {t: yahoo(f"h_{t}.json") for t in ["GGAL", "BMA", "GGAL.BA", "BMA.BA"]}
+px = {t: yahoo(f"h_{t}.json") for t in ["GGAL", "BMA", "SUPV", "GGAL.BA", "BMA.BA", "SUPV.BA"]}
 
 # Patrimonio nominal (ARS) a cada fecha — fuente en el docstring
 PATRIMONIO = {
@@ -82,7 +87,12 @@ PATRIMONIO = {
             "2021-12-31": 239599563e3, "2022-12-31": 512144187e3, "2023-12-31": 2043559163e3,
             "2024-12-31": 4049083078e3, "2025-03-31": 4439133000e3, "2025-06-30": 4515765900e3,
             "2025-09-30": 4756885134e3, "2026-03-31": 5855969445e3, "2026-06-30": 6291414498e3},
+    "SUPV": {"2018-12-31": 16953987e3, "2019-12-31": 23415797e3, "2020-12-31": 35651135e3,
+             "2021-12-31": 51509505e3, "2022-12-31": 92272973e3, "2023-12-31": 341377494e3,
+             "2024-12-31": 797735341e3, "2025-12-31": None, "2026-03-31": 1087674233e3,
+             "2026-06-30": 1180450429e3, "2026-09-30": 1250506740e3},
 }
+SUPV_DIC25_EN_SEP26 = 1245388280e3   # comparativo dic-2025 del 6-K 3T26 (pesos de sep-2026)
 # Acciones en circulación (20-F: weighted average / issued; HSBC Argentina dic-2024 → 1.606,3 M en GGAL)
 def acciones(t, fecha):
     if t == "GGAL":
@@ -91,6 +101,8 @@ def acciones(t, fecha):
         if fecha < "2024-12-06":
             return 1474.692e6
         return 1606.3e6
+    if t == "SUPV":   # 456,7 M tras el follow-on de may-2017; recompras 2022-23 → 437,7 M en circulación (6-K 3T26)
+        return 456.722e6 if fecha < "2022-12-31" else 437.731e6
     return 669.663e6 if fecha < "2019-06-30" else 639.413e6
 
 def patrimonio_interp(t, fecha):
@@ -106,6 +118,8 @@ def patrimonio_interp(t, fecha):
             return exp(log(v0) + w * (log(v1) - log(v0)))
     return pts[-1][1]
 
+PATRIMONIO["SUPV"]["2025-12-31"] = SUPV_DIC25_EN_SEP26 * ultimo_hasta(idx, "2025-12-31") / ultimo_hasta(idx, "2026-09-30")
+
 cierres = []
 for y in range(2016, 2027):
     for m, dd in ((3, 31), (6, 30), (9, 30), (12, 31)):
@@ -117,14 +131,14 @@ filas = []
 for f in cierres:
     fila = {"fecha": f, "riesgo_pais": ultimo_hasta(rp, f), "ccl": ultimo_hasta(ccl, f),
             "ipc_idx": round(ultimo_hasta(idx, f), 2)}
-    for t in ("GGAL", "BMA"):
+    for t in ("GGAL", "BMA", "SUPV"):
         adr = ultimo_hasta(px[t], f); loc = ultimo_hasta(px[t + ".BA"], f)
         fila[f"{t.lower()}_adr"] = round(adr, 2)
         eq = patrimonio_interp(t, f)
         fila[f"{t.lower()}_pbv"] = round(loc * acciones(t, f) / eq, 3) if eq and loc else None
     filas.append(fila)
 
-out = {"generado": "2026-11-23", "nota": __doc__.strip().split("\n")[0], "filas": filas}
+out = {"generado": "2026-11-30", "nota": __doc__.strip().split("\n")[0], "filas": filas}
 json.dump(out, open(os.path.join(AQUI, "serie-trimestral.json"), "w", encoding="utf-8"), indent=1,
           ensure_ascii=False)
 

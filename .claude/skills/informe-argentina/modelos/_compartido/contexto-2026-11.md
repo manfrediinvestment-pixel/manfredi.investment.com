@@ -148,3 +148,55 @@ máquina: `contexto_energia_2026_11.py` (bloque "Macro actualizada").
 | Brecha CCL / mayorista | 14,3% | 24-nov-2026 | cálculo |
 | Treasury 10Y | **4,90%** | 24-nov-2026 | Yahoo ^TNX |
 | Escenarios recalculados con las mismas reglas | Bear 1.500 → 1.000 (30%) · Base 1.035 → 792,5 (45%) · Bull 1.035 → 500 (25%) | 24-nov-2026 | `contexto_energia_2026_11.ESCENARIOS` |
+
+## 8. Actualización 27-nov-2026 — bancos al 3T26 (corte del informe de SUPV)
+
+Espejo de máquina: `contexto_bancos_3t26.py` (tabla `comparacion()` → `comparacion-bancos.json`). La macro al
+27-nov NO se busca de nuevo: es la de `contexto-generacion-2026-11.md` (PAM/CEPU): riesgo país **960 pb**
+(prom. 90 d 694; máx. de nov 1.094 el 24-nov), CCL 1.751,3, mayorista 1.601,5, UST 10Y 4,94%. Escenarios con
+las mismas reglas: Bear 1.500 → 1.000 (30%) · Base 960 → 755 (45%) · Bull 960 → 500 (25%).
+
+### 8.1 Los tres bancos al 3T26 (montos en ARS de sep-2026)
+
+| Dato | GGAL | BMA | SUPV | Fuente |
+|---|---|---|---|---|
+| ADR / local, 27-nov | 28,08 / 4.982,5 | 52,38 / 9.225 | 5,02 / 1.771 | Yahoo (NYSE/Nasdaq, BYMA) |
+| Ratio ADR | 10 | 10 | **5** (verificado: 1.771 × 5 / 5,02 = 1.764 ≈ CCL 1.751) | 20-F / cálculo |
+| Acciones en circulación | 1.606,3 M | 639,4 M | 437,7 M (442,7 emitidas − 4,9 en cartera) | 6-K 3T26 |
+| PN atribuible 30-sep | 9.832.161 M | 6.731.977 M | 1.250.507 M | 6-K 3T26 |
+| Ganancia 3T26 | 229.002 M | 77.980 M | 6.827 M | 6-K 3T26 / comunicado |
+| ROE 3T26 / 9M26 | 9,3% / 8,0% | 4,6% / 9,3% | 2,2% / 0,1% (aj. 6,1%, estructural 7,2%) | ídem |
+| Mora (NPL) / cobertura | 9,7% / 96% (Galicia + Naranja X) | 6,4% / 104% | 5,4% / 93% (consumo 8,6%) | ídem |
+| Costo de riesgo | 9,6% | 6,9% | 4,6% | ídem |
+| Capital | 23,5% capital total | 34,2% total = Tier 1 | **13,5% CET1** (2T26: 14,2%) | ídem |
+| Eficiencia | 39,4% | 40,1% | 61,3% | ídem |
+| Préstamos netos | 23.212.420 M | 11.969 mil M | 4.394.365 M | ídem |
+| Personales + tarjetas / préstamos privados | 29,3% | 40,0% | 22,3% | tablas de préstamos por producto |
+| Fechas de publicación | 24-nov-2026 | 25/27-nov-2026 | comunicado 16-nov; estados 30-nov-2026 | SEC EDGAR |
+
+Lectura: Supervielle **no** tiene hoy más peso de personales + tarjetas que Macro (rotó a empresas: préstamos
+comerciales +24,6% a/a, retail −19,4% a/a), pero es **más sensible a la mora**: presta 3,5 veces su
+patrimonio (GGAL 2,4; BMA 1,8), tiene el capital más bajo (CET1 13,5%) y 31,5% de los personales en Stage 2.
+Cada +100 pb de costo de riesgo le resta ~2,3 pp de ROE (GGAL 1,5; BMA 1,2).
+
+### 8.2 Supervielle — datos propios
+
+- Exposición al sector público: el comunicado informa una baja de 9,3% (AR$ 201,0 mil M) en "cartera de
+  inversiones del sector público y pases" → saldo ≈ AR$ 1.960 mil M ≈ 157% del PN (estimado).
+- Capital computable no publicado en el 6-K: se estima como PN − intangibles (AR$ 974,5 mil M) para medir la
+  distancia al 15% "cómodo".
+- Guía: ROE reportado 2026 recortado a 1-2% (ajustado 5-6%); meta de mediano plazo 15-20% presentada varias
+  veces y no cumplida; "Supervielle Day" (visión a 5 años) el 23-nov-2026, sin cifras publicadas que
+  encontráramos. Indemnizaciones 9M26: AR$ 85,2 mil M; dotación −16% vs dic-2025.
+
+### 8.3 Consenso SUPV (ventana 90 días: 29-ago → 27-nov-2026)
+
+| Casa | Fecha | Precio objetivo ADR (USD) | Fuente |
+|---|---|---|---|
+| Morgan Stanley | 12/13-oct-2026 | 12,50 | Bloomberg Línea ("Cuánto pueden subir las acciones de Galicia, Macro, Supervielle y BBVA") |
+| UBS | 12/13-oct-2026 | 8,50 (desde 11,50; neutral) | ecosistemastartup.com ("UBS recorta precios de bancos argentinos") |
+| BofA | 16-nov-2026 | 8,10 (desde 10; neutral) | Bloomberg Línea ("Supervielle sale del rojo en el tercer trimestre…") |
+| Itaú BBA | 17-nov-2026 | 15,00 (outperform) | ídem |
+| Fuera de ventana | UBS 11,50 (10-jul); consenso Bloomberg 12,44 (previo a los recortes) | — | pricetargets.com; notas varias |
+
+Comparables Latam y beta: los de las secciones 2 y 4 (23-nov), sin cambios.
