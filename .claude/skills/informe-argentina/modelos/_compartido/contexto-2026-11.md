@@ -236,3 +236,60 @@ sector privado, transaccionales 45.0%, líquidos/depósitos 75%, mora consumo 8.
 Resultado: GGAL USD 48.44 (antes 46.85), RP implícito 1,188 pb; BMA USD 79.80 (antes 76.59), RP implícito 1,126 pb.
 Consenso: sin precios objetivo nuevos con fecha después de los balances (búsqueda del 30-nov); se mantienen los de la
 sección 5, todos dentro de la ventana de 90 días al 27-nov.
+
+## 10. Actualización 1-dic-2026 — construcción y cemento (corte del informe de LOMA)
+
+Espejo de máquina: `MACRO_0112`, `CONSTRUCCION` y `ENERGIA_INDUSTRIA` en `contexto_2026_11.py`. Modelo:
+`modelos/loma/valuacion.py`. El costo de la energía del modelo NO se carga acá: se importa del deck de Brent de
+`contexto_energia_2026_11.py` (63 / 70 / 85, curva dic-27 75,74) y del gas por escenario de
+`contexto_generacion_2026_11.py` (`GAS_DECK` 3,5 / 4,2 / 4,8 USD/MMBtu).
+
+### 10.1 Macro al 1-dic-2026
+
+| Dato | Valor | Fecha | Fuente |
+|---|---|---|---|
+| Riesgo país (EMBI) | 969 pb (30-nov 985; 27-nov 960; máximo de noviembre 1.094 el 24-nov) | 1-dic-2026 | argentinadatos |
+| Promedio 90 días | 708 pb (65 ruedas, 2-sep → 1-dic; mín. 485, máx. 1.094) | 1-dic-2026 | cálculo propio |
+| CCL / mayorista | 1.752,6 / 1.610 → brecha 8,9% | 1-dic-2026 | argentinadatos; Yahoo ARS=X 1.609,99 |
+| Treasury 10Y | 5,054% | 1-dic-2026 | Yahoo ^TNX |
+| Escenarios | Bear 1.500 → 1.000 (30%) · Base 969 → 759,5 (45%) · Bull 969 → 500 (25%) | regla de la sección 1 | Base: spot → punto medio entre spot y 550 |
+
+### 10.2 Cemento, construcción y crédito
+
+| Dato | Valor | Fecha | Fuente |
+|---|---|---|---|
+| Despachos de cemento AFCP, octubre | 886.987 t; −8,9% i.a., −8% m/m; peor octubre desde 2021 | publicado 3/4-nov-2026 | AFCP vía cdnoticias (11-nov-2026), Olavarría Hoy, BAE Negocios |
+| AFCP, septiembre | 964.097 t; +4,5% i.a. (cortó cinco meses de baja interanual) | oct-2026 | AFCP vía Global Cement / prensa |
+| AFCP, enero-octubre | ~8,1 Mt; −3,8% i.a. | nov-2026 | ídem |
+| AFCP anual | 2023 ~12,48 Mt (derivado) · 2024 9.494.332 t (−23,9%, el más bajo de la serie desde 2019) · 2025 10.088.508 t (+5,6%) | ene-2025 / ene-2026 | AFCP vía prensa |
+| Industria en el 3T26 (según LOMA) | −3,9% i.a.: julio y agosto −8,2%, septiembre +4,5% i.a. y +18% t/t | 6-nov-2026 | conferencia del 3T26 de Loma Negra |
+| Participación de Loma Negra | 43,6% del mercado en 2025 | abr-2026 | 20-F 2025 (estimación de la empresa con datos de AFCP) |
+| ISAC (INDEC), septiembre | +5,1% i.a.; +7,8% m/m desestacionalizado; enero-septiembre +1,3% | 6-nov-2026 | INDEC, Indicadores de coyuntura de la actividad de la construcción |
+| Índice Construya, octubre | −9% i.a.; −3,53% m/m desestacionalizado; enero-octubre −2,3%; cinco meses de baja | nov-2026 | Grupo Construya |
+| Industria (UIA), octubre | caída; acumulado del año −2,6% | nov-2026 | UIA |
+| Crédito hipotecario, octubre | +3,8% real m/m; +28,6% real i.a. | nov-2026 | BCRA, Informe Monetario Mensual (vía eduardogerman.com) |
+| Fondeo de hipotecas | licitaciones del FGS-ANSES de ARS 200.000 M cada una el 7-sep y el 6-oct-2026 (la segunda a UVA + ~4,79%); programa de ARS 2 billones para 17-18 mil hipotecas | sep-oct 2026 | BCRA / ANSES vía prensa |
+| Obra pública | Presupuesto 2026: Inversión Real Directa +10,7% real (proyectado); 2024: inversión pública −75,1% real vs. 2023 (OPC); a oct-2026 programas de infraestructura −73% a −100% vs. 2023 (CEPA, fuente secundaria) | 2025-2026 | ASAP; OPC; CEPA |
+
+Lectura para el modelo: el volumen de 2026 de LOMA (~4,90 Mt) sigue 23% por debajo de 2023 (6,4 Mt) y 27% por
+debajo de 2022 (6,72 Mt). La recuperación depende de obra privada y crédito hipotecario (que crecen) y no de obra
+pública (que no vuelve). Base = +4%/año 2027-31 (vuelve a ~6 Mt en 2031); Bull = +7%/año 2027-30 (RIGI); Bear =
+−15% en 2027 (como 2024) y +3%/año.
+
+### 10.3 Energía para la industria (Loma Negra: energía = 19% del costo de ventas 2025)
+
+| Dato | Valor | Fecha | Fuente |
+|---|---|---|---|
+| Estructura del costo de ventas 2025 | salarios 17,2% · depreciación 13,4% · energía térmica 11,4% · mantenimiento 10,2% · fletes 10,0% · contratistas 9,1% · energía eléctrica 7,7% · envases 4,1% | abr-2026 | 20-F 2025 de Loma Negra |
+| Energía / costo de ventas | 19% en 2025 (21% en 2024, 24% en 2023) | abr-2026 | ídem |
+| Combustibles de los hornos | gas natural (predomina), coque de petróleo, carbón, fuel oil y coprocesamiento; contratos de gas con YPF, Pluspetrol, Ecogas, Trafigura, Camuzzi y otros, con vencimientos entre abr-2026 y 2028 | abr-2026 | ídem |
+| Electricidad | ~60% comprada a CAMMESA y ~40% por contratos privados (renovables: Genneia a 20 años desde 2016, Aluar a 20 años desde 2018, uno nuevo a 5 años desde sep-2026); la Res. SE 400/25 puede sumar volatilidad | abr-2026 | ídem |
+| Precio monómico Gran Usuario (GUMA) | oct-2026 USD 64,5/MWh (oct-2025 68); invierno may-jul 2026 ~166 (2025 ~90); junio 189, récord de la serie; julio 168,6 | nov-2026 | CAMMESA vía Shale24 / Energía Estratégica |
+| GUMA 2027 (pronóstico) | ~USD 70-80/MWh | nov-2026 | analista vía Shale24 (es un pronóstico, no un dato) |
+| Gas | GNL importado en el invierno 2026 USD 23-27/MMBtu; gas local para industria USD 2-4 (proyección de invierno 5,3); la industria absorbió el sobrecosto del GNL | jul-nov 2026 | Infobae; Econojournal |
+
+Cómo entra al modelo de LOMA: energía por tonelada LTM = 11,3 (térmica) + 7,6 (eléctrica) USD/t (participaciones
+del 20-F sobre el costo de ventas LTM en USD). Térmica: 75% gas (`GAS_DECK` del escenario de crudo / 4,2) + 25%
+Brent (`brent_año` / 91,4). Eléctrica: 40% contratos fijos en USD + 60% CAMMESA, que sigue al Brent. Con el deck
+Base, la energía baja de ~18,9 USD/t (LTM, con el invierno caro de 2026) a ~17,2; con el Bull del crudo sube a ~19,6.
+Para Loma Negra el crudo "Bull" es el escenario malo.
