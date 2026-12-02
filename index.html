@@ -89,15 +89,20 @@
 <link rel="stylesheet" href="assets/lector/lector.css?v=20261127c" />
 <link rel="stylesheet" href="assets/warren/warren.css?v=20261128a" />
 <link rel="stylesheet" href="assets/warren/chat.css?v=20261128a" />
-<link rel="stylesheet" href="assets/warren/anuncio.css?v=20261128e" />
+<link rel="stylesheet" href="assets/warren/homenaje.css?v=20261202a" />
 <link rel="stylesheet" href="assets/membresia/membresia.css?v=20261127c" />
 <script>
-  // Promo de lanzamiento de Warren: USD 10 por mes hasta el 31-oct-2026 (hora
-  // Argentina); despues vuelve a USD 15 solo. Misma fecha en workers/memberships.
+  // Promo vigente (una sola fuente de verdad para todo el sitio). Homenaje a
+  // Warren Buffett (murio el 1-dic-2026): 50% OFF, USD 7,50 por mes hasta el
+  // 9-dic-2026 inclusive (hora Argentina); despues vuelve sola a USD 15.
+  // La misma fecha y el mismo precio estan en workers/memberships e informes/_preview-gate.js.
   window.MI_PROMO = (function () {
-    var on = Date.now() < Date.parse('2026-11-01T03:00:00Z');
-    var dias = Math.max(1, Math.ceil((Date.parse('2026-11-01T03:00:00Z') - Date.now()) / 864e5));
-    return { on: on, usd: on ? 10 : 15, antes: 15, off: 33, dias: dias, hasta: '31 de octubre' };
+    var FIN = Date.parse('2026-12-10T03:00:00Z');
+    var on = Date.now() < FIN;
+    var dias = Math.max(1, Math.ceil((FIN - Date.now()) / 864e5));
+    var fmt = function (n) { n = Math.round(n * 100) / 100; return n.toLocaleString('es-AR', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
+    return { on: on, usd: on ? 7.5 : 15, antes: 15, off: 50, dias: dias, fin: FIN, hasta: '9 de diciembre',
+      motivo: 'Homenaje a Warren Buffett', fmt: fmt, usdTxt: fmt(on ? 7.5 : 15) };
   })();
 </script>
 <style>
@@ -3565,7 +3570,7 @@
         if (pago) {
           const P = window.MI_PROMO || {};
           ctx.innerHTML = '<b>Un paso más para activar tu membresía.</b> Ingresá o creá tu cuenta y seguís con el pago'
-            + (P.on ? ' de <s>USD ' + P.antes + '</s> <em>USD ' + P.usd + '/mes</em>.' : '.');
+            + (P.on ? ' de <s>USD ' + P.antes + '</s> <em>USD ' + P.usdTxt + '/mes</em>.' : '.');
           ctx.hidden = false;
         } else { ctx.hidden = true; ctx.innerHTML = ''; }
       }
@@ -4259,7 +4264,7 @@
           <article class="mb-plan mb-plan--pro">
             <div class="mb-plan__top"><h3 class="mb-plan__nm">Manfredi <em>Pro</em></h3><span class="mb-plan__tag" data-mb-tag="Recomendado">Recomendado</span></div>
             <p class="mb-plan__lede">Para decidir con análisis de verdad.</p>
-            <div class="mb-plan__pr"><span class="mb-plan__cur">USD</span><span class="mb-plan__amt pay-price-amount">15</span><span class="mb-plan__per pay-price-period">por mes</span></div>
+            <div class="mb-plan__pr" data-mi-precio="mb-pro"><span class="mb-plan__cur">USD</span><span class="mb-plan__amt pay-price-amount">15</span><span class="mb-plan__per pay-price-period">por mes</span></div>
             <p class="mb-plan__fine">Con Mercado Pago. Cancelás cuando quieras.</p>
             <button type="button" class="mb-btn mb-btn--gold" data-mb-pro="Suscribirme">Suscribirme</button>
             <ul class="mb-plan__list">
@@ -4318,7 +4323,7 @@
   <script src="assets/comunidad/wa.js?v=20261123b" defer></script>
   <script src="assets/home/lo-ultimo.js?v=20261123b" defer></script>
   <script src="assets/comunidad/chat.js?v=20261123b" defer></script>
-  <script src="assets/pro/pro.js?v=20261028j" defer></script>
+  <script src="assets/pro/pro.js?v=20261202a" defer></script>
   <script src="assets/asesoria/asesoria.js?v=20261103a" defer></script>
   <!-- cartel con los pasos para postularse como analista -->
   <script src="assets/analistas/postular.js?v=20261010a" defer></script>
@@ -5571,7 +5576,7 @@
       if (!member) {
         action.innerHTML =
           '<button type="button" class="pi-cta pi-cta-full" id="piJoin">Hacerme socio y pedir mi informe &rarr;</button>' +
-          '<p class="pi-price" style="margin-top:10px">' + (window.MI_PROMO.on ? '<span class="mi-off sm" style="margin-right:8px"><b>33%</b> OFF</span><s class="mi-was">USD 15</s><b>USD 10/mes</b> hasta el 31 de octubre' : '<b>USD 15/mes</b>') + ' · incluye Warren IA, todos los informes y Portfolio' +
+          '<p class="pi-price" style="margin-top:10px">' + (window.MI_PROMO.on ? '<span class="mi-off sm" style="margin-right:8px"><b>' + window.MI_PROMO.off + '%</b> OFF</span><s class="mi-was">USD 15</s><b>USD ' + window.MI_PROMO.usdTxt + '/mes</b> hasta el ' + window.MI_PROMO.hasta : '<b>USD 15/mes</b>') + ' · incluye Warren IA, todos los informes y Portfolio' +
           (user ? '' : '<br>¿Ya sos socio? <a id="piLogin">Ingresá a tu cuenta</a>') + '</p>';
         document.getElementById('piJoin').onclick = function(){ miClosePedirInforme(); if (window.openPaymentModal) window.openPaymentModal(); };
         var lg = document.getElementById('piLogin');
@@ -11057,126 +11062,179 @@
     <span>Registrado. Te avisamos cuando abramos.</span>
   </div>
 
-  <!-- Anuncio: Warren nuevo (una vez por persona; ?anuncio=1 lo fuerza para probar) -->
-  <div id="warrenAnuncio" role="dialog" aria-modal="true" aria-labelledby="waTitle" hidden>
-    <div class="wa-veil" data-wa-close></div>
-    <div class="wa-card">
-      <button type="button" class="wa-x" data-wa-close aria-label="Cerrar"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+  <!-- Anuncio: Homenaje a Warren Buffett (1930 — 2026) · Warren IA 50% OFF hasta el 9-dic.
+       Se muestra una vez por día por persona mientras dure la promo (window.MI_PROMO);
+       ?anuncio=1 lo fuerza. El medallón flotante (.wh-pin) queda toda la semana. -->
+  <div id="warrenAnuncio" role="dialog" aria-modal="true" aria-labelledby="whTitle" hidden>
+    <div class="wh-veil" data-wa-close></div>
+    <div class="wh-card">
+      <canvas class="wh-dust" aria-hidden="true"></canvas>
+      <button type="button" class="wh-x" data-wa-close aria-label="Cerrar"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
 
-      <div class="wa-copy">
-        <span class="wa-eye wa-r" style="--d:120"><i></i>Nuevo &middot; Warren IA</span>
-        <h2 class="wa-h wa-r" id="waTitle" style="--d:200">Warren IA<em>Tu analista financiero personalizado.</em></h2>
-        <ul class="wa-stats wa-r" style="--d:280"><li><b>100</b>preguntas por mes</li><li><b>1</b>prueba gratis</li></ul>
-        <div class="wa-price wa-r" style="--d:360"><small>USD</small><strong>15</strong><span>/ mes</span></div>
-        <div class="wa-mp wa-r" style="--d:420"><span>Pag&aacute;s con</span><span class="wa-mpb" aria-label="Mercado Pago"><svg aria-hidden="true"><use href="#mpLogo"/></svg>mercado <b>pago</b></span></div>
-        <div class="wa-acts wa-r" style="--d:500">
-          <button type="button" class="wa-b wa-b--gold" data-wa-go="socio">Hacerme socio <svg viewBox="0 0 16 16"><path d="M3.5 8h9M9 4.5L12.5 8 9 11.5"/></svg></button>
-          <button type="button" class="wa-b wa-b--ghost" data-wa-go="warren"><svg viewBox="0 0 16 16"><path d="M8 2l1.4 3.6L13 7l-3.6 1.4L8 12l-1.4-3.6L3 7l3.6-1.4z"/></svg>Ir a Warren</button>
+      <div class="wh-copy">
+        <span class="wh-eye wh-r" style="--d:300">In memoriam</span>
+        <div class="wh-years wh-r" style="--d:420">1930<i></i>2026</div>
+        <h2 class="wh-name" id="whTitle"><span class="wh-ln"><span style="--d:520">Warren</span></span><span class="wh-ln"><em style="--d:640">Buffett</em></span></h2>
+        <blockquote class="wh-quote wh-r" style="--d:900">&laquo;El precio es lo que pag&aacute;s. El valor es lo que recib&iacute;s.&raquo;<cite>El Or&aacute;culo de Omaha</cite></blockquote>
+        <p class="wh-lede wh-r" style="--d:1040">Su manera de mirar empresas inspir&oacute; a Warren IA. Para despedirlo, una semana a mitad de precio: <b>100 consultas por mes, todos los informes y Portfolio.</b></p>
+        <div class="wh-deal wh-r" style="--d:1180">
+          <div class="wh-price"><s>USD 15</s><small>USD</small><strong data-wh-usd>7,50</strong><span>/ mes</span></div>
+          <span class="wh-mpb" aria-label="Mercado Pago"><svg aria-hidden="true"><use href="#mpLogo"/></svg>mercado <b>pago</b></span>
         </div>
+        <div class="wh-cd wh-r" style="--d:1300">
+          <div class="wh-cdh">El homenaje termina el <span data-wh-hasta>9 de diciembre</span></div>
+          <div class="wh-cdg" aria-live="off"><div><b data-cd="d">0</b><span>d&iacute;as</span></div><div><b data-cd="h">00</b><span>horas</span></div><div><b data-cd="m">00</b><span>min</span></div><div><b data-cd="s">00</b><span>seg</span></div></div>
+        </div>
+        <div class="wh-acts wh-r" style="--d:1420">
+          <button type="button" class="wh-b wh-b--gold" data-wa-go="socio">Hacerme socio al 50% <svg viewBox="0 0 16 16"><path d="M3.5 8h9M9 4.5L12.5 8 9 11.5"/></svg></button>
+          <button type="button" class="wh-b wh-b--ghost" data-wa-go="warren"><svg viewBox="0 0 16 16"><path d="M8 2l1.4 3.6L13 7l-3.6 1.4L8 12l-1.4-3.6L3 7l3.6-1.4z"/></svg>Probar Warren</button>
+        </div>
+        <p class="wh-legal wh-r" style="--d:1520">Warren IA es un producto de Manfredi Investment, sin v&iacute;nculo con Warren Buffett ni con Berkshire Hathaway. Precio por mes para quienes se suscriban hasta el 9 de diciembre de 2026, 23:59 (hora Argentina).</p>
       </div>
 
-      <div class="wa-stage" aria-hidden="true">
-        <div class="wa-glow"></div>
-        <div class="wa-canvas">
-          <!-- Papeles del informe (datos reales del ejemplo MA vs V) -->
-          <div class="wa-layer" data-k="8">
-            <div class="wa-pg wa-pg--2 wa-in" style="--d:200">
-              <div class="wa-ph"><span>Valuaci&oacute;n</span><b>05</b></div>
-              <div class="wa-rule"></div>
-              <h5>Precio contra fair value</h5>
-              <svg viewBox="0 0 252 84">
-                <g stroke="rgba(11,22,38,.12)"><path d="M30 4v64M126 4v64M222 4v64"/></g>
-                <g font-family="IBM Plex Mono,monospace" font-size="7" fill="#24395a"><text x="0" y="22">MA</text><text x="0" y="56">V</text><text x="22" y="80">300</text><text x="118" y="80">500</text><text x="214" y="80">700</text></g>
-                <path d="M171.8 19H208.5" stroke="#b3412f" stroke-width="2.6" stroke-linecap="round"/><circle cx="171.8" cy="19" r="4.5" fill="#c9a24f"/><circle cx="208.5" cy="19" r="4.5" fill="#0b1626"/>
-                <path d="M61.5 53H92.5" stroke="#b3412f" stroke-width="2.6" stroke-linecap="round"/><circle cx="61.5" cy="53" r="4.5" fill="#c9a24f"/><circle cx="92.5" cy="53" r="4.5" fill="#0b1626"/>
-                <g font-family="Instrument Sans,sans-serif" font-size="7.5" font-weight="600"><text x="148" y="10" fill="#8a6a24">FV 595</text><text x="214" y="31" fill="#0b1626">672</text><text x="42" y="44" fill="#8a6a24">FV 366</text><text x="98" y="56" fill="#0b1626">430</text></g>
-              </svg>
-              <table class="wa-tb">
-                <tr><th></th><th>MA</th><th>V</th></tr>
-                <tr><td>Precio</td><td>671,87</td><td>430,12</td></tr>
-                <tr class="hl"><td>Fair value</td><td>595,34</td><td>365,65</td></tr>
-                <tr><td>Diferencia</td><td class="wa-neg">&minus;11,4%</td><td class="wa-neg">&minus;15,0%</td></tr>
-                <tr><td>P/E FY27E</td><td>29,0x</td><td>28,6x</td></tr>
-              </table>
-              <div class="wa-pf"><span>Manfredi Investment</span><span>9 / 14</span></div>
-            </div>
-            <div class="wa-pg wa-pg--3 wa-in" style="--d:320">
-              <div class="wa-ph"><span>N&uacute;meros clave</span><b>04</b></div>
-              <div class="wa-rule"></div>
-              <h5>M&aacute;rgenes y rebates (%)</h5>
-              <svg viewBox="0 0 232 96">
-                <g stroke="rgba(11,22,38,.1)"><path d="M0 80H232M0 50H232M0 20H232"/></g>
-                <rect class="wa-col" style="--d:1000" x="14"  y="-7.9" width="24" height="87.9" rx="2" fill="#0b1626"/>
-                <rect class="wa-col" style="--d:1060" x="42"  y="-11.8" width="24" height="91.8" rx="2" fill="#c9a24f"/>
-                <rect class="wa-col" style="--d:1120" x="90"  y="16.3" width="24" height="63.7" rx="2" fill="#0b1626"/>
-                <rect class="wa-col" style="--d:1180" x="118" y="7.9" width="24" height="72.1" rx="2" fill="#c9a24f"/>
-                <rect class="wa-col" style="--d:1240" x="166" y="20.9" width="24" height="59.1" rx="2" fill="#0b1626"/>
-                <rect class="wa-col" style="--d:1300" x="194" y="35.5" width="24" height="44.5" rx="2" fill="#c9a24f"/>
-                <g font-family="IBM Plex Mono,monospace" font-size="6.5" fill="#24395a"><text x="14" y="92">Margen op.</text><text x="88" y="92">Margen FCF</text><text x="172" y="92">Rebates</text></g>
-              </svg>
-              <div class="wa-pf"><span><b style="color:#0b1626">&#9632;</b> MA &nbsp; <b style="color:#c9a24f">&#9632;</b> V</span><span>6 / 14</span></div>
-            </div>
-          </div>
-          <div class="wa-layer" data-k="14">
-            <div class="wa-pg wa-pg--1 wa-in" style="--d:100">
-              <div class="wa-ph"><span>Warren IA &middot; Informe</span><b>28 nov 2026</b></div>
-              <div class="wa-rule"></div>
-              <div class="wa-logos"><img src="assets/logos/ma.png" alt=""><img src="assets/logos/v.png" alt=""></div>
-              <h4>Mastercard <i>vs.</i> Visa</h4>
-              <p>Negocio, crecimiento, valuaci&oacute;n y relaci&oacute;n riesgo/precio de las dos redes de pago.</p>
-              <div class="wa-post"><small>Postura</small><b>Neutral</b></div>
-              <h5>Contenido</h5>
-              <p style="margin:0;font-family:var(--mono);font-size:8px;line-height:1.9">01 Resumen ejecutivo<br>02 Tesis<br>03 Negocio y ventajas<br>04 N&uacute;meros clave<br>05 Valuaci&oacute;n</p>
-              <div class="wa-pf"><span>Manfredi Investment</span><span>1 / 14</span></div>
-            </div>
-          </div>
-          <!-- Interfaz real de Warren -->
-          <div class="wa-layer" data-k="24">
-            <div class="wa-win wa-win--d wa-in" style="--d:420"><img src="assets/warren/anuncio/warren-escritorio.webp?v=2" alt="" width="1920" height="1290" decoding="async"></div>
-            <div class="wa-win wa-win--m wa-in" style="--d:420"><img src="assets/warren/anuncio/warren-celular.webp?v=2" alt="" width="780" height="1520" decoding="async"></div>
-          </div>
+      <div class="wh-stage" aria-hidden="true">
+        <div class="wh-rays"></div>
+        <div class="wh-halo"></div>
+        <div class="wh-tilt">
+          <div class="wh-coin" data-wh-coin><div class="wh-sheen"></div><div class="wh-glint"></div></div>
+          <div class="wh-shadow"></div>
         </div>
+        <div class="wh-tape-lbl">En sus propias palabras</div>
+        <div class="wh-tape"><div class="wh-tape-in" data-wh-tape></div></div>
       </div>
     </div>
   </div>
   <script>
   (function(){
-    var A = { id: 'warren-nuevo-2026-11', hasta: '2026-12-20' };
-    var KEY = 'mi_warren_anuncio';
+    var P = window.MI_PROMO || {};
+    var KEY = 'mi_warren_homenaje', PIN_KEY = 'mi_warren_homenaje_pin';
     var forzar = /[?&]anuncio=1/.test(location.search);
-    function visto(){ try { return localStorage.getItem(KEY) === A.id; } catch(e){ return false; } }
-    function marcar(){ try { localStorage.setItem(KEY, A.id); } catch(e){} }
-    if(!forzar && (visto() || new Date() > new Date(A.hasta + 'T23:59:59'))) return;
+    if(!forzar && !P.on) return;
+    var hoy = new Date().toISOString().slice(0, 10);
+    function visto(){ try { return localStorage.getItem(KEY) === hoy; } catch(e){ return false; } }
+    function marcar(){ try { localStorage.setItem(KEY, hoy); } catch(e){} }
+    var FRASES = [
+      'Regla N.&ordm; 1: nunca pierdas dinero. Regla N.&ordm; 2: nunca olvides la regla N.&ordm; 1.',
+      'S&eacute; temeroso cuando otros son codiciosos, y codicioso cuando otros son temerosos.',
+      'Nuestro per&iacute;odo de tenencia favorito es para siempre.',
+      'Es mucho mejor comprar una empresa maravillosa a un precio justo que una empresa justa a un precio maravilloso.',
+      'El riesgo viene de no saber lo que est&aacute;s haciendo.',
+      'Alguien est&aacute; sentado a la sombra hoy porque alguien plant&oacute; un &aacute;rbol hace mucho tiempo.'
+    ];
+
+    // Medalla acuñada en SVG: canto estriado, leyenda circular, laureles y el 50% grabado.
+    function medalla(uid, chica){
+      var c = 200, h = [];
+      h.push('<svg viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg"><defs>'
+        + '<radialGradient id="' + uid + 'b" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#fff6d8"/><stop offset=".22" stop-color="#f1d998"/><stop offset=".55" stop-color="#d4ad5c"/><stop offset=".85" stop-color="#a47b2e"/><stop offset="1" stop-color="#7d5a1c"/></radialGradient>'
+        + '<linearGradient id="' + uid + 'r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbeab8"/><stop offset=".35" stop-color="#c9a24f"/><stop offset=".65" stop-color="#7a5719"/><stop offset="1" stop-color="#e6cb8a"/></linearGradient>'
+        + '<linearGradient id="' + uid + 't" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a400f"/><stop offset="1" stop-color="#3a2806"/></linearGradient>'
+        + '<path id="' + uid + 'p" d="M200,200 m-150,0 a150,150 0 1,1 300,0 a150,150 0 1,1 -300,0"/></defs>');
+      h.push('<circle cx="200" cy="200" r="199" fill="url(#' + uid + 'r)"/>');
+      if(!chica){
+        var t = '';
+        for(var i = 0; i < 160; i++){ var a = i / 160 * Math.PI * 2, x1 = c + Math.cos(a) * 186, y1 = c + Math.sin(a) * 186, x2 = c + Math.cos(a) * 198, y2 = c + Math.sin(a) * 198;
+          t += 'M' + x1.toFixed(1) + ' ' + y1.toFixed(1) + 'L' + x2.toFixed(1) + ' ' + y2.toFixed(1); }
+        h.push('<path d="' + t + '" stroke="rgba(70,48,10,.45)" stroke-width="1.2"/>');
+      }
+      h.push('<circle cx="200" cy="200" r="182" fill="url(#' + uid + 'b)"/>');
+      h.push('<circle cx="200" cy="200" r="174" fill="none" stroke="rgba(90,64,15,.55)" stroke-width="1.4"/><circle cx="200" cy="200" r="172.5" fill="none" stroke="rgba(255,248,220,.5)" stroke-width=".8"/>');
+      h.push('<circle cx="200" cy="200" r="128" fill="none" stroke="rgba(90,64,15,.5)" stroke-width="1.2"/><circle cx="200" cy="200" r="126.6" fill="none" stroke="rgba(255,248,220,.45)" stroke-width=".7"/>');
+      if(!chica){
+        var ley = 'WARREN IA \u00b7 EN HOMENAJE AL OR\u00c1CULO DE OMAHA \u00b7 1930 \u2014 2026 \u00b7 ';
+        ['rgba(255,248,222,.55)', 'url(#' + uid + 't)'].forEach(function(f, k){
+          h.push('<text font-family="IBM Plex Mono,monospace" font-size="15.5" font-weight="600" fill="' + f + '"' + (k ? '' : ' transform="translate(.8 .9)"') + '><textPath href="#' + uid + 'p" startOffset="0" textLength="928" lengthAdjust="spacing">' + ley + '</textPath></text>');
+        });
+        // laureles: tallo en arco + hojas en pares, de abajo hacia los costados
+        var hoja = 'M0 0C4.5-5 12-6 18 0C12 6 4.5 5 0 0Z';
+        [-1, 1].forEach(function(sd){
+          var tallo = '', hojas = '';
+          for(var k = 0; k <= 30; k++){ var f = (12 + k * 3.6) * Math.PI / 180; tallo += (k ? 'L' : 'M') + (c + sd * Math.sin(f) * 110).toFixed(1) + ' ' + (c + Math.cos(f) * 110).toFixed(1); }
+          for(var j = 0; j < 8; j++){
+            var fg = 20 + j * 13, f = fg * Math.PI / 180, x = c + sd * Math.sin(f) * 110, y = c + Math.cos(f) * 110;
+            var tang = Math.atan2(-Math.sin(f), sd * Math.cos(f)) * 180 / Math.PI;
+            [-1, 1].forEach(function(lado){
+              hojas += '<path d="' + hoja + '" transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') rotate(' + (tang + lado * 40).toFixed(1) + ') scale(' + (1 - j * .04).toFixed(2) + ')"/>';
+            });
+          }
+          var top = 12 + 30 * 3.6, ft = top * Math.PI / 180;
+          hojas += '<path d="' + hoja + '" transform="translate(' + (c + sd * Math.sin(ft) * 110).toFixed(1) + ' ' + (c + Math.cos(ft) * 110).toFixed(1) + ') rotate(' + (Math.atan2(-Math.sin(ft), sd * Math.cos(ft)) * 180 / Math.PI).toFixed(1) + ') scale(.8)"/>';
+          ['rgba(255,248,222,.5)', 'url(#' + uid + 't)'].forEach(function(fl, q){
+            h.push('<g' + (q ? '' : ' transform="translate(.7 .8)"') + '><path d="' + tallo + '" fill="none" stroke="' + fl + '" stroke-width="1.6" stroke-linecap="round"/><g fill="' + fl + '">' + hojas + '</g></g>');
+          });
+        });
+        h.push('<path d="M200 300l3.5 3.5-3.5 3.5-3.5-3.5z" fill="url(#' + uid + 't)"/>');
+      }
+      var fs = chica ? 150 : 104, y = chica ? 252 : 226;
+      [['rgba(255,248,222,.6)', ' transform="translate(1.4 1.6)"'], ['url(#' + uid + 't)', '']].forEach(function(f){
+        h.push('<text x="200" y="' + y + '" text-anchor="middle" font-family="Instrument Serif,DM Serif Display,Georgia,serif" font-size="' + fs + '" letter-spacing="-3" fill="' + f[0] + '"' + f[1] + '>50%</text>');
+        if(!chica){
+          h.push('<text x="200" y="146" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="12" font-weight="600" letter-spacing="5" fill="' + f[0] + '"' + f[1] + '>UNA SEMANA</text>');
+          h.push('<text x="200" y="262" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="17" font-weight="600" letter-spacing="9" fill="' + f[0] + '"' + f[1] + '>OFF</text>');
+        }
+      });
+      h.push('</svg>');
+      return h.join('');
+    }
+    window.miMedallaWarren = medalla;
 
     function init(){
       var el = document.getElementById('warrenAnuncio'); if(!el) return;
-      var abierto = false, raf = 0, tx = 0, ty = 0, cx = 0, cy = 0;
-      var layers = [].slice.call(el.querySelectorAll('.wa-layer'));
-      var stage = el.querySelector('.wa-stage');
+      if(P.on){
+        el.querySelector('[data-wh-usd]').textContent = P.usdTxt;
+        var hs = el.querySelector('[data-wh-hasta]'); if(hs) hs.textContent = P.hasta;
+      }
+      el.querySelector('[data-wh-coin]').insertAdjacentHTML('afterbegin', medalla('whm', false));
+      var frases = FRASES.map(function(f){ return '<span>&laquo;' + f + '&raquo;</span>'; }).join('');
+      el.querySelector('[data-wh-tape]').innerHTML = frases + frases;
+
+      var abierto = false, cdT = 0, raf = 0, dustRaf = 0, tx = 0, ty = 0, cx = 0, cy = 0;
+      var stage = el.querySelector('.wh-stage'), tilt = el.querySelector('.wh-tilt');
+      var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+      function cuenta(){
+        var ms = Math.max(0, (P.fin || 0) - Date.now()), s = Math.floor(ms / 1000);
+        var v = { d: Math.floor(s / 86400), h: Math.floor(s % 86400 / 3600), m: Math.floor(s % 3600 / 60), s: s % 60 };
+        Object.keys(v).forEach(function(k){ var b = el.querySelector('[data-cd="' + k + '"]'); if(b) b.textContent = k === 'd' ? v[k] : String(v[k]).padStart(2, '0'); });
+      }
+
+      // Polvo dorado que sube despacio
+      var cv = el.querySelector('.wh-dust'), ctx = cv.getContext && cv.getContext('2d'), motas = [];
+      function dustSize(){ var r = cv.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1); cv.width = r.width * d; cv.height = r.height * d; ctx && ctx.setTransform(d, 0, 0, d, 0, 0); cv._w = r.width; cv._h = r.height; }
+      function mota(inicio){ return { x: Math.random() * cv._w, y: inicio ? Math.random() * cv._h : cv._h + 10, r: Math.random() * 1.6 + .3, v: Math.random() * .35 + .08, f: Math.random() * Math.PI * 2, a: Math.random() * .6 + .2 }; }
+      function dust(){
+        if(!ctx) return;
+        ctx.clearRect(0, 0, cv._w, cv._h);
+        for(var i = 0; i < motas.length; i++){
+          var m = motas[i]; m.y -= m.v; m.f += .02; m.x += Math.sin(m.f) * .25;
+          if(m.y < -10){ motas[i] = mota(false); continue; }
+          var al = m.a * (.55 + .45 * Math.sin(m.f * 2));
+          ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, 6.283);
+          ctx.fillStyle = 'rgba(240,214,150,' + al.toFixed(3) + ')'; ctx.shadowColor = 'rgba(240,214,150,.9)'; ctx.shadowBlur = 6; ctx.fill();
+        }
+        dustRaf = requestAnimationFrame(dust);
+      }
 
       function abrir(){
         if(abierto) return;
-        if(document.documentElement.classList.contains('wv-open')) return; // Warren ya abierto
+        if(document.documentElement.classList.contains('wv-open')) return;
         abierto = true;
         try { if(window._miIsMember && window._miIsMember()) el.classList.add('es-socio'); } catch(e){}
         el.hidden = false; el.classList.add('on');
         requestAnimationFrame(function(){ requestAnimationFrame(function(){ el.classList.add('in'); }); });
         document.addEventListener('keydown', onKey);
-        escalar(); window.addEventListener('resize', escalar);
+        cuenta(); cdT = setInterval(cuenta, 1000);
+        if(ctx && !reduce){ dustSize(); motas = []; var n = cv._w < 700 ? 45 : 90; for(var i = 0; i < n; i++) motas.push(mota(true)); dust(); window.addEventListener('resize', dustSize); }
+        var x = el.querySelector('.wh-b--gold'); setTimeout(function(){ try { (x && x.offsetParent ? x : el.querySelector('.wh-x')).focus({ preventScroll: true }); } catch(e){} }, 900);
       }
       function cerrar(){
         if(!abierto) return; abierto = false; marcar();
         el.classList.remove('in');
         document.removeEventListener('keydown', onKey);
-        window.removeEventListener('resize', escalar);
-        setTimeout(function(){ el.classList.remove('on'); el.hidden = true; }, 260);
+        clearInterval(cdT); cancelAnimationFrame(dustRaf); window.removeEventListener('resize', dustSize);
+        setTimeout(function(){ el.classList.remove('on'); el.hidden = true; }, 420);
       }
       function onKey(e){ if(e.key === 'Escape') cerrar(); }
-      function escalar(){ // el escenario es un lienzo de 600x600 que entra en el lugar disponible
-        var cv = el.querySelector('.wa-canvas'); if(!cv) return;
-        var s = Math.min(1.1, stage.clientWidth / cv.offsetWidth, stage.clientHeight / cv.offsetHeight);
-        cv.style.setProperty('--s', s.toFixed(4));
-      }
       el.addEventListener('click', function(e){
         if(e.target.closest('[data-wa-close]')) return cerrar();
         var go = e.target.closest('[data-wa-go]'); if(!go) return;
@@ -11184,27 +11242,44 @@
         setTimeout(function(){
           if(d === 'socio'){ if(window.openPaymentModal) window.openPaymentModal(); }
           else if(typeof window.toggleWarren === 'function' && !document.documentElement.classList.contains('wv-open')) window.toggleWarren();
-        }, 200);
+        }, 260);
       });
 
-      // Paralaje suave con el mouse (solo puntero fino)
-      if(window.matchMedia && matchMedia('(hover:hover) and (pointer:fine)').matches && !matchMedia('(prefers-reduced-motion:reduce)').matches){
-        stage.addEventListener('pointermove', function(e){
+      // La medalla sigue al mouse
+      if(!reduce && window.matchMedia && matchMedia('(hover:hover) and (pointer:fine)').matches){
+        el.querySelector('.wh-card').addEventListener('pointermove', function(e){
           var r = stage.getBoundingClientRect();
-          tx = (e.clientX - r.left) / r.width - .5; ty = (e.clientY - r.top) / r.height - .5;
+          tx = Math.max(-1, Math.min(1, (e.clientX - r.left) / r.width * 2 - 1)); ty = Math.max(-1, Math.min(1, (e.clientY - r.top) / r.height * 2 - 1));
           if(!raf) raf = requestAnimationFrame(tick);
         });
-        stage.addEventListener('pointerleave', function(){ tx = 0; ty = 0; if(!raf) raf = requestAnimationFrame(tick); });
+        el.querySelector('.wh-card').addEventListener('pointerleave', function(){ tx = 0; ty = 0; if(!raf) raf = requestAnimationFrame(tick); });
       }
       function tick(){
-        cx += (tx - cx) * .08; cy += (ty - cy) * .08;
-        layers.forEach(function(l){ var k = +l.getAttribute('data-k') || 10;
-          l.style.transform = 'translate3d(' + (-cx * k).toFixed(2) + 'px,' + (-cy * k).toFixed(2) + 'px,0)'; });
+        cx += (tx - cx) * .07; cy += (ty - cy) * .07;
+        tilt.style.transform = 'rotateY(' + (cx * 16).toFixed(2) + 'deg) rotateX(' + (-cy * 12).toFixed(2) + 'deg)';
         raf = (Math.abs(tx - cx) > .001 || Math.abs(ty - cy) > .001) ? requestAnimationFrame(tick) : 0;
       }
 
+      // Medallón flotante: toda la semana, en todo el sitio (no a socios; se cierra por sesión)
+      function pin(){
+        if(!P.on) return;
+        try { if(window._miIsMember && window._miIsMember()) return; if(sessionStorage.getItem(PIN_KEY)) return; } catch(e){}
+        var b = document.createElement('div');
+        b.className = 'wh-pin'; b.setAttribute('role', 'button'); b.tabIndex = 0;
+        b.setAttribute('aria-label', 'Homenaje a Warren Buffett: Warren IA con 50% de descuento');
+        b.innerHTML = medalla('whp', true) + '<span><b>Homenaje a Warren Buffett</b><small>50% OFF &middot; hasta el ' + P.hasta + '</small></span><span class="wh-pin-x" data-x aria-label="Ocultar">&times;</span>';
+        b.addEventListener('click', function(e){
+          if(e.target.closest('[data-x]')){ e.stopPropagation(); try { sessionStorage.setItem(PIN_KEY, '1'); } catch(_){} b.classList.remove('on'); setTimeout(function(){ b.remove(); }, 700); return; }
+          abrir();
+        });
+        b.addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); abrir(); } });
+        el.parentNode.insertBefore(b, el.nextSibling);
+        setTimeout(function(){ b.classList.add('on'); }, 600);
+      }
+
       window.warrenAnuncioAbrir = abrir;
-      setTimeout(abrir, forzar ? 300 : 2600);
+      if(forzar || !visto()) setTimeout(abrir, forzar ? 300 : 2600);
+      setTimeout(pin, forzar ? 300 : 4000);
     }
     if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
   })();
@@ -11258,25 +11333,26 @@
   </script>
 
   <script>
-  // Precios fijos del HTML: con la promo activa muestran USD 15 tachado y USD 10.
+  // Precios fijos del HTML: con la promo activa muestran USD 15 tachado y el precio de window.MI_PROMO.
   (function(){
     var P = window.MI_PROMO;
     function fill(){
       if (!P || !P.on) return;
       var set = function(k, html){ document.querySelectorAll('[data-mi-precio="' + k + '"]').forEach(function(el){ el.innerHTML = html; }); };
       var OFF = '<span class="mi-off"><b>' + P.off + '%</b> OFF</span>';
-      var quedan = P.dias === 1 ? 'último día' : 'quedan ' + P.dias + ' días';
-      set('frase', '<s>USD 15</s> <b>USD 10 por mes</b> <span class="mi-off sm"><b>' + P.off + '%</b> OFF</span> hasta el 31 de octubre');
-      set('modal', '<span class="mb-plan__cur">USD</span><span class="mb-plan__amt pay-price-amount"><s class="mi-was">15</s> 10</span><span class="mb-plan__per pay-price-period">por mes</span><span class="mi-off sm" style="margin-left:8px;align-self:center"><b>' + P.off + '%</b> OFF</span>');
-      set('modal-fine', 'Precio de lanzamiento de Warren hasta el 31 de octubre · facturación mensual · cancelás cuando quieras');
-      [1, 3, 6, 12].forEach(function(m){ set('x' + m, '<s class="mi-was">USD ' + 15 * m + '</s><br>USD ' + 10 * m + '<i class="mi-pill-off">-' + P.off + '%</i>'); });
-      set('ap', OFF + '<div style="margin-top:12px"><s class="mi-was">$15</s><span>$10</span> USD</div>');
-      set('ap-sub', 'por mes hasta el 31 de octubre &middot; cancelá cuando quieras');
+      var U = P.usdTxt;
+      set('frase', '<s>USD 15</s> <b>USD ' + U + ' por mes</b> <span class="mi-off sm"><b>' + P.off + '%</b> OFF</span> hasta el ' + P.hasta);
+      set('modal', '<span class="mb-plan__cur">USD</span><span class="mb-plan__amt pay-price-amount"><s class="mi-was">15</s> ' + U + '</span><span class="mb-plan__per pay-price-period">por mes</span><span class="mi-off sm" style="margin-left:8px;align-self:center"><b>' + P.off + '%</b> OFF</span>');
+      set('modal-fine', P.motivo + ' hasta el ' + P.hasta + ' · Mercado Pago · cancelás cuando quieras');
+      [1, 3, 6, 12].forEach(function(m){ set('x' + m, '<s class="mi-was">USD ' + 15 * m + '</s><br>USD ' + P.fmt(P.usd * m) + '<i class="mi-pill-off">-' + P.off + '%</i>'); });
+      set('ap', OFF + '<div style="margin-top:12px"><s class="mi-was">$15</s><span>$' + U + '</span> USD</div>');
+      set('ap-sub', 'por mes hasta el ' + P.hasta + ' &middot; ' + P.motivo);
+      set('mb-pro', '<span class="mb-plan__cur">USD</span><span class="mb-plan__amt pay-price-amount"><s class="mi-was">15</s> ' + U + '</span><span class="mb-plan__per pay-price-period">por mes</span><span class="mi-off sm" style="margin-left:8px;align-self:center"><b>' + P.off + '%</b> OFF</span>');
       var box = document.querySelector('#paymentOverlay .payment-modal-box .pay-eyebrow');
       if (box && !document.querySelector('.mi-promo-strip')) {
         var strip = document.createElement('div');
         strip.className = 'mi-promo-strip';
-        strip.innerHTML = '<span><span class="mi-off sm"><b>' + P.off + '%</b> OFF</span>&nbsp; Lanzamiento de Warren nuevo</span><em>' + quedan + '</em>';
+        strip.innerHTML = '<span><span class="mi-off sm"><b>' + P.off + '%</b> OFF</span>&nbsp; ' + P.motivo + '</span><em>hasta el ' + P.hasta + '</em>';
         box.parentNode.insertBefore(strip, box);
       }
     }
@@ -16934,7 +17010,7 @@ document.querySelectorAll('.course-modal-overlay').forEach(function(el){el.addEv
   }
   function warrenPriceTxt() {
     const P = window.MI_PROMO || {};
-    return 'USD ' + (P.usd || 15) + ' por mes · cancelás cuando quieras';
+    return P.on ? 'USD ' + P.usdTxt + ' por mes (antes USD 15) · ' + P.off + '% OFF hasta el ' + P.hasta : 'USD 15 por mes · cancelás cuando quieras';
   }
   function warrenGiftHTML(recien) {
     return '<div class="wv-gift"><h4>' + (recien ? 'Esa fue tu consulta gratis' : 'Ya usaste tu consulta gratis') + '</h4>'
@@ -17418,9 +17494,9 @@ document.querySelectorAll('.course-modal-overlay').forEach(function(el){el.addEv
       if (codigo && MI_DISCOUNT_CODES_PREVIEW.hasOwnProperty(codigo)) {
         // Mismo criterio que el worker: el código no se suma a la promo, se cobra lo menor.
         var finalUsd = Math.min(baseUsd, Math.round(listaUsd * (1 - MI_DISCOUNT_CODES_PREVIEW[codigo]) * 100) / 100);
-        priceEl.innerHTML = '<span class="pdp-before">USD ' + listaUsd + '</span><strong>USD ' + finalUsd + '</strong> &middot; pago único';
+        priceEl.innerHTML = '<span class="pdp-before">USD ' + listaUsd + '</span><strong>USD ' + window.MI_PROMO.fmt(finalUsd) + '</strong> &middot; pago único';
       } else if (window.MI_PROMO.on) {
-        priceEl.innerHTML = '<span class="pdp-before">USD ' + listaUsd + '</span><strong>USD ' + baseUsd + '</strong> &middot; pago único';
+        priceEl.innerHTML = '<span class="pdp-before">USD ' + listaUsd + '</span><strong>USD ' + window.MI_PROMO.fmt(baseUsd) + '</strong> &middot; pago único';
       } else if (codigo) {
         priceEl.innerHTML = 'USD ' + baseUsd + ' &middot; el código se valida al confirmar el pago';
       } else {
@@ -17483,8 +17559,8 @@ document.querySelectorAll('.course-modal-overlay').forEach(function(el){el.addEv
                           + '<svg style="width:48px;height:48px;display:block;margin:0 auto 16px;"><use href="#miMark"/></svg>'
                 + '<h3 style="margin:0 0 8px;font-size:1.2rem;font-weight:700;color:var(--white);">Contenido para miembros</h3>'
                 + '<p style="margin:0 0 20px;font-size:0.9rem;color:rgb(255,255,255);line-height:1.5;">Accedé a todos los análisis, picks y posiciones con membresía activa.</p>'
-                + '<div style="margin-bottom:6px;">' + (window.MI_PROMO.on ? '<span class="mi-off" style="margin-right:10px"><b>' + window.MI_PROMO.off + '%</b> OFF</span><span class="mi-was" style="font-size:1.1rem;color:rgb(255,255,255);">$15</span>' : '') + '<span style="font-size:2rem;font-weight:800;color:var(--gold,#F2C94C);">$' + window.MI_PROMO.usd + '</span><span style="font-size:1rem;color:rgb(255,255,255);margin-left:4px;">USD</span></div>'
-                + '<p style="margin:0 0 20px;font-size:0.78rem;color:rgb(255,255,255);">' + (window.MI_PROMO.on ? 'por mes hasta el 31 de octubre · cancelá cuando quieras' : 'por mes · cancelá cuando quieras') + '</p>'
+                + '<div style="margin-bottom:6px;">' + (window.MI_PROMO.on ? '<span class="mi-off" style="margin-right:10px"><b>' + window.MI_PROMO.off + '%</b> OFF</span><span class="mi-was" style="font-size:1.1rem;color:rgb(255,255,255);">$15</span>' : '') + '<span style="font-size:2rem;font-weight:800;color:var(--gold,#F2C94C);">$' + window.MI_PROMO.usdTxt + '</span><span style="font-size:1rem;color:rgb(255,255,255);margin-left:4px;">USD</span></div>'
+                + '<p style="margin:0 0 20px;font-size:0.78rem;color:rgb(255,255,255);">' + (window.MI_PROMO.on ? 'por mes hasta el ' + window.MI_PROMO.hasta + ' · ' + window.MI_PROMO.motivo : 'por mes · cancelá cuando quieras') + '</p>'
                 + '<a href="#" onclick="event.preventDefault();openPaymentModal();" style="display:block;background:var(--gold,#F2C94C);color:var(--primary,#0A0F1E);font-weight:700;font-size:1rem;padding:12px 0;border-radius:8px;text-decoration:none;margin-bottom:12px;">Suscribirse ahora</a>'
                 + '<p style="margin:0;font-size:0.8rem;color:rgb(255,255,255);">¿Ya tenés membresía? <a href="#" onclick="event.preventDefault();window.showLoginOverlay && window.showLoginOverlay();" style="color:var(--gold,#F2C94C);text-decoration:underline;">Iniciá sesión</a></p>'
                 + '</div></div>';

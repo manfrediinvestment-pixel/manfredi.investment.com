@@ -125,12 +125,13 @@ return new Response(
 // descuento nunca se "arrastra" a un cobro futuro.
 const PLANES_MESES_VALIDOS = [1, 3, 6, 12];
 
-// Precio mensual en USD. Promo de lanzamiento de Warren: USD 10 hasta el
-// 31-oct-2026 inclusive (hora Argentina); despues vuelve solo a USD 15. La
-// misma fecha esta en window.MI_PROMO (index.html), que es lo que se muestra.
+// Precio mensual en USD. Promo homenaje a Warren Buffett: 50% OFF, USD 7,50
+// hasta el 9-dic-2026 inclusive (hora Argentina); despues vuelve solo a USD 15.
+// La misma fecha esta en window.MI_PROMO (index.html), que es lo que se muestra.
+// (Promo anterior: USD 10 hasta el 31-oct-2026.)
 const PRECIO_USD_LISTA = 15;
-const PRECIO_USD_PROMO = 10;
-const PROMO_FIN = Date.parse('2026-11-01T03:00:00Z');
+const PRECIO_USD_PROMO = 7.5;
+const PROMO_FIN = Date.parse('2026-12-10T03:00:00Z');
 const precioUsdMensual = () => (Date.now() < PROMO_FIN ? PRECIO_USD_PROMO : PRECIO_USD_LISTA);
 const CODIGOS_DESCUENTO = {
     'MANFREDI30': 0.30,
@@ -275,7 +276,7 @@ async function crearPreferencia(request, env) {
 // el momento de la suscripción -- MP no lo reajusta solo con el dólar. El precio
 // sale de precioUsdMensual(); los que ya estén suscriptos siguen pagando el monto
 // que autorizaron hasta que cancelen y se vuelvan a suscribir (los que entren
-// con la promo quedan en USD 10 también después de octubre).
+// con una promo quedan en ese precio también después de que termine).
 async function crearSuscripcion(request, env) {
     const MP_ACCESS_TOKEN = env.MP_ACCESS_TOKEN;
     const SITE_URL = env.SITE_URL;
