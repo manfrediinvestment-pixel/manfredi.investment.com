@@ -7,6 +7,8 @@
      TradingView Lightweight Charts (ya cargado por la home).
    Datos: endpoint /pulso y /serie del worker manfredi-mercados. */
 (function () {
+  // una cotización que hoy no llegó (precio null) no se muestra: nunca una fila con "—"
+  function sinVacios(d) { ['argentina', 'mundo'].forEach(function (k) { if (d[k] && d[k].cotizaciones) d[k].cotizaciones = d[k].cotizaciones.filter(function (q) { return q.price != null; }); }); }
   var LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   // En local, ?api=http://127.0.0.1:PUERTO apunta a un wrangler dev distinto; se
   // recuerda para que no se pierda al pasar por /bienvenida u otra página.
@@ -189,6 +191,7 @@
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (d) {
         if (!d || !d.argentina) throw new Error('sin datos');
+        sinVacios(d);
         DATA = d;
         pintarCard(); pintarSheet(); pintarSpxHead(); recordar();
       })

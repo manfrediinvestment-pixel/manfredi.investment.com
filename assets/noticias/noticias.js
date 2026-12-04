@@ -7,6 +7,8 @@
    (assets/analistas/analistas.js), no acá.
    Formato y dirección del worker: window.MIPulso (assets/pulso/pulso.js). */
 (function () {
+  // una cotización que hoy no llegó (precio null) no se muestra: nunca una fila con "—"
+  function sinVacios(d) { ['argentina', 'mundo'].forEach(function (k) { if (d[k] && d[k].cotizaciones) d[k].cotizaciones = d[k].cotizaciones.filter(function (q) { return q.price != null; }); }); }
   var TZ = 'America/Argentina/Buenos_Aires';
   var P = window.MIPulso;
   if (!P || !document.getElementById('ntFeed')) return;
@@ -99,7 +101,7 @@
   function cargarCotizaciones() {
     return fetch(P.api + '/pulso', { signal: AbortSignal.timeout(15000) })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (d) { if (d && d.argentina) { st.pulso = d; pintarCotizaciones(); } })
+      .then(function (d) { if (d && d.argentina) { sinVacios(d); st.pulso = d; pintarCotizaciones(); } })
       .catch(function (e) { console.warn('[noticias] cotizaciones:', e.message); if (!st.pulso) $('ntQuotes').hidden = true; });
   }
 

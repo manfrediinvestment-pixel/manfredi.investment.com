@@ -70,7 +70,7 @@
   <meta name="theme-color" content="#0A0F1E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
   <!-- Mercados · diseño Terminal: gráfico con TradingView Lightweight Charts (v5) -->
   <link rel="stylesheet" href="assets/mercados/terminal.css?v=20261204a" />
 <link rel="stylesheet" href="assets/pulso/pulso.css?v=20261127c" />
@@ -3768,6 +3768,8 @@
   <link rel="stylesheet" href="assets/menu-lateral/menu-lateral.css?v=20261204a" />
   <link rel="stylesheet" href="assets/tema/tema.css?v=20261127a" />
   <link rel="stylesheet" href="assets/acabado/acabado.css?v=20261127f" />
+  <link rel="stylesheet" href="assets/nivel/nivel.css?v=20261204g" />
+  <link rel="preload" href="assets/nivel/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
 </head>
 <body>
   <script src="assets/menu-lateral/menu-lateral.js?v=20261128a"></script>
@@ -11029,7 +11031,7 @@
     <div class="ac-fi">
       <div class="ac-fg">
         <div class="ac-fb"><b>Manfredi<i>.</i></b><p>Research, mercados y datos para el inversor argentino. Hecho en Buenos Aires.</p></div>
-        <div><h4>Mercado</h4><a href="#mercados">Mercados</a><a href="#datos">Argentina en datos</a><a href="#reportes">Noticias</a><a href="#calendario">Calendario</a></div>
+        <div><h4>Mercado</h4><a href="#mercados">Mercados</a><a href="/dolar-hoy">Dólar hoy</a><a href="#datos">Argentina en datos</a><a href="#reportes">Noticias</a><a href="#calendario">Calendario</a></div>
         <div><h4>Tu plata</h4><a href="#portfolio">Portfolio</a><a href="#pro">Manfredi Pro</a><a href="#" data-ac-warren>Warren IA</a><a href="#university">University</a><a href="#asesoria">Asesor&iacute;a</a></div>
         <div><h4>Contacto</h4><a href="mailto:manfredi.investment@gmail.com">Mail</a><a href="https://www.instagram.com/manfredinvestment/" target="_blank" rel="noopener">Instagram</a><a href="https://www.tiktok.com/@manfredi.investment" target="_blank" rel="noopener">TikTok</a><a href="https://x.com/ManfredInvest" target="_blank" rel="noopener">X</a><a href="https://www.linkedin.com/in/ignacio-manfredi-816468250/" target="_blank" rel="noopener">LinkedIn</a></div>
       </div>
@@ -12126,8 +12128,11 @@
     const merv = MKT_SPARKS['indices:MERVAL'], spx = MKT_SPARKS['indices:SP500'], rp = MKT_SPARKS['riesgo:RP'];
     const rpVal = rp ? rp[rp.length - 1] : null, rpChg = rp && rp.length > 1 ? rp[rp.length - 1] - rp[rp.length - 2] : null;
     el.innerHTML =
-      `<div class="mt-card mt-card--dolar"><div class="mt-c-top"><span>Dólar</span><span class="mt-c-src">hoy</span></div><div class="mt-dls">${dolar('BOLSA', 'MEP')}${dolar('CONTADOCONLIQUI', 'CCL')}${dolar('BLUE', 'Blue')}${dolar('OFICIAL', 'Oficial')}</div></div>` +
-      card('', 'Merval', fe.merval && fe.merval.price != null ? Math.round(fe.merval.price).toLocaleString('es-AR') : '—', fe.merval && fe.merval.change, mktSpark(merv, fe.merval && fe.merval.change)) +
+      `<div class="mt-card mt-card--dolar"><div class="mt-c-top"><span>Dólar</span><a class="mt-c-src mt-c-link" href="/dolar-hoy">Dólar hoy y brechas →</a></div><div class="mt-dls">${dolar('BOLSA', 'MEP')}${dolar('CONTADOCONLIQUI', 'CCL')}${dolar('BLUE', 'Blue')}${dolar('OFICIAL', 'Oficial')}</div></div>` +
+      // Merval: si el dato en vivo no llega, el último cierre de su serie; si tampoco hay serie, el cuadro no se muestra (nunca un "—")
+      (fe.merval && fe.merval.price != null
+        ? card('', 'Merval', Math.round(fe.merval.price).toLocaleString('es-AR'), fe.merval.change, mktSpark(merv, fe.merval.change))
+        : (merv && merv.length ? card('', 'Merval', Math.round(merv[merv.length - 1]).toLocaleString('es-AR'), mktVarSerie(merv), mktSpark(merv, mktVarSerie(merv))) : '')) +
       // el riesgo país baja = bueno: la línea y la píldora usan el signo invertido
       card('mt-card--rp', 'Riesgo país', rpVal != null ? Math.round(rpVal).toLocaleString('es-AR') + ' pb' : '—', rpChg == null ? null : -rpChg, mktSpark(rp && rp.map(v => -v), rpChg == null ? null : -rpChg), rpChg == null ? '' : (rpChg > 0 ? '+' : '−') + Math.abs(Math.round(rpChg)) + ' pb') +
       card('', 'S&amp;P 500', spx ? Math.round(spx[spx.length - 1]).toLocaleString('es-AR') : '—', spx ? mktVarSerie(spx) : (fe.sp500 && fe.sp500.change), mktSpark(spx || (fe.sp500 && fe.sp500.spark), spx ? mktVarSerie(spx) : null)) +
@@ -12222,12 +12227,36 @@
     });
   }
 
+  // Logos: el que trae el worker; si no, el del mismo papel en otra plaza (YPFD→YPF, GGALD→GGAL, CEDEAR→acción de EE.UU.);
+  // si tampoco hay, un monograma de dos letras con un tono propio por ticker (nunca una letra suelta).
+  let MKT_LOGOS = null;
+  const MKT_LOGO_ALIAS = { YPFD: 'YPF', PAMP: 'PAM', CRES: 'CRESY', TGSU2: 'TGS', TECO2: 'TEO', IRSA: 'IRS', GOGL: 'GOOGL', DISN: 'DIS', BRKB: 'BRK.B', TXAR: 'TX' };
+  function mktLogoUrl(item) {
+    if (item.logo) return item.logo;
+    if (!MKT_LOGOS && MERCADOS && MERCADOS.categorias) {
+      MKT_LOGOS = {};
+      ['usa_stocks', 'usa_adrs', 'arg_cedears', 'arg_stocks'].forEach(k => ((MERCADOS.categorias[k] || {}).items || []).forEach(i => { if (i.logo && !MKT_LOGOS[i.symbol]) MKT_LOGOS[i.symbol] = i.logo; }));
+    }
+    if (!MKT_LOGOS) return null;
+    const s = String(item.symbol || '').split('.')[0], cand = [s];
+    if (s.length > 3 && /[DC]$/.test(s)) cand.push(s.slice(0, -1));
+    cand.slice().forEach(x => { if (MKT_LOGO_ALIAS[x]) cand.push(MKT_LOGO_ALIAS[x]); });
+    for (const c of cand) if (MKT_LOGOS[c]) return MKT_LOGOS[c];
+    return null;
+  }
+  function mktMonograma(item, cls) {
+    const s = String(item.symbol || '?').replace(/[^A-Z0-9]/gi, '');
+    let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) % 360;
+    return `<div class="${cls} mr-logo-fallback" style="--mh:${h}">${pfEsc(s.slice(0, 2).toUpperCase() || '?')}</div>`;
+  }
   function mktLogoHTML(item, extraClass) {
     const cls = 'mr-logo' + (extraClass ? ' ' + extraClass : '');
-    if (item.logo) {
-      return `<img class="${cls}" src="${pfEsc(item.logo)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'${cls} mr-logo-fallback',textContent:'${pfEsc((item.symbol||'?').charAt(0))}'}))">`;
+    const url = mktLogoUrl(item);
+    if (url) {
+      const fb = mktMonograma(item, cls).replace(/"/g, '&quot;');
+      return `<img class="${cls}" src="${pfEsc(url)}" alt="" loading="lazy" onerror="this.outerHTML='${fb.replace(/'/g, '&#39;')}'">`;
     }
-    return `<div class="${cls} mr-logo-fallback">${pfEsc((item.symbol||'?').charAt(0))}</div>`;
+    return mktMonograma(item, cls);
   }
   function mktRowHTML(item, currency, category, opts) {
     const { text, cls } = mktFmtChange(item.change);
@@ -18675,6 +18704,7 @@ function closeQuiz(){var m=document.getElementById('quizModal');if(m) m.style.di
   <link rel="stylesheet" href="assets/tema/tema.css?v=20261127a" />
   <link rel="stylesheet" href="assets/university/university.css?v=20261127c" />
   <link rel="stylesheet" href="assets/acabado/acabado.css?v=20261127f" />
+  <link rel="stylesheet" href="assets/nivel/nivel.css?v=20261204g" />
   <script defer src="assets/university/university.js?v=20261127c"></script>
   
 <style id="mi-auth-aurora">
