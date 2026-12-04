@@ -328,7 +328,8 @@
       var soltar = function () { var A = S.arr; if (!A) return; S.arr = null; if (A.mov) { S.hist.push(A.antes); persistir(); } };
       svg.addEventListener('pointerup', soltar); svg.addEventListener('pointercancel', soltar);
       svg.addEventListener('dblclick', function (e) {
-        var el = e.target.closest('[data-id]'); if (!el) return; var d = buscar(el.getAttribute('data-id'));
+        // con el puntero capturado el destino del doble clic es el svg: se usa el dibujo elegido
+        var el = e.target.closest('[data-id]'), d = buscar(el ? el.getAttribute('data-id') : S.sel);
         if (d && d.tipo === 'texto') { e.stopPropagation(); S.G = geo(); pedirTexto(X(d.a.t), Y(d.a.p), d); }
       });
       // tocar el gráfico vacío saca la selección
@@ -359,7 +360,7 @@
   }
 
   /* ------------------------------ panel ------------------------------ */
-  var st = { cur: null, tf: '1A', modo: 'linea', vol: true, g: null, dib: null, req: 0 };
+  var st = { cur: null, tf: '1A', modo: 'linea', vol: true, /* panel chico: siempre línea + volumen; velas y demás, en la vista grande */ g: null, dib: null, req: 0 };
   function claveDib(o) { return o.category + ':' + o.item.symbol; }
 
   function marcar() {
@@ -385,8 +386,6 @@
       '<button type="button" class="mt-d-close" aria-label="Cerrar">&times;</button>' +
       '<div class="mt-d-top"><div class="mt-d-id">' + cabecera(o, 'mtVar') + '</div>' +
       '<div class="mt-d-ctl">' + seg('mtTf', 'Temporalidad', tfItems(o), st.tf) +
-      seg('mtModo', 'Tipo de gráfico', [['linea', 'Línea'], ['velas', 'Velas']], st.modo) +
-      '<button type="button" class="mt-tog' + (st.vol ? ' on' : '') + '" id="mtVol" aria-pressed="' + st.vol + '">Volumen</button>' +
       '<button type="button" class="mt-ampliar" id="mtAmpliar" title="Abrir el gráfico en pantalla completa con herramientas para dibujar">' + ic('ampliar') + '<span>Ampliar y dibujar</span></button></div></div>' +
       '<div class="mt-d-chart" id="mtChartBox"><div class="mt-d-cv" id="mtChart"></div><div class="mt-d-msg" id="mtMsg" hidden></div></div>' +
       '<div class="mt-d-kpis" id="mtKpis"></div>';
@@ -398,8 +397,6 @@
     }
     panel.querySelector('.mt-d-close').addEventListener('click', cerrar);
     alClic($('mtTf'), function (k) { st.tf = k; cargar(); });
-    alClic($('mtModo'), function (k) { st.modo = k; if (st.g) { st.g.modo(k); if (st.dib) st.dib.pintar(); } });
-    $('mtVol').addEventListener('click', function () { st.vol = !st.vol; this.classList.toggle('on', st.vol); this.setAttribute('aria-pressed', st.vol); if (st.g) st.g.volumen(st.vol); });
     $('mtAmpliar').addEventListener('click', function () { grande.abrir(); });
     $('mtChartBox').addEventListener('dblclick', function () { grande.abrir(); });
     if (st.dib) { st.dib.quitar(); st.dib = null; }
@@ -423,7 +420,6 @@
       var pts = j.points;
       msg.hidden = true;
       var hayVol = st.g.datos(pts);
-      var bv = $('mtVol'); bv.disabled = !hayVol; bv.title = hayVol ? '' : 'Este activo no tiene volumen';
       st.dib.cargar(claveDib(o));
       var v = variacion(pts);
       $('mtVar').textContent = pct(v); $('mtVar').className = cls(v);
@@ -582,12 +578,12 @@
       if (st.dib) st.dib.recargar();
       if (X.foco && X.foco.focus) X.foco.focus({ preventScroll: true });
     }
-    return { abrir: abrir, cerrar: cerrarX, abierto: function () { return !!X.el; } };
+    return { abrir: abrir, cerrar: cerrarX, abierto: function () { return !!X.el; }, _g: function () { return X.g; } };
   })();
 
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !grande.abierto() && $('mktDetail') && $('mktDetail').classList.contains('open')) cerrar(); });
 
-  window.mktDetail = { show: show, mark: marcar, current: function () { return st.cur; }, close: cerrar, ampliar: function () { grande.abrir(); } };
+  window.mktDetail = { show: show, mark: marcar, current: function () { return st.cur; }, close: cerrar, ampliar: function () { grande.abrir(); }, _grande: function () { return grande._g(); }, _panel: function () { return st.g; } };
 
   /* --------------------------- fondos comunes --------------------------- */
   var F = { data: null, sel: 0, cargando: false };
