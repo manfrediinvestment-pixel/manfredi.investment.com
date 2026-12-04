@@ -114,8 +114,29 @@
       if (p[1]) { p[0].setStretchFactor(v ? 4 : 1); p[1].setStretchFactor(v ? 1 : 0.0001); }
     }
     aplicar();
+    // al cambiar el ancho de la ventana Lightweight Charts conserva el ancho de
+    // cada vela y recorta el período (al achicar y volver, el gráfico quedaba
+    // corrido). Acá se guarda el rango que se estaba mirando y se repone.
+    var ts = ch.timeScale(), anchoPrev = ts.width(), rango = null, bloqueo = 0;
+    function igual(a, b) { return Math.abs(a.from - b.from) < 0.01 && Math.abs(a.to - b.to) < 0.01; }
+    ts.subscribeVisibleLogicalRangeChange(function (r) {
+      if (!r) return;
+      // justo después de un cambio de tamaño el gráfico se reacomoda solo:
+      // en esa ventanita se ignora y se vuelve al rango guardado
+      if (Date.now() < bloqueo) { if (rango && !igual(r, rango)) ts.setVisibleLogicalRange(rango); return; }
+      rango = { from: r.from, to: r.to };
+    });
+    ts.subscribeSizeChange(function (w) {
+      if (w === anchoPrev) return;
+      anchoPrev = w;
+      if (!rango || !pts.length) return;
+      bloqueo = Date.now() + 350;
+      ts.setVisibleLogicalRange(rango);
+    });
+    aplicar();
     return {
       ch: ch, fmt: fmtP,
+      cuadricula: function (on) { ch.applyOptions({ grid: { vertLines: { visible: on && !!grande }, horzLines: { visible: on } } }); },
       principal: function () { return modo === 'velas' ? velas : area; },
       tiempos: function () { return pts.map(function (p) { return p.t; }); },
       punto: function (t) { return porT[t]; },
@@ -139,7 +160,8 @@
         hayVol = pts.some(function (p) { return p.v > 0; });
         volumen.setData(hayVol ? pts.map(function (p) { return { time: p.t, value: p.v, color: p.c >= p.o ? 'rgba(79,196,140,.32)' : 'rgba(238,115,105,.32)' }; }) : []);
         aplicar();
-        ch.timeScale().fitContent();
+        ts.fitContent();
+        anchoPrev = ts.width(); rango = null; bloqueo = 0; // lo completa el aviso de cambio de rango cuando fitContent se aplica
         return hayVol;
       },
       quitar: function () { ch.remove(); }
@@ -447,6 +469,7 @@
     function abrir() {
       var o = st.cur; if (!o || !window.LightweightCharts) return;
       X.o = o; X.tf = st.tf; X.modo = st.modo; X.vol = st.vol;
+      try { X.grid = localStorage.getItem('mt-cuadricula') !== '0'; } catch (er) { X.grid = true; }
       X.foco = document.activeElement;
       var el = document.createElement('div');
       el.className = 'mtx'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Gráfico ampliado de ' + o.item.symbol);
@@ -455,6 +478,7 @@
         '<div class="mtx-ctl">' + seg('mtxTf', 'Temporalidad', tfItems(o), X.tf) +
         seg('mtxModo', 'Tipo de gráfico', [['linea', 'Línea'], ['velas', 'Velas']], X.modo) +
         '<div class="mtx-togs"><button type="button" class="mt-tog' + (X.vol ? ' on' : '') + '" id="mtxVol" aria-pressed="' + X.vol + '">Volumen</button>' +
+        '<button type="button" class="mt-tog' + (X.grid ? ' on' : '') + '" id="mtxGrid" aria-pressed="' + X.grid + '" title="Mostrar u ocultar las líneas de fondo del gráfico">Cuadrícula</button>' +
         MM.map(function (m) { return '<button type="button" class="mt-tog mt-mm" data-mm="' + m[0] + '" aria-pressed="' + !!X.mm[m[0]] + '" style="--mm:' + m[1] + '" title="Media móvil de ' + m[0] + ' velas"><i></i>MM ' + m[0] + '</button>'; }).join('') + '</div>' +
         '<button type="button" class="mtx-x" id="mtxCerrar" aria-label="Cerrar (Esc)">' + ic('cerrar') + '</button></div></header>' +
         '<div class="mtx-main"><nav class="mtx-tools" id="mtxTools" aria-label="Herramientas de dibujo">' +
@@ -474,6 +498,7 @@
       alClic($('mtxTf'), function (k) { X.tf = k; traerX(); });
       alClic($('mtxModo'), function (k) { X.modo = k; X.g.modo(k); X.dib.pintar(); });
       $('mtxVol').addEventListener('click', function () { X.vol = !X.vol; this.classList.toggle('on', X.vol); this.setAttribute('aria-pressed', X.vol); X.g.volumen(X.vol); X.dib.pintar(); });
+      $('mtxGrid').addEventListener('click', function () { X.grid = !X.grid; this.classList.toggle('on', X.grid); this.setAttribute('aria-pressed', X.grid); X.g.cuadricula(X.grid); try { localStorage.setItem('mt-cuadricula', X.grid ? '1' : '0'); } catch (er) {} });
       el.querySelectorAll('[data-mm]').forEach(function (b) {
         b.classList.toggle('on', !!X.mm[b.dataset.mm]);
         b.addEventListener('click', function () { var n = b.dataset.mm; X.mm[n] = !X.mm[n]; b.classList.toggle('on', X.mm[n]); b.setAttribute('aria-pressed', X.mm[n]); X.g.media(+n, X.mm[n]); });
@@ -492,7 +517,7 @@
       });
 
       X.g = crearGrafico($('mtxChart'), o.currency === 'USD', true);
-      X.g.modo(X.modo); X.g.volumen(X.vol);
+      X.g.modo(X.modo); X.g.volumen(X.vol); X.g.cuadricula(X.grid);
       MM.forEach(function (m) { X.g.media(m[0], !!X.mm[m[0]]); });
       X.dib = Dibujos($('mtxBox'), X.g, true, estado);
       X.g.ch.subscribeCrosshairMove(leyenda);
