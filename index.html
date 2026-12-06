@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <script src="assets/elegancia/desazul.js?v=20261206p"></script>
+  <!-- sin destello del diseño viejo: la página queda oculta hasta que carga elegancia.css (que la muestra); tope 2,5 s -->
+  <style id="elAntiFlash">html:not([data-tema="claro"]){background:#06090f}body{opacity:0}</style>
+  <script>setTimeout(function(){var s=document.getElementById('elAntiFlash');if(s)s.remove();},2500);</script>
   <script>try{if(localStorage.getItem("mi_tema")==="claro"){document.documentElement.setAttribute("data-tema","claro");var c=JSON.parse(localStorage.getItem("mi_tema_css")||"null");if(c&&c.css){var s=document.createElement("style");s.id="temaCache";s.textContent=c.css;document.head.appendChild(s)}}}catch(e){}</script>
   <script>
   /* Primera pintura ya con el diseño nuevo (fix/carga-movil-bienvenida):
@@ -18714,7 +18717,7 @@ function closeQuiz(){var m=document.getElementById('quizModal');if(m) m.style.di
   <link rel="stylesheet" href="assets/flujo/flujo.css?v=20261206e" />
   <script defer src="assets/flujo/numeros.js?v=20261206e"></script>
   <script defer src="assets/flujo/buscador.js?v=20261206c"></script>
-  <link rel="stylesheet" href="assets/elegancia/elegancia.css?v=20261206m" />
+  <link rel="stylesheet" href="assets/elegancia/elegancia.css?v=20261206v" />
   <script defer src="assets/elegancia/elegancia.js?v=20261206u"></script>
   <script defer src="assets/university/university.js?v=20261127c"></script>
   
