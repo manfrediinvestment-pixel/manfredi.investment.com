@@ -24,7 +24,7 @@
   // serie de la cartera: % acumulado desde el inicio (con caché de 6 h para no recalcular en cada visita)
   function serieCartera() {
     try {
-      var c = JSON.parse(localStorage.getItem('el_curva2') || 'null');
+      var c = JSON.parse(localStorage.getItem('el_curva3') || 'null');
       if (c && c.d && c.d.length > 8 && Date.now() - c.t < 6 * 3600e3) return Promise.resolve(c);
     } catch (e) {}
     return new Promise(function (ok) {
@@ -38,7 +38,7 @@
           var P = m.portfolioPct, D = m.dates || [], i0 = 0; while (i0 < P.length && P[i0] == null) i0++;
           var d0 = D[i0], out = { t: Date.now(), d: P.slice(i0).map(function (v) { return +(+v).toFixed(2); }),
             desde: d0 instanceof Date ? d0.getTime() : null };
-          try { localStorage.setItem('el_curva2', JSON.stringify(out)); } catch (e) {}
+          try { localStorage.setItem('el_curva3', JSON.stringify(out)); } catch (e) {}
           ok(out);
         }).catch(function () { ok(null); });
       })();
