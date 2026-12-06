@@ -205,7 +205,7 @@
       var spx = s[s.length - 1];
       contar(document.getElementById('elCBig'), mine);
       var desde = d0 instanceof Date ? (d0.getDate() + ' de ' + MESES[d0.getMonth()] + (k === 'ini' ? ' de ' + d0.getFullYear() : '')) : '';
-      document.getElementById('elCSub').textContent = (k === 'ini' ? 'desde que la armé, el ' : 'desde el ') + desde + ', en dólares';
+      document.getElementById('elCSub').textContent = 'desde el ' + desde + ', en dólares, con compras reales';
       document.getElementById('elCSpx').textContent = isFinite(spx) ? pct(spx) : '—';
       var dif = mine - spx;
       var dd = document.getElementById('elCDif');
@@ -222,7 +222,18 @@
         el.textContent = pct(v * e); if (x < 1) requestAnimationFrame(paso);
       })(t0);
     }
+    function suave(a, n) { // ~n puntos: promedio por tramo, así la curva se lee y no serrucha
+      if (a.length <= n) return a;
+      var out = [], k = a.length / n;
+      for (var i = 0; i < n; i++) {
+        var sl = a.slice(Math.floor(i * k), Math.max(Math.floor(i * k) + 1, Math.floor((i + 1) * k))).filter(function (v) { return v != null; });
+        out.push(sl.length ? sl.reduce(function (x, y) { return x + y; }, 0) / sl.length : null);
+      }
+      out[out.length - 1] = a[a.length - 1];
+      return out;
+    }
     function grafico(p, s) {
+      p = suave(p, 48); s = suave(s, 48);
       var svg = document.getElementById('elCSvg'), W = 1000, H = 320, pad = 10;
       var all = p.concat(s).filter(function (v) { return v != null && isFinite(v); });
       var lo = Math.min.apply(null, all.concat([0])), hi = Math.max.apply(null, all.concat([0]));

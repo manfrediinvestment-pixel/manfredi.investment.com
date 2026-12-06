@@ -10,7 +10,7 @@
    No toca fotos, logos ni el video (no son colores de CSS). */
 (function () {
   'use strict';
-  var VER = 'dz3', KEY = 'el_desazul';
+  var VER = 'dz4', KEY = 'el_desazul';
   var cache = new Map();
 
   /* ---------------- el conversor de un color ---------------- */
@@ -69,6 +69,18 @@
     if (cache.size < 4000) cache.set(v, res);
     return res;
   }
+  // variables guardadas como tres números ("127, 176, 255") que después se usan en rgba(var(--c), .3)
+  var TRI = /^\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*$/;
+  function tripleta(v) {
+    var m = TRI.exec(v || ''); if (!m) return null;
+    var n = nuevo(+m[1], +m[2], +m[3], null); if (!n) return null;
+    return n.replace(/^rgba?\(|\)$/g, '').split(',').slice(0, 3).map(function (x) { return x.trim(); }).join(', ');
+  }
+  function enLinea(st) { // style="…" completo: colores + variables de tres números
+    var out = valor(st) || st, cambio = out !== st;
+    out = out.replace(/(--[\w-]+\s*:\s*)([\d\s,]+?)(?=\s*(;|$))/g, function (m0, a, b) { var t = tripleta(b); if (t) { cambio = true; return a + t; } return m0; });
+    return cambio ? out : null;
+  }
   window.elDesazul = valor;
 
   /* ---------------- 3. gráficos en canvas: todo color que se pinta pasa por acá ---------------- */
@@ -84,7 +96,7 @@
   } catch (e) {}
 
   /* ---------------- 1. hojas de estilo ---------------- */
-  var SKIP_SEL = /data-tema|\.bk3|\.spn(?![\w-])/; // modo claro lo maneja tema.js
+  var SKIP_SEL = /data-tema/; // modo claro lo maneja tema.js
   function reglas(list, out) {
     for (var i = 0; i < list.length; i++) {
       var r = list[i];
@@ -98,7 +110,8 @@
       for (var j = 0; j < st.length; j++) {
         var p = st[j];
         if (!/color|background|shadow|fill|stroke|border|outline|^--/.test(p)) continue;
-        var n = valor(st.getPropertyValue(p));
+        var raw = st.getPropertyValue(p);
+        var n = valor(raw) || (p.indexOf('--') === 0 ? tripleta(raw) : null);
         if (n) decl += p + ':' + n + (st.getPropertyPriority(p) ? ' !important' : '') + ';';
       }
       if (decl) out.push(r.selectorText + '{' + decl + '}');
@@ -143,7 +156,7 @@
     if (el.nodeType !== 1) return;
     if (el.closest && el.closest('[data-tema-fijo]')) return;
     var s = el.getAttribute('style');
-    if (s) { var n = valor(s); if (n) el.setAttribute('style', n); }
+    if (s) { var n = enLinea(s); if (n) el.setAttribute('style', n); }
     for (var i = 0; i < ATR.length; i++) {
       var a = el.getAttribute(ATR[i]); if (!a) continue;
       var m = valor(a); if (m) el.setAttribute(ATR[i], m);
