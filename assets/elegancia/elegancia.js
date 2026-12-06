@@ -152,7 +152,18 @@
     }
     if (quieto) pintar(performance.now());
     else {
-      var listo = function () { (window.requestIdleCallback || setTimeout)(arrancar, { timeout: 700 }); setTimeout(arrancar, 1400); };
+      // espera a que la página quede quieta: ~0,5 s seguidos sin cuadros largos (y con las letras cargadas);
+      // así la entrada nunca compite con el armado de la página. Tope: 3,5 s.
+      var listo = function () {
+        var inicio = performance.now(), prev = inicio, calmos = 0, letras = false;
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { letras = true; }); else letras = true;
+        (function mirar(now) {
+          if (arranco) return;
+          calmos = (now - prev < 25) ? calmos + 1 : 0; prev = now;
+          if ((calmos >= 28 && letras) || now - inicio > 3500) return arrancar();
+          requestAnimationFrame(mirar);
+        })(inicio);
+      };
       if (document.readyState === 'complete') listo(); else window.addEventListener('load', listo, { once: true });
       if ('IntersectionObserver' in window) new IntersectionObserver(function (es) {
         var v = es[0].isIntersecting; if (v && !vivo && arranco) { vivo = true; raf = requestAnimationFrame(lento); } else if (!v) { vivo = false; cancelAnimationFrame(raf); }
