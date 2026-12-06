@@ -8,66 +8,100 @@
   'use strict';
   var quieto = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ---------------- 1 + 2. portada ---------------- */
-  function portada() {
-    var hero = document.querySelector('.htx-hero');
-    if (!hero || hero.querySelector('.el-field')) return;
-    var glow = document.createElement('div'); glow.className = 'el-glow-top'; glow.setAttribute('aria-hidden', 'true');
-    var box = document.createElement('div'); box.className = 'el-field'; box.setAttribute('aria-hidden', 'true');
-    var cv = document.createElement('canvas'); box.appendChild(cv);
-    hero.insertBefore(box, hero.firstChild); hero.insertBefore(glow, hero.firstChild);
+  /* ---------------- 1 + 2. portada ----------------
+     La curva del fondo es la CARTERA MANFREDI real (misma serie que Portfolio), firmada con discreción.
+     Tres versiones para elegir (?portada=a|b|c): a = editorial centrada con campo de cuadraditos,
+     b = línea de luz a todo el ancho, c = dividida (título + curva a la izquierda, Lo último a la derecha). */
+  var VARIANTES = { a: 1, b: 1, c: 1 };
+  function variante() {
+    var q = (location.search.match(/[?&]portada=([abc])/) || [])[1];
+    try { if (q) sessionStorage.setItem('el_portada', q); else q = sessionStorage.getItem('el_portada'); } catch (e) {}
+    return VARIANTES[q] ? q : 'a';
+  }
+  var PORTADA = variante();
+  document.documentElement.setAttribute('data-portada', PORTADA);
 
-    var cue = document.createElement('a'); cue.className = 'el-cue'; cue.href = '#luFront';
-    cue.innerHTML = 'Lo último<i></i>';
-    cue.addEventListener('click', function (e) {
-      var t = document.getElementById('luFront'); if (!t) return;
-      e.preventDefault(); window.scrollTo({ top: t.getBoundingClientRect().top + scrollY - 110, behavior: quieto ? 'auto' : 'smooth' });
+  // serie de la cartera: % acumulado desde el inicio (con caché de 6 h para no recalcular en cada visita)
+  function serieCartera() {
+    try {
+      var c = JSON.parse(localStorage.getItem('el_curva') || 'null');
+      if (c && c.d && c.d.length > 8 && Date.now() - c.t < 6 * 3600e3) return Promise.resolve(c);
+    } catch (e) {}
+    return new Promise(function (ok) {
+      var intentos = 0;
+      (function ir() {
+        if (typeof mfGetWindows !== 'function' || typeof mfBuildPerformanceSeries !== 'function') { if (++intentos < 20) setTimeout(ir, 500); else ok(null); return; }
+        var w = null; mfGetWindows().forEach(function (x) { if (x.key === '1y') w = x; });
+        if (!w) return ok(null);
+        mfBuildPerformanceSeries(w.portfolioDays, w.portfolioDays, 'month').then(function (m) {
+          if (!m || m.dataUnavailable) return ok(null);
+          var P = m.portfolioPct, D = m.dates || [], i0 = 0; while (i0 < P.length && P[i0] == null) i0++;
+          var d0 = D[i0], out = { t: Date.now(), d: P.slice(i0).map(function (v) { return +(+v).toFixed(2); }),
+            desde: d0 instanceof Date ? d0.getTime() : null };
+          try { localStorage.setItem('el_curva', JSON.stringify(out)); } catch (e) {}
+          ok(out);
+        }).catch(function () { ok(null); });
+      })();
     });
-    var lead = hero.querySelector('.htx-hero__lead'); if (lead) lead.appendChild(cue);
-
-    var ctx = cv.getContext('2d'), W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var CEL = 6, GAP = 3, cols = 0, rows = 0, linea = [], chispas = [], t0 = performance.now(), vivo = true, raf = 0;
-    // curva de mercado fija (siempre la misma): sube con tropiezos, como un índice en el largo plazo
-    function curva(n) {
-      var s = 7, out = [], v = .62;
-      function rnd() { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }
-      for (var i = 0; i < n; i++) {
-        v += (rnd() - .54) * .055 - .0045 + Math.sin(i / 9) * .006;
-        if (i === Math.floor(n * .58)) v += .09; // una caída
-        v = Math.max(.18, Math.min(.86, v));
-        out.push(v);
-      }
-      return out;
+  }
+  // remuestrea a n puntos (interpolación lineal) y suaviza con promedio móvil corto
+  function remuestrear(a, n, ven) {
+    var out = [];
+    for (var i = 0; i < n; i++) {
+      var x = i * (a.length - 1) / Math.max(1, n - 1), j = Math.floor(x), f = x - j;
+      out.push(a[j] + ((a[j + 1] != null ? a[j + 1] : a[j]) - a[j]) * f);
     }
+    if (!ven) return out;
+    return out.map(function (v, i) { var s = 0, k = 0; for (var d = -ven; d <= ven; d++) { var y = out[i + d]; if (y != null) { s += y; k++; } } return s / k; });
+  }
+  var MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  function firma(serie) {
+    var el = document.createElement('a'); el.className = 'el-firma'; el.href = '#portfolio';
+    var d = serie && serie.desde ? new Date(serie.desde) : null;
+    el.innerHTML = '<i></i><span>Cartera Manfredi</span><small>la curva del fondo es real' + (d ? ', desde ' + MES[d.getMonth()] + ' ' + d.getFullYear() : '') + '</small>';
+    el.addEventListener('click', function (e) {
+      e.preventDefault(); location.hash = '#portfolio';
+      setTimeout(function () { if (typeof window.pfShowView === 'function') window.pfShowView('manfredi'); }, 250);
+    });
+    return el;
+  }
+
+  /* campo de cuadraditos que dibuja la curva (versiones a y c) */
+  function campo(box, serie, band) {
+    var cv = document.createElement('canvas'); box.appendChild(cv);
+    var ctx = cv.getContext('2d'), W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var CEL = 6, GAP = 3, cols = 0, rows = 0, linea = [], chispas = [], t0 = performance.now(), vivo = true, raf = 0, fin = null;
+    var tag = firma(serie); box.appendChild(tag);
     function medir() {
-      var r = box.getBoundingClientRect(); W = r.width; H = r.height;
+      var r = box.getBoundingClientRect(); W = r.width; H = r.height; if (!W || !H) return;
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       var paso = CEL + GAP; cols = Math.ceil(W / paso); rows = Math.ceil(H / paso);
-      linea = curva(cols).map(function (v) { return Math.round(v * rows); });
-      chispas = []; for (var i = 0; i < Math.round(cols * .9); i++) chispas.push({ c: Math.floor(Math.random() * cols), r: Math.floor(Math.random() * rows), f: Math.random() * 6.28, v: .4 + Math.random() * 1.2 });
+      var v = remuestrear(serie.d, cols, 2), lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), rg = (hi - lo) || 1;
+      linea = v.map(function (x) { return Math.round((band[1] - (x - lo) / rg * (band[1] - band[0])) * rows); });
+      chispas = []; for (var i = 0; i < Math.round(cols * .7); i++) chispas.push({ c: Math.floor(Math.random() * cols), r: Math.floor(Math.random() * rows), f: Math.random() * 6.28, v: .4 + Math.random() * 1.2 });
+      var lc = cols - 1; fin = { x: lc * paso + CEL / 2, y: linea[lc] * paso };
+      tag.style.left = Math.min(fin.x, W - 4) + 'px'; tag.style.top = fin.y + 'px';
     }
     function pintar(now) {
+      if (!cols) return;
       var t = (now - t0) / 1000, paso = CEL + GAP;
-      var avance = quieto ? cols : Math.min(cols, Math.floor(cols * Math.min(1, t / 2.4)));
+      var avance = quieto ? cols : Math.min(cols, Math.floor(cols * Math.min(1, t / 2.6)));
       ctx.clearRect(0, 0, W, H);
       for (var c = 0; c < avance; c++) {
         var top = linea[c], x = c * paso;
-        // la línea: dos cuadraditos crema
-        ctx.fillStyle = 'rgba(239,230,210,.42)'; ctx.fillRect(x, top * paso, CEL, CEL);
-        // el área debajo: se apaga hacia abajo
-        for (var r = top + 1; r < rows; r += 1) {
-          var a = .07 * (1 - (r - top) / (rows - top + 4));
-          if (a < .01) break;
-          if ((r + c) % 2) continue; // trama: un cuadradito sí y uno no
+        ctx.fillStyle = 'rgba(239,230,210,.5)'; ctx.fillRect(x, top * paso, CEL, CEL);
+        for (var r = top + 1; r < rows; r++) {
+          var a = .075 * (1 - (r - top) / (rows - top + 4)); if (a < .01) break;
+          if ((r + c) % 2) continue;
           ctx.fillStyle = 'rgba(230,207,156,' + a.toFixed(3) + ')'; ctx.fillRect(x, r * paso, CEL, CEL);
         }
       }
-      // chispas: cuadraditos sueltos que titilan arriba de la curva
       for (var i = 0; i < chispas.length; i++) {
         var k = chispas[i]; if (k.c >= avance || k.r >= linea[k.c]) continue;
-        var al = quieto ? .05 : (Math.sin(t * k.v + k.f) + 1) * .045;
+        var al = quieto ? .04 : (Math.sin(t * k.v + k.f) + 1) * .04;
         ctx.fillStyle = 'rgba(244,241,234,' + al.toFixed(3) + ')'; ctx.fillRect(k.c * paso, k.r * paso, CEL, CEL);
       }
+      if (avance >= cols) tag.classList.add('on');
       if (!quieto && vivo) raf = requestAnimationFrame(lento);
     }
     var ult = 0;
@@ -78,8 +112,76 @@
       if ('IntersectionObserver' in window) new IntersectionObserver(function (es) {
         var v = es[0].isIntersecting; if (v && !vivo) { vivo = true; raf = requestAnimationFrame(lento); } else if (!v) { vivo = false; cancelAnimationFrame(raf); }
       }).observe(box);
-    }
+    } else tag.classList.add('on');
     var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { medir(); pintar(performance.now()); }, 150); });
+  }
+
+  /* línea de luz (versión b): curva suave, con brillo y área que se apaga */
+  function luz(box, serie) {
+    var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('preserveAspectRatio', 'none'); box.appendChild(svg);
+    var tag = firma(serie); box.appendChild(tag);
+    function dibujar() {
+      var r = box.getBoundingClientRect(), W = r.width, H = r.height; if (!W || !H) return;
+      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+      var n = 90, v = remuestrear(serie.d, n, 3), lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), rg = (hi - lo) || 1;
+      var pts = v.map(function (x, i) { return [i * W / (n - 1), H * (.9 - (x - lo) / rg * .42)]; });
+      var d = 'M' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1);
+      for (var i = 0; i < pts.length - 1; i++) { // Catmull-Rom → Bézier
+        var p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+        d += 'C' + (p1[0] + (p2[0] - p0[0]) / 6).toFixed(1) + ' ' + (p1[1] + (p2[1] - p0[1]) / 6).toFixed(1) + ',' +
+          (p2[0] - (p3[0] - p1[0]) / 6).toFixed(1) + ' ' + (p2[1] - (p3[1] - p1[1]) / 6).toFixed(1) + ',' + p2[0].toFixed(1) + ' ' + p2[1].toFixed(1);
+      }
+      var e = pts[pts.length - 1];
+      svg.innerHTML = '<defs><linearGradient id="elLz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#efe6d2" stop-opacity=".16"/><stop offset="1" stop-color="#efe6d2" stop-opacity="0"/></linearGradient>' +
+        '<linearGradient id="elLzS" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#efe6d2" stop-opacity="0"/><stop offset=".18" stop-color="#efe6d2" stop-opacity=".9"/><stop offset="1" stop-color="#fff8e8"/></linearGradient></defs>' +
+        '<path class="el-lz__a" d="' + d + 'L' + W + ' ' + H + 'L0 ' + H + 'Z" fill="url(#elLz)"/>' +
+        '<path class="el-lz__g" d="' + d + '" pathLength="1"/>' +
+        '<path class="el-lz__l" d="' + d + '" pathLength="1" stroke="url(#elLzS)"/>' +
+        '<circle class="el-lz__p" cx="' + e[0].toFixed(1) + '" cy="' + e[1].toFixed(1) + '" r="4"/>';
+      tag.style.left = (W - 4) + 'px'; tag.style.top = e[1] + 'px';
+      svg.classList.remove('dibuja'); void svg.getBoundingClientRect(); svg.classList.add('dibuja');
+      setTimeout(function () { tag.classList.add('on'); }, quieto ? 0 : 2200);
+    }
+    dibujar();
+    var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(dibujar, 200); });
+  }
+
+  function portada() {
+    var hero = document.querySelector('.htx-hero');
+    if (!hero || hero.querySelector('.el-field')) return;
+    var lead = hero.querySelector('.htx-hero__lead');
+    var desk = window.matchMedia && matchMedia('(min-width: 1100px)').matches;
+    var glow = document.createElement('div'); glow.className = 'el-glow-top'; glow.setAttribute('aria-hidden', 'true');
+    hero.insertBefore(glow, hero.firstChild);
+    var box = document.createElement('div');
+    if (PORTADA === 'c' && desk) { box.className = 'el-curvebox'; if (lead) lead.appendChild(box); }
+    else { box.className = 'el-field el-field--' + PORTADA; hero.insertBefore(box, glow.nextSibling); }
+
+    if (PORTADA !== 'c') {
+      var cue = document.createElement('a'); cue.className = 'el-cue'; cue.href = '#luFront';
+      cue.innerHTML = 'Lo último<i></i>';
+      cue.addEventListener('click', function (e) {
+        var t = document.getElementById('luFront'); if (!t) return;
+        e.preventDefault(); window.scrollTo({ top: t.getBoundingClientRect().top + scrollY - 110, behavior: quieto ? 'auto' : 'smooth' });
+      });
+      if (lead) lead.appendChild(cue);
+    }
+    serieCartera().then(function (s) {
+      if (!s) return; // sin datos: queda el fondo limpio, sin curva inventada
+      box.classList.add('con-curva');
+      if (PORTADA === 'b' && desk) luz(box, s); else campo(box, s, PORTADA === 'c' && desk ? [.12, .78] : [.46, .9]);
+    });
+    if (/[?&]portada=/.test(location.search)) selector();
+  }
+  // selector para comparar las tres versiones (solo aparece si se entra con ?portada=)
+  function selector() {
+    var n = document.createElement('nav'); n.className = 'el-sel'; n.setAttribute('aria-label', 'Versiones de la portada');
+    n.innerHTML = '<span>Portada</span>' + ['a', 'b', 'c'].map(function (k) {
+      var nom = { a: 'A · Editorial', b: 'B · Línea de luz', c: 'C · Dividida' }[k];
+      return '<a href="?portada=' + k + '#inicio"' + (k === PORTADA ? ' class="on" aria-current="true"' : '') + '>' + nom + '</a>';
+    }).join('');
+    document.body.appendChild(n);
   }
 
   /* ---------------- 3. luz que sigue al mouse ---------------- */
@@ -126,145 +228,9 @@
   }
 
 
-  /* ---------------- 5. la Cartera Manfredi en la portada (reemplaza las 4 cotizaciones) ----------------
-     Solo rendimiento contra el S&P 500, nunca la composición. Usa la misma serie que la sección Portfolio
-     (mfBuildPerformanceSeries) y el mismo número oficial (retorno Modified Dietz). */
-  var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-  function pct(v, dec) { return (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(dec == null ? 1 : dec).replace('.', ',') + '%'; }
-  function cartera() {
-    var hero = document.querySelector('.htx-hero'), lead = hero && hero.querySelector('.htx-hero__lead');
-    if (!lead || document.getElementById('elCartera')) return;
-    var box = document.createElement('section'); box.className = 'el-cartera'; box.id = 'elCartera';
-    box.setAttribute('aria-label', 'Rendimiento de la Cartera Manfredi Investment');
-    box.innerHTML =
-      '<div class="el-c__top">' +
-        '<p class="el-c__k"><span class="el-c__dot"></span>Cartera Manfredi Investment · real, con plata propia</p>' +
-        '<div class="el-c__tabs" role="tablist" aria-label="Período">' +
-          '<button type="button" role="tab" data-w="1m">1 mes</button>' +
-          '<button type="button" role="tab" data-w="ytd">En el año</button>' +
-          '<button type="button" role="tab" data-w="ini" class="on" aria-selected="true">Desde el inicio</button>' +
-        '</div>' +
-      '</div>' +
-      '<div class="el-c__body">' +
-        '<div class="el-c__nums">' +
-          '<b class="el-c__big" id="elCBig">—</b>' +
-          '<p class="el-c__sub" id="elCSub">Cargando el rendimiento…</p>' +
-          '<dl class="el-c__vs">' +
-            '<div><dt>S&amp;P 500, mismo período</dt><dd id="elCSpx">—</dd></div>' +
-            '<div><dt>Diferencia</dt><dd id="elCDif">—</dd></div>' +
-          '</dl>' +
-          '<div class="el-c__cta">' +
-            '<a href="#portfolio" class="el-c__btn" data-el-mf>Ver la cartera completa<i aria-hidden="true">›</i></a>' +
-            '<a href="#portfolio" class="el-c__lnk">Armá y medí la tuya</a>' +
-          '</div>' +
-        '</div>' +
-        '<figure class="el-c__chart" aria-hidden="true"><svg id="elCSvg" preserveAspectRatio="none"></svg>' +
-          '<figcaption><span class="el-c__lg el-c__lg--m">Cartera Manfredi</span><span class="el-c__lg el-c__lg--s">S&amp;P 500</span></figcaption></figure>' +
-      '</div>';
-    lead.appendChild(box);
-    box.querySelector('[data-el-mf]').addEventListener('click', function (e) {
-      e.preventDefault(); location.hash = '#portfolio';
-      setTimeout(function () { if (typeof window.pfShowView === 'function') window.pfShowView('manfredi'); }, 250);
-    });
-    var tabs = box.querySelectorAll('.el-c__tabs button');
-    tabs.forEach(function (b) {
-      b.addEventListener('click', function () {
-        tabs.forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on ? 'true' : 'false'); });
-        cargar(b.getAttribute('data-w'));
-      });
-    });
-
-    var memo = {}, visto = false, pedido = 'ini';
-    function ventana(k) {
-      if (typeof mfGetWindows !== 'function') return null;
-      var ws = mfGetWindows(), w = null;
-      ws.forEach(function (x) { if (x.key === (k === 'ini' ? '1y' : k)) w = x; });
-      if (!w) return null;
-      if (k === 'ini') { // desde el inicio: el S&P en el mismo tramo que la cartera
-        w = { key: 'ini', portfolioDays: w.portfolioDays, benchDays: w.portfolioDays, granularity: 'month' };
-      }
-      return w;
-    }
-    function cargar(k) {
-      pedido = k;
-      if (memo[k]) return pintar(memo[k], k);
-      var w = ventana(k);
-      if (!w || typeof mfBuildPerformanceSeries !== 'function') return setTimeout(function () { cargar(k); }, 800);
-      mfBuildPerformanceSeries(w.portfolioDays, w.benchDays, w.granularity).then(function (m) {
-        if (!m || m.dataUnavailable) { document.getElementById('elCSub').textContent = 'El rendimiento se actualiza en unos minutos.'; return; }
-        memo[k] = m; if (pedido === k) pintar(m, k);
-      }).catch(function () {});
-    }
-    function pintar(m, k) {
-      var P = m.portfolioPct, S = m.benchPct, D = m.dates || [];
-      var i0 = 0; while (i0 < P.length && P[i0] == null) i0++;
-      var p = P.slice(i0), sRaw = S.slice(i0), d0 = D[i0], d1 = D[D.length - 1];
-      var sBase = sRaw[0] == null ? 0 : sRaw[0];
-      var s = sRaw.map(function (v) { return v == null ? null : ((1 + v / 100) / (1 + sBase / 100) - 1) * 100; });
-      var mine = isFinite(m.totalReturn) ? m.totalReturn : p[p.length - 1];
-      var spx = s[s.length - 1];
-      contar(document.getElementById('elCBig'), mine);
-      var desde = d0 instanceof Date ? (d0.getDate() + ' de ' + MESES[d0.getMonth()] + (k === 'ini' ? ' de ' + d0.getFullYear() : '')) : '';
-      document.getElementById('elCSub').textContent = 'desde el ' + desde + ', en dólares, con compras reales';
-      document.getElementById('elCSpx').textContent = isFinite(spx) ? pct(spx) : '—';
-      var dif = mine - spx;
-      var dd = document.getElementById('elCDif');
-      dd.textContent = isFinite(dif) ? (dif >= 0 ? '+' : '−') + Math.abs(dif).toFixed(1).replace('.', ',') + ' pp' : '—';
-      dd.className = dif >= 0 ? 'up' : 'dn';
-      grafico(p, s);
-    }
-    function contar(el, v) {
-      if (!isFinite(v)) { el.textContent = '—'; return; }
-      if (quieto) { el.textContent = pct(v); return; }
-      var t0 = performance.now(), dur = 1300;
-      (function paso(now) {
-        var x = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - x, 4);
-        el.textContent = pct(v * e); if (x < 1) requestAnimationFrame(paso);
-      })(t0);
-    }
-    function suave(a, n) { // ~n puntos: promedio por tramo, así la curva se lee y no serrucha
-      if (a.length <= n) return a;
-      var out = [], k = a.length / n;
-      for (var i = 0; i < n; i++) {
-        var sl = a.slice(Math.floor(i * k), Math.max(Math.floor(i * k) + 1, Math.floor((i + 1) * k))).filter(function (v) { return v != null; });
-        out.push(sl.length ? sl.reduce(function (x, y) { return x + y; }, 0) / sl.length : null);
-      }
-      out[out.length - 1] = a[a.length - 1];
-      return out;
-    }
-    function grafico(p, s) {
-      p = suave(p, 48); s = suave(s, 48);
-      var svg = document.getElementById('elCSvg'), W = 1000, H = 320, pad = 10;
-      var all = p.concat(s).filter(function (v) { return v != null && isFinite(v); });
-      var lo = Math.min.apply(null, all.concat([0])), hi = Math.max.apply(null, all.concat([0]));
-      var rg = (hi - lo) || 1; lo -= rg * .08; hi += rg * .08;
-      function X(i, n) { return pad + i * (W - 2 * pad) / Math.max(1, n - 1); }
-      function Y(v) { return H - pad - (v - lo) / (hi - lo) * (H - 2 * pad); }
-      function path(a) { var d = '', n = a.length; a.forEach(function (v, i) { if (v == null) return; d += (d ? 'L' : 'M') + X(i, n).toFixed(1) + ' ' + Y(v).toFixed(1); }); return d; }
-      var dp = path(p), ds = path(s), n = p.length;
-      var area = dp + 'L' + X(n - 1, n).toFixed(1) + ' ' + (H - pad) + 'L' + X(0, n).toFixed(1) + ' ' + (H - pad) + 'Z';
-      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-      svg.innerHTML =
-        '<defs><linearGradient id="elCg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#efe6d2" stop-opacity=".22"/><stop offset="1" stop-color="#efe6d2" stop-opacity="0"/></linearGradient></defs>' +
-        '<line x1="0" x2="' + W + '" y1="' + Y(0).toFixed(1) + '" y2="' + Y(0).toFixed(1) + '" class="el-c__zero"/>' +
-        '<path d="' + area + '" fill="url(#elCg)" class="el-c__area"/>' +
-        '<path d="' + ds + '" class="el-c__ls" pathLength="1"/>' +
-        '<path d="' + dp + '" class="el-c__lm" pathLength="1"/>' +
-        '<circle cx="' + X(n - 1, n).toFixed(1) + '" cy="' + Y(p[n - 1]).toFixed(1) + '" r="5" class="el-c__pt"/>';
-      svg.classList.remove('dibuja'); void svg.getBoundingClientRect(); svg.classList.add('dibuja');
-    }
-    // se pide cuando la portada está a la vista (no frena la carga)
-    function arrancar() { if (visto) return; visto = true; cargar('ini'); }
-    if ('IntersectionObserver' in window) {
-      var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { io.disconnect(); setTimeout(arrancar, 300); } });
-      io.observe(box);
-    } else setTimeout(arrancar, 1500);
-  }
-
   function iniciar() {
     if (!document.documentElement.classList.contains('ml-on') && innerWidth >= 1100) { /* el menú todavía no se armó */ }
     try { portada(); } catch (e) {}
-    try { cartera(); } catch (e) {}
     try { luz(); } catch (e) {}
     try { despliegues(); } catch (e) {}
   }
