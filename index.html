@@ -6290,7 +6290,13 @@
     .pf-perf-foot { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: rgb(255,255,255); margin-top: 4px; }
     .pf-perf-flow { display: inline-flex; align-items: center; gap: 7px; }
     .pf-perf-flow i { width: 8px; height: 8px; background: var(--gold); transform: rotate(45deg); display: inline-block; }
-    .mf-comp-split { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+    .mf-comp-split { display: block; }
+    /* rendimiento 2/3 + peso de cada activo 1/3, lado a lado */
+    .mf-top { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 18px; align-items: stretch; }
+    .mf-top > .pf-card { margin-bottom: 0; min-width: 0; }
+    .mf-top + .pf-card { margin-top: 18px; }
+    .mf-top__pesos .pfx-w { grid-template-columns: 26px 54px 1fr 50px; }
+    @media (max-width: 1000px) { .mf-top { grid-template-columns: minmax(0, 1fr); } }
     .mf-comp-pie { position: sticky; top: 90px; padding-left: 26px; border-left: 1px solid rgba(255,255,255,.09); }
     .mf-comp-pie__lbl { font-size: 11px; font-weight: 600; letter-spacing: normal; color: rgb(255,255,255); margin-bottom: 12px; }
     @media (max-width: 900px) {
@@ -6478,6 +6484,7 @@
           <button type="button" class="mf-back" data-pfview-go="tuyo">&larr; Volver a tu portafolio</button>
           <h2 class="pf-sec-title">Cartera Manfredi Investment</h2>
         </div>
+        <div class="mf-top">
         <div class="pf-card">
           <h2 class="pf-metrics-label" style="margin-bottom:14px;">Rendimiento real vs S&amp;P 500<button type="button" class="pfx-i" aria-label="Cómo se calcula" data-tip="Incluye únicamente las posiciones en acciones y CEDEARs de mi cartera personal &mdash; no incluye el fondo común de inversión ni el efectivo. En YTD y 1 año, el % de &quot;Mi cartera&quot; es proyectado: no es lo que la cartera rindió en ese período completo (todavía no existía desde el inicio), sino el ritmo de rendimiento actual llevado a esa ventana.">i</button></h2>
           <div class="mkt-tabs mf-window-tabs" id="mfWindowTabs">
@@ -6492,15 +6499,17 @@
           <div class="brk-heat" id="mfHeat"></div>
           
         </div>
+        <aside class="pf-card mf-top__pesos" aria-label="Peso de cada activo en la cartera">
+          <h2 class="pf-metrics-label" style="margin-bottom:14px;">Peso de cada activo</h2>
+          <div id="mfPieWrap"></div>
+        </aside>
+        </div>
 
         <div class="pf-card" id="mfCompWrapper" style="position:relative;">
           <h2 class="pf-metrics-label" style="margin-bottom:14px;">Composición de la cartera</h2>
           <div class="mf-comp-split">
             <div id="mfCompGrid"></div>
-            <aside class="mf-comp-pie" aria-label="Peso de cada activo en la cartera">
-              <div class="mf-comp-pie__lbl">Peso de cada activo</div>
-              <div id="mfPieWrap"></div>
-            </aside>
+
           </div>
         </div>
       </div>
