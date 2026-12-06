@@ -366,3 +366,35 @@ html.ml-on a.el-cue, a.el-cue { color: var(--el-cream) !important; font: 500 13p
 }
 .el-sel a { white-space: nowrap; }
 @media (max-width: 600px) { .el-sel a b { display: none; } }
+
+/* ---------- A elegida: botón "Manfredi Portfolio" y punto vivo al final de la curva ---------- */
+.el-mp { order: 3; justify-self: center; align-self: start; position: relative; overflow: hidden; isolation: isolate;
+  display: inline-flex; align-items: center; gap: 14px; margin-top: 46px; padding: 7px 7px 7px 22px; border-radius: 16px;
+  background: var(--el-cream); color: #0b0d12 !important; text-decoration: none; font: 500 17px/1 var(--el-sans); letter-spacing: -.01em;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.25) inset, 0 18px 50px -18px rgba(239,230,210,.45);
+  transition: transform .5s var(--el-ease), box-shadow .5s var(--el-ease); }
+.el-mp__dot { width: 8px; height: 8px; border-radius: 50%; background: #2f9e67; box-shadow: 0 0 0 0 rgba(47,158,103,.5); animation: elVivo 2.4s var(--el-ease) infinite; }
+.el-mp i { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 11px; background: #0b0d12; transition: transform .5s var(--el-ease); }
+.el-mp i svg { width: 18px; height: 18px; fill: none; stroke: var(--el-cream); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.el-mp::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: translateX(-110%); pointer-events: none;
+  background: linear-gradient(100deg, transparent 35%, rgba(255,255,255,.7) 50%, transparent 65%); }
+@media (hover: hover) {
+  .el-mp:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px rgba(255,255,255,.35) inset, 0 26px 60px -18px rgba(239,230,210,.6); }
+  .el-mp:hover i { transform: translateX(3px); }
+  .el-mp:hover::before { transform: translateX(110%); transition: transform 1s var(--el-ease); }
+}
+.el-mp:active { transform: scale(.98); }
+.el-mp:focus-visible { outline: 2px solid var(--el-cream) !important; outline-offset: 4px !important; }
+@keyframes elVivo { 0% { box-shadow: 0 0 0 0 rgba(47,158,103,.5); } 70%, 100% { box-shadow: 0 0 0 9px rgba(47,158,103,0); } }
+.el-punto { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #fff8e8; opacity: 0;
+  box-shadow: 0 0 12px rgba(255,248,232,.9); transition: opacity 1s var(--el-ease); pointer-events: none; }
+.el-punto.on { opacity: 1; animation: elLatido 2.8s var(--el-ease) infinite; }
+@media (min-width: 1100px) {
+  html[data-portada="a"].ml-on .htx-hero[data-lu="a"] .el-cue { margin-top: clamp(130px, 21vh, 220px) !important; }
+}
+@media (max-width: 1099px) {
+  .el-mp { justify-self: start; margin: 26px 0 8px; font-size: 16px; padding-left: 18px; }
+  .el-mp i { width: 38px; height: 38px; }
+}
+@media (max-width: 720px) { html.ml-on .htx-hero[data-lu="a"] .el-mp { order: 3; align-self: flex-start; } }
+@media (prefers-reduced-motion: reduce) { .el-mp__dot, .el-punto.on { animation: none; } }

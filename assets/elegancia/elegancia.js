@@ -66,53 +66,78 @@
     return el;
   }
 
-  /* campo de cuadraditos que dibuja la curva (versiones a y c) */
+  /* campo de cuadraditos que dibuja la curva (versiones a y c)
+     Entrada: cada columna se levanta desde abajo, en escalera de izquierda a derecha, y la punta de la
+     curva destella al llegar. Después nunca queda quieto: una ola de luz recorre la curva, la trama
+     respira en diagonal y chispas sueltas suben despacio. Se pausa fuera de pantalla. */
+  var realce = 0; // sube cuando el mouse está sobre el botón "Manfredi Portfolio"
   function campo(box, serie, band) {
     var cv = document.createElement('canvas'); box.appendChild(cv);
+    var punto = document.createElement('span'); punto.className = 'el-punto'; box.appendChild(punto);
     var ctx = cv.getContext('2d'), W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var CEL = 6, GAP = 3, cols = 0, rows = 0, linea = [], chispas = [], t0 = performance.now(), vivo = true, raf = 0, fin = null;
-    var tag = firma(serie); box.appendChild(tag);
+    var CEL = 6, GAP = 3, PASO = CEL + GAP, cols = 0, rows = 0, linea = [], chispas = [], t0 = performance.now(), vivo = true, raf = 0, r0 = 0;
+    function nuevaChispa(c) { return { c: c == null ? Math.floor(Math.random() * cols) : c, y: 0, v: .25 + Math.random() * .5, f: Math.random() * 6.28, vida: 0, dur: 3 + Math.random() * 4 }; }
     function medir() {
       var r = box.getBoundingClientRect(); W = r.width; H = r.height; if (!W || !H) return;
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      var paso = CEL + GAP; cols = Math.ceil(W / paso); rows = Math.ceil(H / paso);
+      cols = Math.ceil(W / PASO); rows = Math.ceil(H / PASO);
       var v = remuestrear(serie.d, cols, 2), lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), rg = (hi - lo) || 1;
       linea = v.map(function (x) { return Math.round((band[1] - (x - lo) / rg * (band[1] - band[0])) * rows); });
-      chispas = []; for (var i = 0; i < Math.round(cols * .7); i++) chispas.push({ c: Math.floor(Math.random() * cols), r: Math.floor(Math.random() * rows), f: Math.random() * 6.28, v: .4 + Math.random() * 1.2 });
-      var lc = cols - 1; fin = { x: lc * paso + CEL / 2, y: linea[lc] * paso };
-      tag.style.left = Math.min(fin.x, W - 4) + 'px'; tag.style.top = fin.y + 'px';
+      chispas = []; for (var i = 0; i < Math.round(cols * .45); i++) { var k = nuevaChispa(); k.y = linea[k.c] - Math.random() * linea[k.c]; k.vida = Math.random() * k.dur; chispas.push(k); }
+      var lc = cols - 1; punto.style.left = (lc * PASO + CEL / 2) + 'px'; punto.style.top = (linea[lc] * PASO + CEL / 2) + 'px';
     }
+    function ease(x) { return x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 3); }
     function pintar(now) {
       if (!cols) return;
-      var t = (now - t0) / 1000, paso = CEL + GAP;
-      var avance = quieto ? cols : Math.min(cols, Math.floor(cols * Math.min(1, t / 2.6)));
+      var t = quieto ? 99 : (now - t0) / 1000, dt = Math.min(.1, (now - (pintar.u || now)) / 1000); pintar.u = now;
       ctx.clearRect(0, 0, W, H);
-      for (var c = 0; c < avance; c++) {
-        var top = linea[c], x = c * paso;
-        ctx.fillStyle = 'rgba(239,230,210,.5)'; ctx.fillRect(x, top * paso, CEL, CEL);
-        for (var r = top + 1; r < rows; r++) {
-          var a = .075 * (1 - (r - top) / (rows - top + 4)); if (a < .01) break;
+      var ola = ((t - 3.2) % 7.5) / 7.5 * (cols + 40) - 20; // posición de la ola de luz (en columnas)
+      realce += ((pintar.hover ? 1 : 0) - realce) * .08;
+      for (var c = 0; c < cols; c++) {
+        var top = linea[c], x = c * PASO, alto = rows - top;
+        var p = ease((t - .15 - c * .011) / 1.1);       // cuánto se levantó esta columna
+        if (p <= 0) continue;
+        var dOla = (c - ola) / 7, luzOla = t > 3.2 ? Math.exp(-dOla * dOla) : 0;
+        var tope = rows - Math.ceil(alto * p);           // hasta dónde llegó desde abajo
+        for (var r = Math.max(top + 1, tope); r < rows; r++) {
           if ((r + c) % 2) continue;
-          ctx.fillStyle = 'rgba(230,207,156,' + a.toFixed(3) + ')'; ctx.fillRect(x, r * paso, CEL, CEL);
+          var prof = (r - top) / (alto + 4);
+          var a = .085 * (1 - prof);
+          if (a < .008) break;
+          a *= 1 + .35 * Math.sin(t * .9 - c * .18 + r * .32);        // la trama respira en diagonal
+          a += luzOla * .09 * (1 - prof * 1.6) + realce * .05 * (1 - prof);
+          if (a <= .006) continue;
+          ctx.fillStyle = 'rgba(230,207,156,' + Math.min(.4, a).toFixed(3) + ')'; ctx.fillRect(x, r * PASO, CEL, CEL);
+        }
+        if (p >= .98) {                                   // la punta de la curva: destella al llegar
+          var llego = t - (.15 + c * .011 + 1.1), flash = Math.max(0, 1 - llego / .7);
+          var al = .46 + flash * .5 + luzOla * .5 + realce * .35;
+          ctx.fillStyle = 'rgba(244,241,234,' + Math.min(1, al).toFixed(3) + ')'; ctx.fillRect(x, top * PASO, CEL, CEL);
+          if (luzOla > .3 || flash > .3) { ctx.fillStyle = 'rgba(244,241,234,' + (Math.max(luzOla, flash) * .14).toFixed(3) + ')'; ctx.fillRect(x, (top - 1) * PASO, CEL, CEL); }
         }
       }
+      // chispas: nacen sobre la curva y suben despacio mientras se apagan
       for (var i = 0; i < chispas.length; i++) {
-        var k = chispas[i]; if (k.c >= avance || k.r >= linea[k.c]) continue;
-        var al = quieto ? .04 : (Math.sin(t * k.v + k.f) + 1) * .04;
-        ctx.fillStyle = 'rgba(244,241,234,' + al.toFixed(3) + ')'; ctx.fillRect(k.c * paso, k.r * paso, CEL, CEL);
+        var k = chispas[i]; k.vida += dt; k.y -= k.v * dt * 2.2;
+        if (k.vida > k.dur || k.y < 0) { chispas[i] = k = nuevaChispa(); k.y = linea[k.c] - 1; }
+        var pc = ease((t - .15 - k.c * .011) / 1.1); if (pc < 1) continue;
+        var vida = k.vida / k.dur, al2 = Math.sin(vida * Math.PI) * .16 * (.6 + .4 * Math.sin(t * 2 + k.f));
+        if (al2 <= .01) continue;
+        ctx.fillStyle = 'rgba(244,241,234,' + al2.toFixed(3) + ')'; ctx.fillRect(k.c * PASO, Math.round(k.y) * PASO, CEL, CEL);
       }
-      if (avance >= cols) tag.classList.add('on');
+      if (t > .15 + cols * .011 + 1.1) punto.classList.add('on');
       if (!quieto && vivo) raf = requestAnimationFrame(lento);
     }
     var ult = 0;
-    function lento(now) { if (now - ult < 50) { raf = requestAnimationFrame(lento); return; } ult = now; pintar(now); }
+    function lento(now) { if (now - ult < 33) { raf = requestAnimationFrame(lento); return; } ult = now; pintar(now); }
+    campo.hover = function (v) { pintar.hover = v; };
     medir(); pintar(performance.now());
     if (!quieto) {
       raf = requestAnimationFrame(lento);
       if ('IntersectionObserver' in window) new IntersectionObserver(function (es) {
         var v = es[0].isIntersecting; if (v && !vivo) { vivo = true; raf = requestAnimationFrame(lento); } else if (!v) { vivo = false; cancelAnimationFrame(raf); }
       }).observe(box);
-    } else tag.classList.add('on');
+    } else punto.classList.add('on');
     var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { medir(); pintar(performance.now()); }, 150); });
   }
 
@@ -158,6 +183,17 @@
     if (PORTADA === 'c' && desk) { box.className = 'el-curvebox'; if (lead) lead.appendChild(box); }
     else { box.className = 'el-field el-field--' + PORTADA; hero.insertBefore(box, glow.nextSibling); }
 
+    if (PORTADA === 'a' && lead) {
+      var bt = document.createElement('a'); bt.className = 'el-mp'; bt.href = '#portfolio';
+      bt.innerHTML = '<span class="el-mp__dot" aria-hidden="true"></span><span class="el-mp__t">Manfredi Portfolio</span><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></i>';
+      bt.addEventListener('click', function (e) {
+        e.preventDefault(); location.hash = '#portfolio';
+        setTimeout(function () { if (typeof window.pfShowView === 'function') window.pfShowView('manfredi'); }, 250);
+      });
+      bt.addEventListener('pointerenter', function () { if (campo.hover) campo.hover(true); });
+      bt.addEventListener('pointerleave', function () { if (campo.hover) campo.hover(false); });
+      lead.appendChild(bt);
+    }
     if (PORTADA !== 'c') {
       var cue = document.createElement('a'); cue.className = 'el-cue'; cue.href = '#luFront';
       cue.innerHTML = 'Lo último<i></i>';
