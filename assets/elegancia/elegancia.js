@@ -69,109 +69,131 @@
   /* campo de cuadraditos que dibuja la curva (versiones a y c)
      Entrada: cada columna se levanta desde abajo, en escalera de izquierda a derecha, y la punta de la
      curva destella al llegar. Después nunca queda quieto: una ola de luz recorre la curva, la trama
-     respira en diagonal y chispas sueltas suben despacio. Se pausa fuera de pantalla. */
-  var realce = 0; // sube cuando el mouse está sobre el botón "Manfredi Portfolio"
-  function campo(box, serie, band) {
-    var cv = document.createElement('canvas'); box.appendChild(cv);
-    var punto = document.createElement('span'); punto.className = 'el-punto'; box.appendChild(punto);
-    var ctx = cv.getContext('2d'), W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var puntas = [], arranco = false;
-    var CEL = 6, GAP = 3, PASO = CEL + GAP, cols = 0, rows = 0, linea = [], chispas = [], t0 = performance.now(), vivo = true, raf = 0, r0 = 0;
-    function nuevaChispa(c) { return { c: c == null ? Math.floor(Math.random() * cols) : c, y: 0, v: .25 + Math.random() * .5, f: Math.random() * 6.28, vida: 0, dur: 3 + Math.random() * 4 }; }
-    function medir() {
-      var r = box.getBoundingClientRect(); W = r.width; H = r.height; if (!W || !H) return;
-      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      cols = Math.ceil(W / PASO); rows = Math.ceil(H / PASO);
-      var v = remuestrear(serie.d, cols, 2), lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), rg = (hi - lo) || 1;
-      linea = v.map(function (x) { return Math.round((band[1] - (x - lo) / rg * (band[1] - band[0])) * rows); });
-      chispas = []; for (var i = 0; i < Math.round(cols * .45); i++) { var k = nuevaChispa(); k.y = linea[k.c] - Math.random() * linea[k.c]; k.vida = Math.random() * k.dur; chispas.push(k); }
-      var lc = cols - 1; punto.style.left = Math.min(lc * PASO + CEL / 2, W - 10) + 'px'; punto.style.top = (linea[lc] * PASO + CEL / 2) + 'px';
-    }
+     respira en diagonal y chispas sueltas suben despacio.
+     El dibujo corre en un hilo aparte (OffscreenCanvas + worker): aunque la página esté ocupada
+     armándose (gráficos, noticias, cotizaciones), la animación no se traba. Si el navegador no lo
+     permite, el mismo motor corre en la página. Se pausa fuera de pantalla o con la pestaña oculta. */
+  function MOTOR(canal) {
+    var ctx, W = 0, H = 0, cols = 0, rows = 0, linea = [], chispas = [], t0 = 0, raf = 0, ult = 0, prevT = 0;
+    var vivo = false, quieto = false, hover = false, realce = 0, aviso = false, puntas = [];
+    var CEL = 6, PASO = 9, ENTRA = 0, FIN = 0;
+    var pedir = (typeof requestAnimationFrame === 'function') ? function (f) { return requestAnimationFrame(f); } : function (f) { return setTimeout(function () { f(performance.now()); }, 16); };
+    var soltar = (typeof cancelAnimationFrame === 'function') ? cancelAnimationFrame : clearTimeout;
     function ease(x) { return x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 3); }
+    function chispa(c) { return { c: c == null ? Math.floor(Math.random() * cols) : c, y: 0, v: .25 + Math.random() * .5, f: Math.random() * 6.28, vida: 0, dur: 3 + Math.random() * 4 }; }
+    function sembrar() {
+      chispas = [];
+      for (var i = 0; i < Math.round(cols * .45); i++) { var k = chispa(); k.y = linea[k.c] - Math.random() * linea[k.c]; k.vida = Math.random() * k.dur; chispas.push(k); }
+    }
     function pintar(now) {
-      if (!cols) return;
-      var t = quieto ? 99 : (now - t0) / 1000, dt = Math.min(.1, (now - (pintar.u || now)) / 1000); pintar.u = now;
+      if (!cols || !ctx) return;
+      var t = quieto ? 99 : (now - t0) / 1000, dt = Math.min(.1, Math.max(0, (now - (prevT || now)) / 1000)); prevT = now;
       ctx.clearRect(0, 0, W, H);
+      var ola = ((t - FIN) % 7.5) / 7.5 * (cols + 40) - 20;
+      realce += ((hover ? 1 : 0) - realce) * .08;
       ctx.fillStyle = '#e6cf9c';
-      var ola = ((t - 3.2) % 7.5) / 7.5 * (cols + 40) - 20; // posición de la ola de luz (en columnas)
-      realce += ((pintar.hover ? 1 : 0) - realce) * .08;
       for (var c = 0; c < cols; c++) {
         var top = linea[c], x = c * PASO, alto = rows - top;
-        var p = ease((t - .15 - c * .011) / 1.1);       // cuánto se levantó esta columna
+        var p = ease((t - ENTRA - c * .011) / 1.1);
         if (p <= 0) continue;
-        var dOla = (c - ola) / 7, luzOla = t > 3.2 ? Math.exp(-dOla * dOla) : 0;
-        var tope = rows - Math.ceil(alto * p);           // hasta dónde llegó desde abajo
+        var dOla = (c - ola) / 7, luzOla = t > FIN ? Math.exp(-dOla * dOla) : 0;
+        var tope = rows - Math.ceil(alto * p);
         for (var r = Math.max(top + 1, tope); r < rows; r++) {
           if ((r + c) % 2) continue;
-          var prof = (r - top) / (alto + 4);
-          var a = .085 * (1 - prof);
+          var prof = (r - top) / (alto + 4), a = .085 * (1 - prof);
           if (a < .008) break;
-          a *= 1 + .35 * Math.sin(t * .9 - c * .18 + r * .32);        // la trama respira en diagonal
+          a *= 1 + .35 * Math.sin(t * .9 - c * .18 + r * .32);
           a += luzOla * .09 * (1 - prof * 1.6) + realce * .05 * (1 - prof);
           if (a <= .006) continue;
           ctx.globalAlpha = Math.min(.4, a); ctx.fillRect(x, r * PASO, CEL, CEL);
         }
-        if (p >= .98) {                                   // la punta de la curva: destella al llegar
-          var llego = t - (.15 + c * .011 + 1.1), flash = Math.max(0, 1 - llego / .7);
-          var al = .46 + flash * .5 + luzOla * .5 + realce * .35;
-          puntas.push(x, top, Math.min(1, al), Math.max(luzOla, flash));
+        if (p >= .98) {
+          var flash = Math.max(0, 1 - (t - (ENTRA + c * .011 + 1.1)) / .7);
+          puntas.push(x, top, Math.min(1, .46 + flash * .5 + luzOla * .5 + realce * .35), Math.max(luzOla, flash));
         }
       }
-      // la curva va arriba de la trama, en blanco cálido
       ctx.fillStyle = '#f4f1ea';
       for (var q = 0; q < puntas.length; q += 4) {
         ctx.globalAlpha = puntas[q + 2]; ctx.fillRect(puntas[q], puntas[q + 1] * PASO, CEL, CEL);
         if (puntas[q + 3] > .3) { ctx.globalAlpha = puntas[q + 3] * .14; ctx.fillRect(puntas[q], (puntas[q + 1] - 1) * PASO, CEL, CEL); }
       }
       puntas.length = 0;
-      // chispas: nacen sobre la curva y suben despacio mientras se apagan
       for (var i = 0; i < chispas.length; i++) {
         var k = chispas[i]; k.vida += dt; k.y -= k.v * dt * 2.2;
-        if (k.vida > k.dur || k.y < 0) { chispas[i] = k = nuevaChispa(); k.y = linea[k.c] - 1; }
-        var pc = ease((t - .15 - k.c * .011) / 1.1); if (pc < 1) continue;
-        var vida = k.vida / k.dur, al2 = Math.sin(vida * Math.PI) * .16 * (.6 + .4 * Math.sin(t * 2 + k.f));
-        if (al2 <= .01) continue;
-        ctx.globalAlpha = al2; ctx.fillRect(k.c * PASO, Math.round(k.y) * PASO, CEL, CEL);
+        if (k.vida > k.dur || k.y < 0) { chispas[i] = k = chispa(); k.y = linea[k.c] - 1; }
+        if (ease((t - ENTRA - k.c * .011) / 1.1) < 1) continue;
+        var al = Math.sin(k.vida / k.dur * Math.PI) * .16 * (.6 + .4 * Math.sin(t * 2 + k.f));
+        if (al <= .01) continue;
+        ctx.globalAlpha = al; ctx.fillRect(k.c * PASO, Math.round(k.y) * PASO, CEL, CEL);
       }
       ctx.globalAlpha = 1;
-      if (t > .15 + cols * .011 + 1.1) punto.classList.add('on');
-      if (!quieto && vivo) raf = requestAnimationFrame(lento);
+      if (!aviso && t > FIN) { aviso = true; canal.postMessage({ tipo: 'llego' }); }
     }
-    var ult = 0;
-    var finEntrada = 0;
-    function lento(now) {
-      var lim = now < finEntrada ? 0 : 33; // entrada a 60 cuadros por segundo; después alcanza con 30
-      if (now - ult < lim) { raf = requestAnimationFrame(lento); return; } ult = now; pintar(now);
+    function cuadro(now) {
+      if (!vivo) return;
+      raf = pedir(cuadro);
+      // la entrada va a 60 cuadros por segundo; el movimiento de después alcanza con 30
+      if ((now - t0) / 1000 > FIN + .5 && now - ult < 32) return;
+      ult = now; pintar(now);
     }
-    campo.hover = function (v) { pintar.hover = v; };
-    medir();
+    canal.onmessage = function (e) {
+      var m = e.data;
+      if (m.canvas) ctx = m.canvas.getContext('2d');
+      if (m.tipo === 'tam' || m.tipo === 'ini') {
+        W = m.W; H = m.H; cols = m.cols; rows = m.rows; linea = m.linea;
+        ctx.canvas.width = Math.round(W * m.dpr); ctx.canvas.height = Math.round(H * m.dpr); ctx.setTransform(m.dpr, 0, 0, m.dpr, 0, 0);
+        ENTRA = .1; FIN = ENTRA + cols * .011 + 1.1;
+        sembrar();
+      }
+      if (m.tipo === 'ini') { quieto = m.quieto; if (quieto) { pintar(performance.now()); canal.postMessage({ tipo: 'llego' }); } else { t0 = performance.now(); prevT = 0; } }
+      if (m.tipo === 'tam' && (quieto || !vivo)) pintar(performance.now());
+      if (m.tipo === 'hover') hover = m.v;
+      if (m.tipo === 'sigue' && !quieto && !vivo) { vivo = true; prevT = 0; raf = pedir(cuadro); }
+      if (m.tipo === 'pausa') { vivo = false; soltar(raf); }
+    };
+  }
+  function campo(box, serie, band) {
+    var cv = document.createElement('canvas'); box.appendChild(cv);
+    var punto = document.createElement('span'); punto.className = 'el-punto'; box.appendChild(punto);
+    var dpr = Math.min(window.devicePixelRatio || 1, 2), PASO = 9, canal;
+    // hilo aparte si se puede; si no, el mismo motor en la página
+    try {
+      if (!cv.transferControlToOffscreen || !window.Worker) throw 0;
+      var url = URL.createObjectURL(new Blob(['(' + MOTOR.toString() + ')(self);'], { type: 'text/javascript' }));
+      canal = new Worker(url);
+      var off = cv.transferControlToOffscreen();
+      canal.postMessage({ tipo: 'canvas', canvas: off }, [off]);
+    } catch (e) {
+      cv = box.querySelector('canvas'); if (!cv) { cv = document.createElement('canvas'); box.insertBefore(cv, punto); }
+      var porLado = { postMessage: function (m) { setTimeout(function () { canal.onmessage && canal.onmessage({ data: m }); }, 0); } };
+      canal = { onmessage: null, postMessage: function (m) { setTimeout(function () { porLado.onmessage && porLado.onmessage({ data: m }); }, 0); } };
+      MOTOR(porLado); canal.postMessage({ tipo: 'canvas', canvas: cv });
+    }
+    canal.onmessage = function (e) { if (e.data && e.data.tipo === 'llego') punto.classList.add('on'); };
+    function medidas(tipo) {
+      var r = box.getBoundingClientRect(), W = r.width, H = r.height; if (!W || !H) return null;
+      var cols = Math.ceil(W / PASO), rows = Math.ceil(H / PASO);
+      var v = remuestrear(serie.d, cols, 2), lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), rg = (hi - lo) || 1;
+      var linea = v.map(function (x) { return Math.round((band[1] - (x - lo) / rg * (band[1] - band[0])) * rows); });
+      var lc = cols - 1; punto.style.left = Math.min(lc * PASO + 3, W - 10) + 'px'; punto.style.top = (linea[lc] * PASO + 3) + 'px';
+      return { tipo: tipo, W: W, H: H, dpr: dpr, cols: cols, rows: rows, linea: linea, quieto: quieto };
+    }
+    campo.hover = function (v) { canal.postMessage({ tipo: 'hover', v: v }); };
+    // la entrada arranca con la página ya pintada (el hilo aparte la hace fluida aunque la página siga ocupada)
     function arrancar() {
-      if (arranco) return; arranco = true;
-      t0 = performance.now(); finEntrada = t0 + (.15 + cols * .011 + 1.1 + .8) * 1000; pintar.u = t0;
-      raf = requestAnimationFrame(lento);
+      var m = medidas('ini'); if (!m) return;
+      canal.postMessage(m);
+      if (!quieto) {
+      var enPantalla = true;
+      var mover = function () { canal.postMessage({ tipo: (enPantalla && !document.hidden) ? 'sigue' : 'pausa' }); };
+      mover();
+      if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { enPantalla = es[0].isIntersecting; mover(); }).observe(box);
+      document.addEventListener('visibilitychange', mover);
+      }
     }
-    if (quieto) pintar(performance.now());
-    else {
-      // espera a que la página quede quieta: ~0,5 s seguidos sin cuadros largos (y con las letras cargadas);
-      // así la entrada nunca compite con el armado de la página. Tope: 3,5 s.
-      var listo = function () {
-        var inicio = performance.now(), prev = inicio, calmos = 0, letras = false;
-        if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { letras = true; }); else letras = true;
-        (function mirar(now) {
-          if (arranco) return;
-          calmos = (now - prev < 25) ? calmos + 1 : 0; prev = now;
-          if ((calmos >= 28 && letras) || now - inicio > 3500) return arrancar();
-          requestAnimationFrame(mirar);
-        })(inicio);
-      };
-      if (document.readyState === 'complete') listo(); else window.addEventListener('load', listo, { once: true });
-      if ('IntersectionObserver' in window) new IntersectionObserver(function (es) {
-        var v = es[0].isIntersecting; if (v && !vivo && arranco) { vivo = true; raf = requestAnimationFrame(lento); } else if (!v) { vivo = false; cancelAnimationFrame(raf); }
-      }).observe(box);
-      document.addEventListener('visibilitychange', function () { if (document.hidden) { vivo = false; cancelAnimationFrame(raf); } else if (arranco) { vivo = true; raf = requestAnimationFrame(lento); } });
-    }
-    if (quieto) punto.classList.add('on');
-    var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { medir(); if (arranco || quieto) pintar(performance.now()); }, 150); });
+    if (document.readyState === 'complete') setTimeout(arrancar, 60);
+    else window.addEventListener('load', function () { setTimeout(arrancar, 60); }, { once: true });
+    var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { var n = medidas('tam'); if (n) canal.postMessage(n); }, 150); });
   }
 
   /* línea de luz (versión b): curva suave, con brillo y área que se apaga */
