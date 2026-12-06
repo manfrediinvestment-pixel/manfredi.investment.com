@@ -12,8 +12,8 @@
 
   var SEL = [
     '.mr-price', '.mr-chg .mt-chip',          // tabla de Mercados
-    '.t-price', '.t-chg',                     // cinta de precios
-    '.mt-card > b', '.mt-card .mt-c-chg',     // tarjetas destacadas
+    '.t-price', '.t-change',                  // cinta de precios
+    '.mt-card > b', '.mt-card .mt-c-pill',    // tarjetas destacadas
     '.mt-d-px > b', '.mt-d-hoy',              // panel del activo elegido
     '.lu-q em',                               // home: % del día (el valor grande ya cuenta solo, lo-ultimo.js)
     '[id^="htx-"][id$="-price"]', '[id^="htx-"][id$="-chg"]' // home
@@ -34,7 +34,9 @@
     var item = el.closest('.ticker-item, .mt-card');
     // el rótulo del ítem ("BITCOIN", "Oro") sin sus números, que también cambian
     if (item) etiqueta = (item.firstElementChild && item.firstElementChild !== el ? item.firstElementChild.textContent : '').replace(/[\d.,%+−\-]/g, '').trim();
-    return id + '|' + (el.classList[0] || el.tagName) + '|' + (etiqueta || i);
+    // rótulo + posición: la cinta repite cada ítem dos veces (loop) y cada copia tiene que tener su propia clave,
+    // si no se pisan entre sí y animan sin parar
+    return id + '|' + (el.classList[0] || el.tagName) + '|' + etiqueta + '#' + i;
   }
   function soloTexto(el) {
     for (var n = el.firstChild; n; n = n.nextSibling) if (n.nodeType !== 3) return el.querySelector('.nf-d, .nf-in') ? 'nf' : false;
