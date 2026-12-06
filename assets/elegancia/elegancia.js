@@ -178,7 +178,7 @@
   function selector() {
     var n = document.createElement('nav'); n.className = 'el-sel'; n.setAttribute('aria-label', 'Versiones de la portada');
     n.innerHTML = '<span>Portada</span>' + ['a', 'b', 'c'].map(function (k) {
-      var nom = { a: 'A · Editorial', b: 'B · Línea de luz', c: 'C · Dividida' }[k];
+      var nom = { a: 'A<b> · Editorial</b>', b: 'B<b> · Línea de luz</b>', c: 'C<b> · Dividida</b>' }[k];
       return '<a href="?portada=' + k + '#inicio"' + (k === PORTADA ? ' class="on" aria-current="true"' : '') + '>' + nom + '</a>';
     }).join('');
     document.body.appendChild(n);
