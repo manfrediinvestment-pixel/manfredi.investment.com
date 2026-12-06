@@ -117,7 +117,7 @@
   }
 
   /* línea de luz (versión b): curva suave, con brillo y área que se apaga */
-  function luz(box, serie) {
+  function lineaLuz(box, serie) {
     var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('preserveAspectRatio', 'none'); box.appendChild(svg);
     var tag = firma(serie); box.appendChild(tag);
@@ -170,7 +170,7 @@
     serieCartera().then(function (s) {
       if (!s) return; // sin datos: queda el fondo limpio, sin curva inventada
       box.classList.add('con-curva');
-      if (PORTADA === 'b' && desk) luz(box, s); else campo(box, s, PORTADA === 'c' && desk ? [.12, .78] : [.46, .9]);
+      if (PORTADA === 'b' && desk) lineaLuz(box, s); else campo(box, s, PORTADA === 'c' && desk ? [.12, .78] : [.46, .9]);
     });
     if (/[?&]portada=/.test(location.search)) selector();
   }
