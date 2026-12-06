@@ -125,9 +125,135 @@
     armar(); setTimeout(armar, 1500); window.addEventListener('hashchange', function () { setTimeout(armar, 400); });
   }
 
+
+  /* ---------------- 5. la Cartera Manfredi en la portada (reemplaza las 4 cotizaciones) ----------------
+     Solo rendimiento contra el S&P 500, nunca la composición. Usa la misma serie que la sección Portfolio
+     (mfBuildPerformanceSeries) y el mismo número oficial (retorno Modified Dietz). */
+  var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  function pct(v, dec) { return (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(dec == null ? 1 : dec).replace('.', ',') + '%'; }
+  function cartera() {
+    var hero = document.querySelector('.htx-hero'), lead = hero && hero.querySelector('.htx-hero__lead');
+    if (!lead || document.getElementById('elCartera')) return;
+    var box = document.createElement('section'); box.className = 'el-cartera'; box.id = 'elCartera';
+    box.setAttribute('aria-label', 'Rendimiento de la Cartera Manfredi Investment');
+    box.innerHTML =
+      '<div class="el-c__top">' +
+        '<p class="el-c__k"><span class="el-c__dot"></span>Cartera Manfredi Investment · real, con plata propia</p>' +
+        '<div class="el-c__tabs" role="tablist" aria-label="Período">' +
+          '<button type="button" role="tab" data-w="1m">1 mes</button>' +
+          '<button type="button" role="tab" data-w="ytd">En el año</button>' +
+          '<button type="button" role="tab" data-w="ini" class="on" aria-selected="true">Desde el inicio</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="el-c__body">' +
+        '<div class="el-c__nums">' +
+          '<b class="el-c__big" id="elCBig">—</b>' +
+          '<p class="el-c__sub" id="elCSub">Cargando el rendimiento…</p>' +
+          '<dl class="el-c__vs">' +
+            '<div><dt>S&amp;P 500, mismo período</dt><dd id="elCSpx">—</dd></div>' +
+            '<div><dt>Diferencia</dt><dd id="elCDif">—</dd></div>' +
+          '</dl>' +
+          '<div class="el-c__cta">' +
+            '<a href="#portfolio" class="el-c__btn" data-el-mf>Ver la cartera completa<i aria-hidden="true">›</i></a>' +
+            '<a href="#portfolio" class="el-c__lnk">Armá y medí la tuya</a>' +
+          '</div>' +
+        '</div>' +
+        '<figure class="el-c__chart" aria-hidden="true"><svg id="elCSvg" preserveAspectRatio="none"></svg>' +
+          '<figcaption><span class="el-c__lg el-c__lg--m">Cartera Manfredi</span><span class="el-c__lg el-c__lg--s">S&amp;P 500</span></figcaption></figure>' +
+      '</div>';
+    lead.appendChild(box);
+    box.querySelector('[data-el-mf]').addEventListener('click', function (e) {
+      e.preventDefault(); location.hash = '#portfolio';
+      setTimeout(function () { if (typeof window.pfShowView === 'function') window.pfShowView('manfredi'); }, 250);
+    });
+    var tabs = box.querySelectorAll('.el-c__tabs button');
+    tabs.forEach(function (b) {
+      b.addEventListener('click', function () {
+        tabs.forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on ? 'true' : 'false'); });
+        cargar(b.getAttribute('data-w'));
+      });
+    });
+
+    var memo = {}, visto = false, pedido = 'ini';
+    function ventana(k) {
+      if (typeof mfGetWindows !== 'function') return null;
+      var ws = mfGetWindows(), w = null;
+      ws.forEach(function (x) { if (x.key === (k === 'ini' ? '1y' : k)) w = x; });
+      if (!w) return null;
+      if (k === 'ini') { // desde el inicio: el S&P en el mismo tramo que la cartera
+        w = { key: 'ini', portfolioDays: w.portfolioDays, benchDays: w.portfolioDays, granularity: 'month' };
+      }
+      return w;
+    }
+    function cargar(k) {
+      pedido = k;
+      if (memo[k]) return pintar(memo[k], k);
+      var w = ventana(k);
+      if (!w || typeof mfBuildPerformanceSeries !== 'function') return setTimeout(function () { cargar(k); }, 800);
+      mfBuildPerformanceSeries(w.portfolioDays, w.benchDays, w.granularity).then(function (m) {
+        if (!m || m.dataUnavailable) { document.getElementById('elCSub').textContent = 'El rendimiento se actualiza en unos minutos.'; return; }
+        memo[k] = m; if (pedido === k) pintar(m, k);
+      }).catch(function () {});
+    }
+    function pintar(m, k) {
+      var P = m.portfolioPct, S = m.benchPct, D = m.dates || [];
+      var i0 = 0; while (i0 < P.length && P[i0] == null) i0++;
+      var p = P.slice(i0), sRaw = S.slice(i0), d0 = D[i0], d1 = D[D.length - 1];
+      var sBase = sRaw[0] == null ? 0 : sRaw[0];
+      var s = sRaw.map(function (v) { return v == null ? null : ((1 + v / 100) / (1 + sBase / 100) - 1) * 100; });
+      var mine = isFinite(m.totalReturn) ? m.totalReturn : p[p.length - 1];
+      var spx = s[s.length - 1];
+      contar(document.getElementById('elCBig'), mine);
+      var desde = d0 instanceof Date ? (d0.getDate() + ' de ' + MESES[d0.getMonth()] + (k === 'ini' ? ' de ' + d0.getFullYear() : '')) : '';
+      document.getElementById('elCSub').textContent = (k === 'ini' ? 'desde que la armé, el ' : 'desde el ') + desde + ', en dólares';
+      document.getElementById('elCSpx').textContent = isFinite(spx) ? pct(spx) : '—';
+      var dif = mine - spx;
+      var dd = document.getElementById('elCDif');
+      dd.textContent = isFinite(dif) ? (dif >= 0 ? '+' : '−') + Math.abs(dif).toFixed(1).replace('.', ',') + ' pp' : '—';
+      dd.className = dif >= 0 ? 'up' : 'dn';
+      grafico(p, s);
+    }
+    function contar(el, v) {
+      if (!isFinite(v)) { el.textContent = '—'; return; }
+      if (quieto) { el.textContent = pct(v); return; }
+      var t0 = performance.now(), dur = 1300;
+      (function paso(now) {
+        var x = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - x, 4);
+        el.textContent = pct(v * e); if (x < 1) requestAnimationFrame(paso);
+      })(t0);
+    }
+    function grafico(p, s) {
+      var svg = document.getElementById('elCSvg'), W = 1000, H = 320, pad = 10;
+      var all = p.concat(s).filter(function (v) { return v != null && isFinite(v); });
+      var lo = Math.min.apply(null, all.concat([0])), hi = Math.max.apply(null, all.concat([0]));
+      var rg = (hi - lo) || 1; lo -= rg * .08; hi += rg * .08;
+      function X(i, n) { return pad + i * (W - 2 * pad) / Math.max(1, n - 1); }
+      function Y(v) { return H - pad - (v - lo) / (hi - lo) * (H - 2 * pad); }
+      function path(a) { var d = '', n = a.length; a.forEach(function (v, i) { if (v == null) return; d += (d ? 'L' : 'M') + X(i, n).toFixed(1) + ' ' + Y(v).toFixed(1); }); return d; }
+      var dp = path(p), ds = path(s), n = p.length;
+      var area = dp + 'L' + X(n - 1, n).toFixed(1) + ' ' + (H - pad) + 'L' + X(0, n).toFixed(1) + ' ' + (H - pad) + 'Z';
+      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+      svg.innerHTML =
+        '<defs><linearGradient id="elCg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#efe6d2" stop-opacity=".22"/><stop offset="1" stop-color="#efe6d2" stop-opacity="0"/></linearGradient></defs>' +
+        '<line x1="0" x2="' + W + '" y1="' + Y(0).toFixed(1) + '" y2="' + Y(0).toFixed(1) + '" class="el-c__zero"/>' +
+        '<path d="' + area + '" fill="url(#elCg)" class="el-c__area"/>' +
+        '<path d="' + ds + '" class="el-c__ls" pathLength="1"/>' +
+        '<path d="' + dp + '" class="el-c__lm" pathLength="1"/>' +
+        '<circle cx="' + X(n - 1, n).toFixed(1) + '" cy="' + Y(p[n - 1]).toFixed(1) + '" r="5" class="el-c__pt"/>';
+      svg.classList.remove('dibuja'); void svg.getBoundingClientRect(); svg.classList.add('dibuja');
+    }
+    // se pide cuando la portada está a la vista (no frena la carga)
+    function arrancar() { if (visto) return; visto = true; cargar('ini'); }
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { io.disconnect(); setTimeout(arrancar, 300); } });
+      io.observe(box);
+    } else setTimeout(arrancar, 1500);
+  }
+
   function iniciar() {
     if (!document.documentElement.classList.contains('ml-on') && innerWidth >= 1100) { /* el menú todavía no se armó */ }
     try { portada(); } catch (e) {}
+    try { cartera(); } catch (e) {}
     try { luz(); } catch (e) {}
     try { despliegues(); } catch (e) {}
   }
