@@ -18,7 +18,7 @@
         '<div class="pst__in">' +
           '<button type="button" class="pst__x" aria-label="Cerrar">&times;</button>' +
           '<span class="pst__k"><i></i>Postulación</span>' +
-          '<h3 class="pst__t" id="pstT">Cómo <em>postularte</em></h3>' +
+          '<h3 class="pst__t" id="pstT">Cómo <span>postularte</span></h3>' +
           '<ol class="pst__pasos">' +
             '<li><b>01</b><span><strong>Escribinos un mail</strong>a <button type="button" class="pst__mail" data-copiar>' + MAIL + '</button></span></li>' +
             '<li><b>02</b><span><strong>Contanos quién sos</strong>Tu nombre, tu LinkedIn o redes y los temas que analizás.</span></li>' +

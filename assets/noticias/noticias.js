@@ -96,7 +96,7 @@
       '<div class="nt-seg" role="group" aria-label="Región"><button type="button" data-r="ar" class="' + (st.region === 'ar' ? 'on' : '') + '">Argentina</button><button type="button" data-r="mundo" class="' + (st.region === 'mundo' ? 'on' : '') + '">EE.UU. y el mundo</button></div>' +
       '<ul class="nt-qs">' + arr.map(function (q) {
         return '<li><span class="n">' + esc(q.name) + '</span><span class="v">' + P.valor(q) + '</span><span class="c ' + P.cls(q) + '">' + P.cambio(q) + '</span></li>';
-      }).join('') + '</ul><a class="nt-card__link" href="#mercados" data-tab-target="mercados">Ver todos los mercados →</a>';
+      }).join('') + '</ul><a class="nt-card__link" href="#mercados" data-tab-target="mercados">Ver todos los mercados</a>';
   }
   function cargarCotizaciones() {
     return fetch(P.api + '/pulso', { signal: AbortSignal.timeout(15000) })

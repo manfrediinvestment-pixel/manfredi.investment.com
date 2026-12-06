@@ -84,7 +84,7 @@
     }).catch(function (e) {
       if (yo !== lx) return;
       console.warn('[lector]', e && e.message);
-      q('#lxBody').innerHTML = '<div class="lx-msg">No pudimos mostrar el informe acá.<br><a href="' + esc(url) + '" target="_blank" rel="noopener">Abrir el PDF en otra pestaña →</a></div>';
+      q('#lxBody').innerHTML = '<div class="lx-msg">No pudimos mostrar el informe acá.<br><a href="' + esc(url) + '" target="_blank" rel="noopener">Abrir el PDF en otra pestaña</a></div>';
       q('#lxBar').style.opacity = '0';
     });
   }

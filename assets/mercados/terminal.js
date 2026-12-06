@@ -627,7 +627,7 @@
     var d = F.data, c = d.categorias[F.sel];
     var fecha = (d.fecha || '').split('-').reverse().join('/');
     el.innerHTML =
-      '<div class="mt-f-h"><h3>Fondos comunes <em>de inversión</em></h3><span class="mt-f-src">CAFCI · ' + esc(fecha) + '</span></div>' +
+      '<div class="mt-f-h"><h3>Fondos comunes <span>de inversión</span></h3><span class="mt-f-src">CAFCI · ' + esc(fecha) + '</span></div>' +
       '<div class="mt-f-cats" role="tablist">' + d.categorias.map(function (x, i) { return '<button type="button" role="tab" aria-selected="' + (i === F.sel) + '" data-f="' + i + '" class="' + (i === F.sel ? 'on' : '') + '">' + esc(x.label) + '</button>'; }).join('') + '</div>' +
       '<div class="mt-f-t"><div class="mt-f-r mt-f-head"><span></span><span>Fondo</span><span>Hoy</span><span>Mes</span><span>En el año</span><span>12 meses</span><span class="mt-hide-s">Patrimonio</span></div>' +
       c.items.map(function (f, i) {

@@ -1,0 +1,43 @@
+/* Hallmark · checked: 2026-12-06 · genre: modern-minimal (inferred)
+ * fixed: 67 54 63 38i 2b 29 12 7a 40 26a 33 34 39a 62 27 · structural: printed, not rebuilt (58 77 44c 9)
+ * built: the project · redesign: polish · v2.0.0 */
+
+/* HALLMARK (feat/hallmark-pulido) — capa final de pulido. Va ÚLTIMA, después de nivel.css.
+   Se apaga entera sacando una línea del index. Solo arreglos globales que no cambian el diseño:
+   el resto del pulido (rótulos sin mayúsculas, títulos en una sola voz, flechas, brillos) está
+   hecho en el lugar, en cada hoja de estilo. Reglas de la casa: cero texto gris, sobriedad. */
+
+/* 1. Nada se sale de costado en el celular (clip, no hidden: no rompe los sticky) */
+html, body { overflow-x: clip; }
+
+/* 2. El foco del teclado siempre se ve: champagne a 2px, aparece al instante */
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible,
+textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible, [role="tab"]:focus-visible {
+  outline: 2px solid #f3e3bd;
+  outline-offset: 2px;
+}
+/* varias reglas viejas pintaban el anillo del mismo tono que el fondo (los botones 1D · 1M · 1A de la
+   home quedaban en 1,3:1): champagne gana en todos lados, que se lee sobre el azul y sobre el dorado */
+html body :is(a, button, [role="tab"], [tabindex]):focus-visible { outline: 2px solid #f3e3bd !important; outline-offset: 2px !important; }
+
+/* 3. Un botón deshabilitado se nota por tres lados: opacidad, cursor y que no responde */
+button:disabled, button[aria-disabled="true"], [role="button"][aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+/* 4. Sin JavaScript, el contenido que entra con animación se ve igual */
+@media (scripting: none) {
+  .reveal-section, .lu-rv, .lu-up, .mtx, .as-scene, .mbr.mb-pre .mbr__head, .mbr.mb-pre .mb-plan {
+    opacity: 1 !important; transform: none !important; filter: none !important;
+  }
+}
+
+/* 5. Quien pidió menos movimiento en su sistema no ve entradas ni brillos animados */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

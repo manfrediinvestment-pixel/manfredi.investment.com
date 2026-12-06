@@ -295,7 +295,7 @@
         (prom != null ? chip('Entrega promedio: ' + prom.toFixed(1).replace('.', ',') + ' h', '') : '') + (hechos.length ? chip(Math.round(100 * aTiempo / hechos.length) + '% a tiempo', aTiempo === hechos.length ? 'ok' : 'bad') : '') + '</div>' +
       '<div class="pn-sub">Lo más pedido</div>' +
       ranking(Object.keys(tks).map(function (k) { return { label: k, value: tks[k] }; }).sort(function (a, b) { return b.value - a.value; }).slice(0, 8), { vacio: 'Todavía no hay pedidos.' }) +
-      '<p style="margin:12px 0 0"><a class="pn-link" href="#inversiones" data-tab-target="inversiones">Gestionar pedidos en Informes →</a></p>');
+      '<p style="margin:12px 0 0"><a class="pn-link" href="#inversiones" data-tab-target="inversiones">Gestionar pedidos en Informes</a></p>');
   }
 
   function renderUsuarios(d) {

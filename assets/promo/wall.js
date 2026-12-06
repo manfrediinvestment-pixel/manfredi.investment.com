@@ -124,7 +124,7 @@
   <button type="button" class="pw__x" aria-label="Cerrar">&times;</button>\
   <div class="pw__copy">\
     <span class="pw__kick"><i></i>Lanzamiento · Warren nuevo</span>\
-    <h2 id="pwTitle">Mejoramos Warren.<br><em>Y bajamos el precio.</em></h2>\
+    <h2 id="pwTitle">Mejoramos Warren.<br><span>Y bajamos el precio.</span></h2>\
     <div class="pw__deal">\
       <span class="pw__off"><b>' + P.off + '%</b> OFF</span>\
       <span class="pw__price"><s>USD ' + P.antes + '</s><strong>USD ' + P.usd + '</strong><span>/ mes</span></span>\
@@ -144,7 +144,7 @@
       </div>\
     </div>\
     <div class="pw__cta">\
-      <button type="button" class="pw__btn">Quiero el ' + P.off + '% OFF &rarr;</button>\
+      <button type="button" class="pw__btn">Quiero el ' + P.off + '% OFF</button>\
       <button type="button" class="pw__no">Ahora no</button>\
     </div>\
     <div class="pw__mp">Pagás con <b>Mercado Pago</b>, en pesos · cancelás cuando quieras</div>\
