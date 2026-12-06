@@ -401,3 +401,9 @@ html.ml-on a.el-cue, a.el-cue { color: var(--el-cream) !important; font: 500 13p
 
 /* fin de la capa: recién acá se muestra la página (ver #elAntiFlash en index.html) */
 body { opacity: 1 !important; transition: opacity .2s ease; }
+/* la portada aparece recién armada (lo-ultimo.js le pone data-lu): sin salto del título de izquierda al centro.
+   Si el script fallara, igual se muestra a los 3 s. */
+.htx-hero:not([data-lu]) { opacity: 0; animation: elMostrarHero 0s 3s forwards; }
+.htx-hero[data-lu] { animation: elEntraHero .35s ease both; }
+@keyframes elMostrarHero { to { opacity: 1; } }
+@keyframes elEntraHero { from { opacity: 0; } to { opacity: 1; } }
