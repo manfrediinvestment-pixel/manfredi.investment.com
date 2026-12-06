@@ -333,7 +333,7 @@ em{font-style:italic}
   .rv,.h1 .w,.ent{opacity:1;filter:none;transform:none}
 }
 </style>
-  <link rel="stylesheet" href="assets/elegancia/elegancia.css?v=20261206m" />
+  <!-- la bienvenida tiene su propio diseño claro: la capa Elegancia (pensada para fondo oscuro) no se carga acá -->
 </head>
 <body>
 
@@ -519,10 +519,17 @@ em{font-style:italic}
 
   /* ---------- título: palabra por palabra ---------- */
   var h1 = $('#h1'), k = 0;
-  h1.innerHTML = h1.innerHTML.replace(/(<em>)?([^<]+)(<\/em>)?/g, function (m, a, txt, b) {
-    var w = txt.split(/(\s+)/).map(function (p) { return /^\s+$/.test(p) || !p ? p : '<span class="w" aria-hidden="true" style="--d:' + (0.1 + (k++) * 0.07).toFixed(2) + 's">' + p + '</span>'; }).join('');
-    return (a || '') + w + (b || '');
-  });
+  // recorre los nodos de texto (sirve con <em>, <span> o lo que tenga el título) y arma cada palabra
+  (function partir(nodo) {
+    [].slice.call(nodo.childNodes).forEach(function (n) {
+      if (n.nodeType === 1) return partir(n);
+      if (n.nodeType !== 3) return;
+      var caja = document.createElement('span');
+      caja.innerHTML = n.textContent.split(/(\s+)/).map(function (p) { return /^\s+$/.test(p) || !p ? p : '<span class="w" aria-hidden="true" style="--d:' + (0.1 + (k++) * 0.07).toFixed(2) + 's">' + p.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</span>'; }).join('');
+      while (caja.firstChild) nodo.insertBefore(caja.firstChild, n);
+      nodo.removeChild(n);
+    });
+  })(h1);
 
   /* ---------- barra: se vuelve oscura sobre los bloques oscuros ---------- */
   var nav = $('#nav'), oscuros = all('.dark');
