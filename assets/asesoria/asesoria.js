@@ -302,14 +302,16 @@
     var pos = [];
     MF_HOLDINGS.forEach(function (h) {
       var c = m.closesByTicker && m.closesByTicker[h.ticker];
-      if (!c || !c.length) return;
-      var last = c[c.length - 1], lots = [], later = 0;
-      ops.forEach(function (o) { if (o.ticker === h.ticker) { lots.push({ q: o.cantidad, d: new Date(o.fecha + 'T00:00:00') }); later += o.cantidad; } });
-      if (h.cantidad - later > 0) lots.push({ q: h.cantidad - later, d: inc });
-      var cost = 0, ok = true;
-      lots.forEach(function (l) { var p = closeAt(c, l.d); if (p == null) ok = false; else cost += l.q * p; });
+      if (!c || !c.length || !(h.cantidad > 0)) return; // cantidad 0 = posición vendida
+      var last = c[c.length - 1], lots = [], neto = 0;
+      ops.forEach(function (o) { if (o.ticker === h.ticker) { neto += o.cantidad; if (o.cantidad > 0) lots.push({ q: o.cantidad, d: new Date(o.fecha + 'T00:00:00') }); } });
+      if (h.cantidad - neto > 0) lots.push({ q: h.cantidad - neto, d: inc });
+      if (!lots.length) return;
+      // costo promedio de lo comprado (las ventas no cambian el precio promedio)
+      var cost = 0, qc = 0, ok = true;
+      lots.forEach(function (l) { var p = closeAt(c, l.d); if (p == null) ok = false; else { cost += l.q * p; qc += l.q; } });
       var first = lots.reduce(function (a, l) { return l.d < a ? l.d : a; }, lots[0].d);
-      pos.push({ h: h, val: h.cantidad * last, ret: ok && cost ? (h.cantidad * last / cost - 1) * 100 : null, desde: first });
+      pos.push({ h: h, val: h.cantidad * last, ret: ok && qc ? (last / (cost / qc) - 1) * 100 : null, desde: first });
     });
     if (!pos.length) { box.hidden = true; return; }
     var tot = pos.reduce(function (a, p) { return a + p.val; }, 0);
