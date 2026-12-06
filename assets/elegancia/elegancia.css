@@ -1,0 +1,172 @@
+/* ELEGANCIA (feat/rediseno-elegancia) — sistema visual nuevo de todo el sitio.
+   Va ÚLTIMA (después de nivel.css y hallmark.css). Se apaga entera sacando una línea del index.
+   Referencia de terminación: rayagent.io (tipografía que hace todo el trabajo, aire, un solo acento,
+   bordes de 1px, radios iguales, movimiento calmo). Reglas de la casa: cero texto gris, sobriedad,
+   el dorado solo como acento mínimo.
+
+   1. Letra: fuera la dupla Instrument Serif + Instrument Sans (la que usa Claude por defecto).
+      Títulos en Newsreader (serif editorial, tipo FT) y todo lo demás en Geist. En vez de tocar
+      cientos de reglas, los nombres viejos pasan a apuntar a las letras nuevas (como hizo nivel.css). */
+@font-face { font-family: 'Instrument Serif'; src: url('fonts/newsreader.woff2') format('woff2'); font-weight: 200 800; font-style: normal; font-display: swap; size-adjust: 92%; }
+@font-face { font-family: 'Instrument Serif'; src: url('fonts/newsreader-italic.woff2') format('woff2'); font-weight: 200 800; font-style: italic; font-display: swap; size-adjust: 92%; }
+@font-face { font-family: 'DM Serif Display'; src: url('fonts/newsreader.woff2') format('woff2'); font-weight: 200 800; font-style: normal; font-display: swap; size-adjust: 92%; }
+@font-face { font-family: 'Instrument Sans'; src: url('fonts/geist.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: 'IBM Plex Sans'; src: url('fonts/geist.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: 'IBM Plex Mono'; src: url('fonts/geist.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; }
+
+:root {
+  --el-bg: #06090f;            /* tinta: casi negro con un toque de azul noche */
+  --el-s1: rgba(255,255,255,.025);
+  --el-s2: rgba(255,255,255,.045);
+  --el-line: rgba(255,255,255,.075);
+  --el-line2: rgba(255,255,255,.13);
+  --el-ink: #f4f1ea;           /* blanco cálido, nunca gris */
+  --el-cream: #efe6d2;
+  --el-champ: #e6cf9c;
+  --el-gold: #f2c94c;          /* solo el emblema y la marca de "dónde estás" */
+  --el-r: 16px; --el-r-sm: 10px;
+  --el-ease: cubic-bezier(.22,1,.36,1);
+  --el-sans: 'Instrument Sans', system-ui, sans-serif;
+  --el-serif: 'Instrument Serif', Georgia, serif;
+  /* las variables de cada sección pasan al sistema nuevo */
+  --ml-bg: var(--el-bg); --ml-top: rgba(10,13,20,.62); --ml-ink: var(--el-ink);
+  --ml-line: var(--el-line); --ml-line2: var(--el-line2); --ml-hover: rgba(255,255,255,.04);
+  --ml-sel: rgba(255,255,255,.06); --ml-sel2: rgba(255,255,255,.04); --ml-ease: var(--el-ease);
+  --ac-ease: var(--el-ease);
+}
+
+/* 2. Fondo: plano, sin resplandores ni grano */
+html { background: var(--el-bg) !important; }
+body::before, body::after { display: none !important; }
+html.ml-on body, body { color: var(--el-ink); -webkit-font-smoothing: antialiased; }
+::selection { background: rgba(230,207,156,.28); }
+
+/* 3. Letra: escala y aire */
+h1, h2, h3, .section-title, .mt-title, .htx-h1, .mbr__t, .ac-sf { font-feature-settings: "kern" 1, "liga" 1; }
+:is(h1, h2, .section-title, .mt-title, .htx-h1, .mbr__t, .as-h, .as-h3, .pro-title, .cal-title, .nt-title) {
+  font-weight: 400 !important; letter-spacing: -.035em !important; text-wrap: balance;
+}
+:is(h3, h4) { letter-spacing: -.02em; }
+html.ml-on body { font-size: 15px; letter-spacing: -.006em; }
+/* números grandes en peso liviano, como en la referencia: la cifra es la protagonista */
+html.ml-on :is(.htx-sp-v, .htx-big, .mt-big, .mr-big, .pf-total, .pf-big, .ad-kpi-v, .cal-kpi-main, .dh-big) {
+  font-weight: 300 !important; letter-spacing: -.03em !important;
+}
+
+/* 4. Marco: barra de arriba flotante, menú fundido con el fondo */
+html.ml-on .navbar {
+  position: sticky; top: 12px; margin: 12px 24px 0; border-radius: 18px;
+  background: rgba(12,15,22,.58) !important; border: 1px solid var(--el-line) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%);
+  box-shadow: 0 10px 40px -18px rgba(0,0,0,.7) !important;
+}
+html.ml-on .navbar .nav-inner { height: 60px !important; padding: 0 10px 0 18px !important; }
+html.ml-on .ml-crumb { font-weight: 400 !important; font-size: 15px !important; }
+html.ml-on .ml-crumb .ml-cr-ic { background: transparent !important; border: 1px solid var(--el-line); border-radius: 10px; color: var(--el-champ) !important; }
+html.ml-on .ml-crumb .ml-cr-g { font-weight: 500 !important; }
+html.ml-on .ml-crumb .ml-cr-s { width: 3px !important; height: 3px !important; background: var(--el-line2) !important; }
+html.ml-on .ticker-bar { background: transparent !important; border: 0 !important; margin: 6px 24px 0; }
+html.ml-on .ml-side { background: var(--el-bg) !important; border-right: 1px solid var(--el-line) !important; }
+html.ml-on .ml-top { border-bottom: 0 !important; }
+html.ml-on .ml-side :is(.ml-item, .ml-col, .ml-sub a) { font-weight: 400 !important; letter-spacing: -.01em; border-radius: 10px !important; }
+html.ml-on .ml-side :is(hr, .ml-sep) { border-color: var(--el-line) !important; background: var(--el-line) !important; }
+
+/* 5. Botones: crema sólido con el cuadradito de la flecha; secundarios de borde fino */
+html.ml-on .nav-login-btn {
+  background: var(--el-cream) !important; color: #0b0d12 !important; border: 0 !important;
+  border-radius: 12px !important; font-weight: 500 !important; padding: 6px 6px 6px 16px !important;
+}
+html.ml-on .nav-login-btn :is(svg, i, span:last-child) { border-radius: 7px !important; }
+:is(.btn-primary, .mb-plan .mb-btn--pro, .mb-plan__cta--pro, .col-pedir, .pick-btn:hover, .wv-btn.gold, .btn-waitlist, #loginEmailBtn) {
+  background: var(--el-cream) !important; color: #0b0d12 !important; border-color: var(--el-cream) !important;
+  box-shadow: none !important; text-shadow: none !important; border-radius: 12px !important;
+}
+:is(.btn-primary, .col-pedir, .btn-waitlist, #loginEmailBtn):hover { background: #fff8e8 !important; }
+:is(.btn-secondary, .btn-ghost, .pf-btn-ghost, .pick-btn, .mb-btn, .uv-btn) { border-radius: 12px !important; }
+
+/* 6. Superficies: planas, borde de 1px, un solo radio */
+html.ml-on :is(.lu-wa, .mb-plan, .mt-card, .mt-body, .mt-tbl, .mt-panel, .cal-side > *, .pf-card, .pro-card, .ad-kpi, .ad-c,
+  .nt-card, .an-card, .uv-c, .uv-test, .calc-card, .pi-modal, .report-banner, .htx-markets) {
+  background: var(--el-s1) !important; background-image: none !important;
+  border: 1px solid var(--el-line) !important; border-radius: var(--el-r) !important; box-shadow: none !important;
+}
+html.ml-on .mb-plan--pro { background: var(--el-s2) !important; border-color: rgba(230,207,156,.32) !important; }
+html.ml-on .htx-member, html.ml-on .mbr__film { background: transparent !important; }
+html.ml-on .mbr__film { border-radius: var(--el-r) !important; overflow: hidden; border-color: var(--el-line) !important; }
+html.ml-on :is(.lu-ph, .nt-inf__cover) { border-radius: 12px !important; }
+
+/* 7. Etiquetas y chips: sin pastillas de colores ni brillos */
+:is(.mi-off, .mb-plan__tag, .mi-pill-off, .lu-tag, .hp-tag) { box-shadow: none !important; text-shadow: none !important; }
+.mi-off { background: var(--el-cream) !important; color: #0b0d12 !important; }
+.mi-off::before, .mi-off::after { display: none !important; }
+
+/* 8. Pie: más aire, líneas finas */
+html.ml-on footer { border-top: 1px solid var(--el-line) !important; padding-top: 72px !important; }
+
+/* 9. Movimiento: una sola entrada para todo el sitio, más lenta y calma */
+@keyframes elIn { from { opacity: 0; filter: blur(6px); transform: translateY(10px); } to { opacity: 1; filter: none; transform: none; } }
+html.ml-on section.ac-entra > .container > *, html.ml-on section.ac-entra > .mt-wrap > *,
+html.ml-on section.ac-entra > .cal-wrap > *, html.ml-on section.ac-entra > .nt-wrap > * { animation-name: elIn !important; animation-duration: .7s !important; animation-timing-function: var(--el-ease) !important; }
+html.ml-on :is(a, button) { transition-timing-function: var(--el-ease); }
+@media (prefers-reduced-motion: reduce) { html.ml-on section.ac-entra * { animation: none !important; } }
+
+/* ---------- segunda vuelta ---------- */
+/* el dólar: una sola tarjeta, adentro columnas separadas por una línea (no tarjetas dentro de tarjetas) */
+html.ml-on .mt-dl { background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+html.ml-on .mt-dl + .mt-dl { border-left: 1px solid var(--el-line) !important; }
+html.ml-on .mt-detail { background: transparent !important; border-left: 1px solid var(--el-line) !important; }
+html.ml-on .mkt-row.mt-sel { box-shadow: none !important; background: var(--el-s2) !important; }
+
+/* título de la home: grande pero en dos líneas, con aire */
+html.ml-on .htx-hero[data-lu] .htx-h1 { font-size: clamp(40px, 3.7vw, 58px) !important; line-height: 1.02 !important; margin-bottom: 30px !important; }
+.htx-h1 { font-size: clamp(42px, 4.6vw, 70px) !important; line-height: 1.02 !important; }
+
+/* menú: la sección actual en crema, sin barrita dorada con brillo */
+.ml-item.on { color: var(--el-ink) !important; background: var(--el-s2) !important; font-weight: 500 !important; }
+.ml-item.on::after { display: none !important; }
+.ml-item.on::before { background: var(--el-champ) !important; }
+.ml-item.on svg { color: var(--el-champ); }
+.ml-sub a.on, .ml-sub .on { color: var(--el-champ) !important; }
+
+/* botones dorados con brillo que pasa → crema plano */
+.mb-btn--gold, .hp-band-b, .lec__gratis { background: var(--el-cream) !important; color: #0b0d12 !important; box-shadow: none !important; border: 0 !important; }
+.mb-btn--gold::after, .hp-band::before, .hp-band::after, .hp-off::before, .hp-off::after { display: none !important; }
+.mb-btn, .hp-band-b { border-radius: 12px !important; }
+.lec__gratis { border-radius: 12px !important; }
+.lec__gratis i { background: #0b0d12 !important; }
+.lec__gratis i::after { display: none !important; }
+.lec__gratis span { color: #0b0d12 !important; border-left-color: rgba(11,13,18,.2) !important; }
+.lec__light { display: none !important; }
+
+/* la promo: una línea fina, sin brillo dorado */
+.hp-band { background: var(--el-s1) !important; border: 1px solid rgba(230,207,156,.28) !important; box-shadow: none !important; border-radius: var(--el-r) !important; }
+.hp-off { background: transparent !important; color: var(--el-champ) !important; border: 1px solid rgba(230,207,156,.45) !important; box-shadow: none !important; }
+
+/* precio del plan: la letra nueva es más ancha, un poco más chica para que entre en una línea */
+.mb-plan__amt, .mb-plan__pr .pay-price-amount { font-size: 50px !important; font-weight: 300 !important; letter-spacing: -.04em !important; }
+.mb-plan__per, .mb-plan__pr .pay-price-period { white-space: nowrap; }
+
+/* ---------- tercera vuelta ---------- */
+/* menú: el grupo activo en crema y sin barrita con brillo; el dorado solo en el ícono */
+.ml-g.act > .ml-gh { background: var(--el-s2) !important; }
+.ml-g.act > .ml-gh::before { display: none !important; }
+.ml-g.act > .ml-gh .ml-gl, .ml-g.act > .ml-gh .ml-chev { color: var(--el-ink) !important; font-weight: 500 !important; }
+.ml-g.act > .ml-gh .ml-gl svg { color: var(--el-champ); }
+.ml-gb { border-left-color: var(--el-line) !important; }
+.ml-pro, .ml-side b[class*="pro"], .ml-side .mi-off { background: transparent !important; color: var(--el-champ) !important; border: 1px solid rgba(230,207,156,.4) !important; box-shadow: none !important; }
+
+/* portada: las cifras del mercado grandes y livianas, como titulares */
+.lu-mkt { margin-top: 44px !important; border-top-color: var(--el-line) !important; }
+.lu-q { padding-top: 18px !important; gap: 9px !important; }
+.lu-q + .lu-q { border-left-color: var(--el-line) !important; }
+.lu-q b { font-size: clamp(20px, 1.6vw, 24px) !important; font-weight: 300 !important; letter-spacing: -.035em !important; }
+.lu-q > span, .lu-k { font-family: var(--el-sans) !important; }
+.lu-wa { border-radius: var(--el-r) !important; }
+
+/* más aire entre bloques grandes */
+html.ml-on .htx-member { padding-top: 120px !important; padding-bottom: 120px !important; }
+html.ml-on .mbr__t, html.ml-on .htx-member h2 { font-size: clamp(40px, 4vw, 60px) !important; }
+
+/* pestañas de Mercados: subrayado fino crema en vez de dorado grueso */
+html.ml-on #mercados .ml-tab-ind { background: var(--el-cream) !important; height: 1px !important; box-shadow: none !important; }
+html.ml-on #mercados .mt-seg button.on { background: var(--el-s2) !important; color: var(--el-ink) !important; }
