@@ -84,7 +84,7 @@
       var v = remuestrear(serie.d, cols, 2), lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), rg = (hi - lo) || 1;
       linea = v.map(function (x) { return Math.round((band[1] - (x - lo) / rg * (band[1] - band[0])) * rows); });
       chispas = []; for (var i = 0; i < Math.round(cols * .45); i++) { var k = nuevaChispa(); k.y = linea[k.c] - Math.random() * linea[k.c]; k.vida = Math.random() * k.dur; chispas.push(k); }
-      var lc = cols - 1; punto.style.left = (lc * PASO + CEL / 2) + 'px'; punto.style.top = (linea[lc] * PASO + CEL / 2) + 'px';
+      var lc = cols - 1; punto.style.left = Math.min(lc * PASO + CEL / 2, W - 10) + 'px'; punto.style.top = (linea[lc] * PASO + CEL / 2) + 'px';
     }
     function ease(x) { return x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 3); }
     function pintar(now) {
