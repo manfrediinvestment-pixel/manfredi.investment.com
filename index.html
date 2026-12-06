@@ -7953,7 +7953,11 @@
     { ticker:'GGAL', cantidad:0,   moneda:'ARS', precioCompra:6610.000,  sector:'Financiero', motivo:'' },
     { ticker:'GOOGL', cantidad:77, moneda:'ARS', precioCompra:8458.715,  sector:'Comunicación', motivo:'' },
     // GD30: el precio viene por cada 100 nominales, así que 500 nominales = cantidad 5
-    { ticker:'GD30', cantidad:5,   moneda:'ARS', precioCompra:84148.652, sector:'Renta fija', categoria:'arg_bonds', motivo:'' }
+    { ticker:'GD30', cantidad:5,   moneda:'ARS', precioCompra:84148.652, sector:'Renta fija', categoria:'arg_bonds', motivo:'' },
+    // Vendidas entre mayo y junio (siguen en la curva mientras se tuvieron)
+    { ticker:'UNH',  cantidad:0,   moneda:'ARS', precioCompra:17248.948, sector:'Salud', motivo:'' },
+    { ticker:'JNJ',  cantidad:0,   moneda:'ARS', precioCompra:23017.520, sector:'Salud', motivo:'' },
+    { ticker:'BBAR', cantidad:0,   moneda:'ARS', precioCompra:9227.232,  sector:'Financiero', categoria:'arg_stocks', motivo:'' }
   ];
 
   // Compras posteriores al armado de la cartera (22-may). MF_HOLDINGS ya trae la cantidad TOTAL
@@ -7963,7 +7967,22 @@
   // dias en que todavia no se tenia. total = monto real pagado en ARS (IBIT incluye comisiones;
   // GGAL sin comisiones informadas: cantidad x precio).
   var MF_OPERACIONES = [
-    { ticker:'GGAL', fecha:'2026-08-20', cantidad:105, precio:6610, total:694050 },
+    // Historial completo de Eco Valores desde el armado (22-may). Lo que se tenía ese día = cantidad de
+    // hoy menos todas estas operaciones. Fecha = día de concertación.
+    { ticker:'PEP',  fecha:'2026-05-26', cantidad:30,  precio:12105.406, total:363163.12 },
+    { ticker:'MSFT', fecha:'2026-05-27', cantidad:30,  precio:20443.569, total:613307.08 },
+    { ticker:'UNH',  fecha:'2026-05-27', cantidad:29,  precio:17248.948, total:500219.49 },
+    { ticker:'JNJ',  fecha:'2026-05-27', cantidad:-2,  precio:23017.520, total:-46035.04 },
+    { ticker:'NU',   fecha:'2026-06-04', cantidad:109, precio:9177.003,  total:1000293.29 },
+    { ticker:'PAMP', fecha:'2026-06-04', cantidad:117, precio:5123.450,  total:599443.63 },
+    { ticker:'BBAR', fecha:'2026-06-04', cantidad:22,  precio:9227.232,  total:202999.11 },
+    { ticker:'LLY',  fecha:'2026-06-10', cantidad:9,   precio:30596.574, total:275369.17 },
+    { ticker:'UNH',  fecha:'2026-06-10', cantidad:-35, precio:18504.523, total:-647658.30 },
+    { ticker:'PAMP', fecha:'2026-06-12', cantidad:-33, precio:5290.562,  total:-174588.53 },
+    { ticker:'BBAR', fecha:'2026-06-12', cantidad:-37, precio:10153.100, total:-375664.71 },
+    { ticker:'IBIT', fecha:'2026-07-10', cantidad:43,  precio:5691.048,  total:244715.05 },
+    { ticker:'AIG',  fecha:'2026-07-20', cantidad:30,  precio:25195.318, total:755859.54 },
+    { ticker:'GGAL', fecha:'2026-08-20', cantidad:105, precio:6640.393, total:697241.25 },
     { ticker:'IBIT', fecha:'2026-09-16', cantidad:43,  precio:6815, total:294392.42 },
     // Movimientos de Eco Valores (fecha de concertación). Ventas con cantidad negativa: salen como
     // retiro (flujo negativo), así la venta tampoco se cuenta como pérdida ni ganancia.
@@ -9948,6 +9967,9 @@
     // ---- S&P 500: su propio período completo (benchDays ruedas de EE.UU.) ----
     var bDates = benchCloses.dates;
     var bAxis = bDates ? bDates.slice(Math.max(0, bDates.length - benchDays)) : null;
+    // el S&P arranca el MISMO día que la cartera (antes, en YTD/1 año, contaba desde el 1-ene y la
+    // cartera desde el 22-may: comparaba períodos distintos)
+    if(bAxis){ bAxis = bAxis.filter(function(d){ return d >= pAxis[0]; }); if(bAxis.length < 2) bAxis = null; }
 
     // ---- eje común: unión de las dos; la cartera queda en null antes de arrancar ----
     var all = {}; pAxis.forEach(function(d){ all[d] = 1; }); if(bAxis) bAxis.forEach(function(d){ all[d] = 1; });
@@ -9966,7 +9988,7 @@
     return {
       dates: dates,
       portfolioPct: portfolioPct, benchPct: benchPct,
-      daysUsedPortfolio: pAxis.length, daysUsedBench: bAxis ? bAxis.length : pAxis.length,
+      daysUsedPortfolio: pAxis.length, daysUsedBench: pAxis.length, // mismo período: ya no es 'proyectado'
       granularity: granularity || 'week',
       totalReturn: pPct[pPct.length-1], benchTotalReturn: lastB,
       validHoldings: validHoldings, closesByTicker: closesByTicker
