@@ -295,7 +295,12 @@
     if (!box || !data || !data.raw || typeof MF_HOLDINGS === 'undefined') { if (box && dataDone) box.hidden = true; return; }
     var m = data.raw, dates = m.dates, ops = typeof MF_OPERACIONES !== 'undefined' ? MF_OPERACIONES : [];
     var inc = typeof MF_INCEPTION_DATE !== 'undefined' ? MF_INCEPTION_DATE : data.inc;
-    function closeAt(c, d) {
+    function closeAt(c, d) { // por fecha: último cierre <= d (cada papel trae sus fechas)
+      if (c.dates) {
+        var iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), at = -1;
+        for (var i = 0; i < c.dates.length; i++) { if (c.dates[i] <= iso) at = i; else break; }
+        return at < 0 ? c[0] : c[at];
+      }
       var j = dates.findIndex(function (x) { return x >= d; }); if (j < 0) j = dates.length - 1;
       var v = c[c.length - (dates.length - j)]; return v == null ? null : v;
     }

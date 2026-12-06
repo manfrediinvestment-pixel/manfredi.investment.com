@@ -4301,7 +4301,7 @@
   <script src="assets/comunidad/chat.js?v=20261123b" defer></script>
   <script src="assets/pro/pro.js?v=20261202a" defer></script>
   <script src="assets/promo/homenaje.js?v=20261202b" defer></script>
-  <script src="assets/asesoria/asesoria.js?v=20261206c" defer></script>
+  <script src="assets/asesoria/asesoria.js?v=20261206d" defer></script>
   <!-- cartel con los pasos para postularse como analista -->
   <script src="assets/analistas/postular.js?v=20261206h" defer></script>
   <script src="assets/calendario/calendario.js?v=20261102b" defer></script>
@@ -9881,13 +9881,21 @@
   }
 
   var mfSeriesCache = {};
+  // Rendimiento de la Cartera Manfredi (rehecho 6-dic-2026).
+  // - Todo va ALINEADO POR FECHA: cada papel trae la fecha de cada cierre y se toma el último
+  //   cierre <= ese día. Antes se cruzaban por posición en el array y, con feriados o días sin
+  //   dato (un papel con 132 cierres y otro con 133), los precios se corrían de día.
+  // - La cantidad de cada día sale de MF_OPERACIONES (compras +, ventas −). Cada operación entra
+  //   como flujo valuado al cierre de ese día, así comprar no es ganar y vender no es perder.
+  // - El número grande ES el final de la curva (rendimiento ponderado por tiempo): antes era un
+  //   Dietz que en YTD/1 año repartía la ganancia en todo el año aunque la cartera arrancó el
+  //   22-may, y mostraba el doble de pérdida que la curva.
   async function mfBuildPerformanceSeries(portfolioDays, benchDays, granularity){
     portfolioDays = portfolioDays || 21;
     benchDays = Math.max(benchDays || portfolioDays, portfolioDays);
-    // Se pide un colchon minimo de dias al Worker (ventanas cortas como "1 semana" quedan por
-    // debajo del umbral de datos validos de abajo) -- despues se recorta a la ventana real pedida.
-    var fetchPortfolioDays = Math.max(portfolioDays, 10);
-    var fetchBenchDays = Math.max(benchDays, 10);
+    var colchon = 15; // feriados y días sin dato: se pide de más y después se recorta por fecha
+    var fetchPortfolioDays = Math.max(portfolioDays, 10) + colchon;
+    var fetchBenchDays = Math.max(benchDays, 10) + colchon;
     await pfFetchMarketData(false);
     var closesByTicker = {};
     await Promise.all(MF_HOLDINGS.map(async function(h){
@@ -9895,90 +9903,72 @@
         var cat = h.categoria || pfGetCurrentCategory(h.ticker, 'ARS') || 'arg_cedears';
         closesByTicker[h.ticker] = await pfFetchUsdClosesForArs(h.ticker, cat, fetchPortfolioDays);
       } else {
-        var catUsd = pfGetCurrentCategory(h.ticker, 'USD') || 'usa_stocks';
+        var catUsd = h.categoria || pfGetCurrentCategory(h.ticker, 'USD') || 'usa_stocks';
         closesByTicker[h.ticker] = await pfFetchHistorico(catUsd, h.ticker, fetchPortfolioDays);
       }
     }));
     var benchCloses = await pfFetchHistorico('usa_stocks', 'SPY', fetchBenchDays);
-    if(!benchCloses) return { dataUnavailable:true };
+    if(!benchCloses || benchCloses.length < 6) return { dataUnavailable:true };
 
-    var validHoldings = MF_HOLDINGS.filter(function(h){ return closesByTicker[h.ticker] && closesByTicker[h.ticker].length > 5; });
+    var validHoldings = MF_HOLDINGS.filter(function(h){ var c = closesByTicker[h.ticker]; return c && c.length > 5 && c.dates; });
     if(!validHoldings.length) return { dataUnavailable:true };
 
-    // ---- Mi cartera: topeada a portfolioDays (desde MF_INCEPTION_DATE en ytd/1y) ----
-    var pLens = validHoldings.map(function(h){ return closesByTicker[h.ticker].length; });
-    var pMinLen = Math.min.apply(null, pLens);
-    if(pMinLen < 6) return { dataUnavailable:true };
-    var pUseLen = Math.min(pMinLen, portfolioDays);
+    // ---- eje de la cartera: ruedas reales (unión de fechas de sus papeles) desde el inicio ----
+    var inicioIso = pfIsoDay(MF_INCEPTION_DATE), set = {};
+    validHoldings.forEach(function(h){ closesByTicker[h.ticker].dates.forEach(function(d){ if(d >= inicioIso) set[d] = 1; }); });
+    var pAxis = Object.keys(set).sort();
+    if(pAxis.length > portfolioDays) pAxis = pAxis.slice(pAxis.length - portfolioDays);
+    if(pAxis.length < 2) return { dataUnavailable:true };
 
-    // Eje de fechas: se arma antes de la serie porque la cantidad de cada activo depende del dia
-    // (las compras de MF_OPERACIONES solo cuentan desde su fecha).
-    if(benchCloses.length < 6) return { dataUnavailable:true };
-    var bUseLen = Math.min(benchCloses.length, benchDays);
-    var totalLen = Math.max(pUseLen, bUseLen);
-    var dates = mfBizDaysList(totalLen, new Date());
-    var pad = totalLen - pUseLen;
-    var pDates = dates.slice(pad);
-
-    // Primer dia de la serie en que cada compra ya existe (primer dia habil >= fecha de compra);
-    // compras anteriores al inicio de la ventana quedan en idx 0 = parte del valor inicial, no flujo.
-    var opsIdx = MF_OPERACIONES.map(function(op){
-      var od = new Date(op.fecha + 'T00:00:00'), idx = -1;
-      for(var k=0;k<pDates.length;k++){ if(pDates[k] >= od){ idx = k; break; } }
-      return { op: op, idx: idx }; // idx -1 = compra posterior al ultimo dia de la serie
-    });
-    function qtyAt(h, i){
+    function precio(h, d){ // último cierre <= d; si el papel todavía no tenía dato, su primer cierre
+      var c = closesByTicker[h.ticker], v = pfCloseOn(c, d);
+      return v != null ? v : c[0];
+    }
+    function cantidad(h, d){ // lo que se tenía al cierre del día d
       var q = h.cantidad;
-      opsIdx.forEach(function(o){ if(o.op.ticker === h.ticker && (o.idx < 0 || o.idx > i)) q -= o.op.cantidad; });
+      MF_OPERACIONES.forEach(function(o){ if(o.ticker === h.ticker && o.fecha > d) q -= o.cantidad; });
       return q;
     }
-
-    var pSeries = [], flowsByIdx = {};
-    for(var i=0;i<pUseLen;i++){
-      var val = 0;
-      validHoldings.forEach(function(h){ var c=closesByTicker[h.ticker]; val += qtyAt(h,i)*c[c.length-pUseLen+i]; });
-      pSeries.push(val);
-    }
-    // Flujos: cada compra dentro de la ventana, valuada al cierre de su dia (USD).
-    var flows = [];
-    opsIdx.forEach(function(o){
-      if(o.idx <= 0) return;
-      var h = validHoldings.filter(function(x){ return x.ticker === o.op.ticker; })[0];
-      if(!h) return;
-      var c = closesByTicker[h.ticker];
-      var amt = o.op.cantidad * c[c.length-pUseLen+o.idx];
-      flows.push({ idx:o.idx, amount:amt });
-      flowsByIdx[o.idx] = (flowsByIdx[o.idx]||0) + amt;
+    var pSeries = [], flowsArr = [];
+    pAxis.forEach(function(d, j){
+      var val = 0, flujo = 0, ant = j ? pAxis[j-1] : null;
+      validHoldings.forEach(function(h){
+        var p = precio(h, d);
+        val += cantidad(h, d) * p;
+        if(ant) MF_OPERACIONES.forEach(function(o){ if(o.ticker === h.ticker && o.fecha > ant && o.fecha <= d) flujo += o.cantidad * p; });
+      });
+      pSeries.push(val); flowsArr.push(flujo);
     });
-    // Curva: retorno encadenado dia a dia SIN los aportes (una compra no es ganancia).
-    var portfolioPct = [0], acc = 1;
+    var pPct = [0], acc = 1;
     for(var j=1;j<pSeries.length;j++){
-      acc *= (pSeries[j] - (flowsByIdx[j]||0)) / pSeries[j-1];
-      portfolioPct.push((acc-1)*100);
+      acc *= (pSeries[j] - flowsArr[j]) / pSeries[j-1];
+      pPct.push((acc-1)*100);
     }
 
-    // ---- S&P 500: SIN topear -- periodo real completo (benchDays), no acotado a la cartera ----
-    var benchWin = benchCloses.slice(benchCloses.length-bUseLen);
-    var benchPct = benchWin.map(function(v){ return (v/benchWin[0]-1)*100; });
+    // ---- S&P 500: su propio período completo (benchDays ruedas de EE.UU.) ----
+    var bDates = benchCloses.dates;
+    var bAxis = bDates ? bDates.slice(Math.max(0, bDates.length - benchDays)) : null;
 
-    // ---- Eje X compartido: bUseLen fechas habiles terminando hoy; la cartera (mas corta) ----
-    // ---- se alinea contra el final (los puntos mas viejos quedan en null = sin dibujar). ----
-    var portfolioPctPadded = new Array(pad).fill(null).concat(portfolioPct);
-    var padBench = totalLen - bUseLen;
-    var benchPctPadded = new Array(padBench).fill(null).concat(benchPct);
-
-    // El numero de resumen ("Mi cartera: +-X%") usa Dietz Modificado, no el ultimo punto de la
-    // curva -- en 1 semana/1 mes da lo mismo (no hay flujo de caja dentro de la ventana), pero
-    // en YTD/1 año pondera el aporte unico del 22-may por cuanto tiempo de la ventana total
-    // estuvo invertido, asi que el numero YA NO es igual al del retorno simple de la curva.
-    var dietzReturn = mfModifiedDietzReturn(pSeries, dates, pad, flows);
+    // ---- eje común: unión de las dos; la cartera queda en null antes de arrancar ----
+    var all = {}; pAxis.forEach(function(d){ all[d] = 1; }); if(bAxis) bAxis.forEach(function(d){ all[d] = 1; });
+    var axis = Object.keys(all).sort();
+    var b0 = bAxis ? pfCloseOn(benchCloses, bAxis[0]) : null;
+    var portfolioPct = [], benchPct = [], k = 0;
+    axis.forEach(function(d){
+      if(d < pAxis[0]) portfolioPct.push(null);
+      else { while(k + 1 < pAxis.length && pAxis[k + 1] <= d) k++; portfolioPct.push(pPct[k]); }
+      if(!bAxis || d < bAxis[0]) benchPct.push(null);
+      else { var bv = pfCloseOn(benchCloses, d); benchPct.push(bv != null && b0 ? (bv / b0 - 1) * 100 : null); }
+    });
+    var dates = axis.map(function(d){ return new Date(d + 'T00:00:00'); });
+    var lastB = null; for(var z = benchPct.length - 1; z >= 0; z--){ if(benchPct[z] != null){ lastB = benchPct[z]; break; } }
 
     return {
       dates: dates,
-      portfolioPct: portfolioPctPadded, benchPct: benchPctPadded,
-      daysUsedPortfolio: pUseLen, daysUsedBench: bUseLen,
+      portfolioPct: portfolioPct, benchPct: benchPct,
+      daysUsedPortfolio: pAxis.length, daysUsedBench: bAxis ? bAxis.length : pAxis.length,
       granularity: granularity || 'week',
-      totalReturn: dietzReturn, benchTotalReturn: benchPct[benchPct.length-1],
+      totalReturn: pPct[pPct.length-1], benchTotalReturn: lastB,
       validHoldings: validHoldings, closesByTicker: closesByTicker
     };
   }
