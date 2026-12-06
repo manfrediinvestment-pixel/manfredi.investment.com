@@ -198,6 +198,6 @@
   // las hojas con <link> terminan de cargar después: se rehace una vez con todo cargado
   window.addEventListener('load', function () {
     // solo si cambió alguna hoja desde la última vez (si no, la guardada ya está bien y no se traba nada)
-    setTimeout(function () { if (window.__elDzF !== firma()) { (window.requestIdleCallback || setTimeout)(function () { generar(); window.__elDzF = firma(); }, 4000); } }, 3500);
+    setTimeout(function () { if (window.__elDzF !== firma()) { setTimeout(function () { generar(); window.__elDzF = firma(); }, 4000); } }, 3500);
   });
 })();
