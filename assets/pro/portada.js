@@ -1,10 +1,12 @@
 /* Manfredi Pro · Portada (#pro).
-   Lo primero que ve quien entra a Pro: qué incluye, las herramientas como accesos y el precio.
-   Datos: informes/catalogo.json (scripts/catalogo-informes.mjs) y la membresía del sitio
-   (window._miIsMember, window.MI_PROMO, openPaymentModal). Sin cifras sueltas: logos y piezas. */
+   Lo primero que ve quien entra a Pro: la marca como botón grande, la cinta de logos, las cuatro
+   herramientas (cada una con su pieza: papers, matriz con números, Warren como el real y la Comunidad
+   gratis con los resúmenes reales) y el plan. Además deja el botón "Manfredi Pro" arriba a la derecha
+   en la barra del sitio. Datos: informes/catalogo.json, worker manfredi-comunidad (/chat/gratis),
+   window._miIsMember, window.MI_PROMO, window.MI_WA_COMUNIDAD, openPaymentModal. */
 (function () {
   var root = document.getElementById('proInicio');
-  if (!root) return;
+  var COMUNIDAD = 'https://manfredi-comunidad.nachito2502.workers.dev';
 
   var NOMBRES = {
     AAPL: 'Apple', ABBV: 'AbbVie', ADBE: 'Adobe', AMD: 'AMD', AMZN: 'Amazon', ANT: 'Anthropic', ARM: 'Arm', ASML: 'ASML', AVGO: 'Broadcom',
@@ -18,146 +20,214 @@
     VIST: 'Vista Energy', WFC: 'Wells Fargo', WMT: 'Walmart', YPF: 'YPF'
   };
   var NO_EMPRESA = { FOMC: 1 };
+  // Papers de la tarjeta Informes: tres empresas de EE.UU. que todos conocen
+  var PAPERS = [
+    { t: 'AAPL', n: 'Apple Inc.', s: 'Hardware · Servicios' },
+    { t: 'MSFT', n: 'Microsoft Corp.', s: 'Software · Nube' },
+    { t: 'NVDA', n: 'NVIDIA Corp.', s: 'Semiconductores' }
+  ];
+  // Muestra de la Matriz: fair value y precio de la portada de cada informe
+  var MATRIZ = [
+    { t: 'NVDA', fv: 282.39, p: 155.46 },
+    { t: 'META', fv: 745.96, p: 610.15 },
+    { t: 'MELI', fv: 1804.78, p: 1523.82 },
+    { t: 'GOOGL', fv: 330.28, p: 279.84 },
+    { t: 'MSFT', fv: 540.66, p: 507.12 }
+  ];
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function logo(t) { return 'assets/logos/' + t.toLowerCase().replace('.', '-') + '.png'; }
   function socio() { return !!(window._miIsMember && window._miIsMember()); }
-  function pagar() { if (typeof window.openPaymentModal === 'function') window.openPaymentModal(); }
-  function fechaLarga(iso) {
-    return new Date(iso + 'T12:00:00-03:00').toLocaleDateString('es-AR', { day: 'numeric', month: 'long' });
-  }
-  function precio() {
-    var p = window.MI_PROMO;
-    if (p && p.on) return { txt: 'USD ' + p.usdTxt, antes: 'USD ' + p.fmt(p.antes), nota: p.motivo + ': ' + p.off + '% menos hasta el ' + p.hasta };
-    return { txt: 'USD 15', antes: '', nota: '' };
-  }
+  function pagar() { if (typeof window.openPaymentModal === 'function') window.openPaymentModal(); else location.hash = 'membresia'; }
+  function usd(v) { return 'US$ ' + v.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function pct(v) { return (v > 0 ? '+' : '') + v.toFixed(1).replace('.', ',') + '%'; }
+  function fechaLarga(iso) { return new Date(iso + 'T12:00:00-03:00').toLocaleDateString('es-AR', { day: 'numeric', month: 'long' }); }
+  function hora(ms) { return new Date(ms).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Argentina/Buenos_Aires' }); }
+  function promo() { var p = window.MI_PROMO; return p && p.on ? p : null; }
+  function precioTxt() { var p = window.MI_PROMO; return 'USD ' + (p ? p.usdTxt : '15'); }
 
-  var st = { cat: null };
-
-  /* ---------- piezas ---------- */
   var IC = {
-    libro: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>',
-    matriz: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>',
-    warren: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M18.5 15l.8 2 2 .7-2 .8-.8 2-.7-2-2-.8 2-.7z"/></svg>',
-    chat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/></svg>',
-    flecha: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
-    candado: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'
+    flecha: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+    ir: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    corona: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>',
+    subir: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
+    ticks: '<svg viewBox="0 0 16 11" aria-hidden="true"><path d="M1 5.6 4 8.6 10.6 2M6 8.6 7.2 9.8 14.6 2.4"/></svg>',
+    web: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/></svg>',
+    wa: '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21c5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2Zm0 18.15a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.23 8.23 0 1 1 6.98 3.86Zm4.52-6.16c-.25-.12-1.47-.72-1.7-.81-.23-.08-.39-.12-.56.13-.16.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.13-.15.17-.25.25-.42.08-.16.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.1-.22-.16-.47-.28Z"/></svg>'
   };
 
-  function hero(tks) {
-    var s = socio(), p = precio();
-    var acciones = s
-      ? '<a class="pp-btn pp-btn--crema" href="#inversiones">Ir a los informes</a><a class="pp-btn" href="#pro-warren">Preguntarle a Warren</a>'
-      : '<button type="button" class="pp-btn pp-btn--crema" data-pp-pagar>Sumarme a Pro' + '<span class="pp-btn__p">' + esc(p.txt) + ' por mes</span></button>' +
-        '<a class="pp-btn" href="informes/msft.html" target="_blank" rel="noopener">Leer un informe gratis</a>';
-    return '<header class="pp-hero">' +
-      '<span class="pp-kick">' + (s ? 'Sos socio de Manfredi Pro' : 'Manfredi Pro') + '</span>' +
-      '<h2 class="pp-title">Research de nivel institucional, <em>escrito para que lo entiendas.</em></h2>' +
-      '<p class="pp-lede">Informes completos de más de 60 empresas de Estados Unidos y Argentina, una matriz para compararlas y un analista con IA que los leyó todos.</p>' +
-      '<div class="pp-acc">' + acciones + '</div>' +
-      (!s && p.nota ? '<p class="pp-nota"><span>' + esc(p.nota) + '</span> · Mercado Pago · cancelás cuando quieras</p>' : !s ? '<p class="pp-nota">Mercado Pago · cancelás cuando quieras</p>' : '') +
-      '</header>' + cinta(tks);
+  var st = { cat: null, resumenes: null };
+
+  /* ---------- botón "Manfredi Pro" en la barra del sitio (arriba a la derecha) ---------- */
+  function botonBarra() {
+    var area = document.getElementById('navUserArea');
+    if (!area || document.getElementById('ppTop')) return;
+    var a = document.createElement('a');
+    a.id = 'ppTop'; a.className = 'pp-top'; a.href = '#pro'; a.setAttribute('data-tab-target', 'inversiones');
+    a.innerHTML = '<span class="pp-top__ic">' + IC.corona + '</span><span class="pp-top__t">Manfredi <b>Pro</b></span>';
+    area.parentNode.insertBefore(a, area);
   }
 
-  // cinta de logos: dos filas que se deslizan en sentidos opuestos; al pasar el mouse se frenan
+  /* ---------- hero ---------- */
+  function hero(tks) {
+    var s = socio(), p = promo();
+    var marca = '<button type="button" class="pp-marca" data-pp-marca>' +
+      '<span class="pp-marca__ic">' + IC.corona + '</span>' +
+      '<span class="pp-marca__t">Manfredi <em>Pro</em></span>' +
+      '<i class="pp-marca__go">' + IC.flecha + '</i></button>';
+    var linea = s
+      ? '<p class="pp-linea"><span class="pp-sello">Socio</span>Tenés todo Manfredi Pro abierto.</p>'
+      : '<p class="pp-linea">' + (p ? '<span class="pp-sello">−' + p.off + '%</span>' + esc(p.motivo) + ' · ' + esc(precioTxt()) + ' por mes hasta el ' + esc(p.hasta) : esc(precioTxt()) + ' por mes · cancelás cuando quieras') + '</p>';
+    return '<header class="pp-hero">' + marca + linea + '</header>' + cinta(tks);
+  }
+
   function cinta(tks) {
     if (!tks.length) return '';
-    var mitad = Math.ceil(tks.length / 2), a = tks.slice(0, mitad), b = tks.slice(mitad);
+    var mitad = Math.ceil(tks.length / 2);
     function fila(arr, dir) {
       var items = arr.map(function (t) {
-        return '<a class="pp-lg" href="informes/' + t.toLowerCase() + '.html" target="_blank" rel="noopener" title="' + esc(NOMBRES[t] || t) + '">' +
-          '<img src="' + logo(t) + '" alt="" width="34" height="34" loading="lazy" onerror="this.parentNode.remove()"><span>' + esc(NOMBRES[t] || t) + '</span></a>';
+        return '<a class="pp-lg" href="informes/' + t.toLowerCase() + '.html" target="_blank" rel="noopener">' +
+          '<img src="' + logo(t) + '" alt="" width="30" height="30" loading="lazy" onerror="this.parentNode.remove()"><span>' + esc(NOMBRES[t] || t) + '</span></a>';
       }).join('');
       return '<div class="pp-cinta__f pp-cinta__f--' + dir + '"><div class="pp-cinta__in">' + items + items + '</div></div>';
     }
-    return '<div class="pp-cinta" aria-label="Empresas con informe">' + fila(a, 'izq') + fila(b, 'der') + '</div>';
+    return '<div class="pp-cinta" aria-label="Empresas con informe">' + fila(tks.slice(0, mitad), 'izq') + fila(tks.slice(mitad), 'der') + '</div>';
   }
 
-  function tapas(tks) {
-    // tres tapas en abanico con los logos de los últimos informes
-    return '<div class="pp-tapas" aria-hidden="true">' + tks.slice(0, 3).map(function (t, i) {
-      return '<span class="pp-tapa pp-tapa--' + i + '"><img src="' + logo(t) + '" alt="" width="44" height="44" loading="lazy"><b>' + esc(t) + '</b><i></i><i></i><i></i></span>';
+  /* ---------- piezas de cada herramienta ---------- */
+  function papers() {
+    return '<div class="pp-papers" aria-hidden="true">' + PAPERS.map(function (x, i) {
+      return '<div class="pp-paper pp-paper--' + i + '">' +
+        '<div class="pp-paper__top"><img src="' + logo(x.t) + '" alt="" width="22" height="22"><span>Manfredi · Equity Research</span></div>' +
+        '<b class="pp-paper__tk">' + esc(x.t) + '</b><span class="pp-paper__n">' + esc(x.n) + '</span><span class="pp-paper__s">' + esc(x.s) + '</span>' +
+        '<span class="pp-paper__rule"></span>' +
+        '<span class="pp-paper__l"></span><span class="pp-paper__l"></span><span class="pp-paper__l pp-paper__l--c"></span>' +
+        '<svg class="pp-paper__ch" viewBox="0 0 100 34" preserveAspectRatio="none"><path d="M0 28 L14 24 L26 26 L40 17 L54 19 L68 10 L82 12 L100 4"/></svg>' +
+        '<span class="pp-paper__l"></span><span class="pp-paper__l pp-paper__l--c"></span>' +
+        '</div>';
     }).join('') + '</div>';
   }
-  function matrizMini(tks) {
-    var filas = tks.slice(0, 4).map(function (t, i) {
-      var w = [72, 54, 86, 40][i];
-      return '<li><img src="' + logo(t) + '" alt="" width="20" height="20" loading="lazy"><b>' + esc(t) + '</b><span class="pp-mx__b"><i style="width:' + w + '%"></i></span>' +
-        '<span class="pp-mx__l">' + IC.candado + '</span></li>';
-    }).join('');
-    return '<ul class="pp-mx" aria-hidden="true">' + filas + '</ul>';
+  function matriz() {
+    var max = Math.max.apply(null, MATRIZ.map(function (r) { return r.fv / r.p - 1; }));
+    return '<div class="pp-mx" aria-hidden="true"><div class="pp-mx__h"><span>Empresa</span><span>Precio</span><span>Fair value</span><span>Potencial</span></div>' +
+      MATRIZ.map(function (r) {
+        var pot = (r.fv / r.p - 1) * 100;
+        return '<div class="pp-mx__r"><span class="pp-mx__e"><img src="' + logo(r.t) + '" alt="" width="22" height="22"><b>' + esc(r.t) + '</b></span>' +
+          '<span class="pp-mx__n">' + usd(r.p) + '</span><span class="pp-mx__n pp-mx__fv">' + usd(r.fv) + '</span>' +
+          '<span class="pp-mx__p"><i style="width:' + (pot / 100 / max * 100).toFixed(0) + '%"></i><b>' + pct(pot) + '</b></span></div>';
+      }).join('') + '</div>';
   }
-  function warrenMini() {
-    return '<div class="pp-wv" aria-hidden="true"><span class="pp-wv__q">¿Apple o Microsoft, cuál está más cara?</span>' +
-      '<span class="pp-wv__a">Según los dos informes, Apple cotiza bastante por encima de su fair value y Microsoft, un poco por debajo del suyo. La diferencia está en el margen…</span></div>';
+  function warren() {
+    return '<div class="pp-wv" aria-hidden="true">' +
+      '<span class="pp-wv__mark">W</span>' +
+      '<span class="pp-wv__h">¿Qué <em>analizamos</em> hoy?</span>' +
+      '<div class="pp-wv__comp"><span class="pp-wv__ph">¿Apple o Microsoft: cuál está más cara?</span>' +
+        '<span class="pp-wv__row"><span class="pp-wv__chip">Mi cartera</span><span class="pp-wv__modos"><b>Auto</b><span>Rápida</span><span>Profunda</span></span><i class="pp-wv__send">' + IC.subir + '</i></span></div>' +
+      '<div class="pp-wv__sug"><span class="pp-wv__lgs"><img src="' + logo('NVDA') + '" alt="" width="22" height="22"></span><span><b>¿NVIDIA está cara o barata después del 3T?</b><small>Resultados, valuación y lo que tiene que pasar</small></span></div>' +
+      '</div>';
   }
-  function chatMini() {
-    return '<div class="pp-ch" aria-hidden="true"><span class="pp-ch__m"><b>Resumen de apertura</b>Qué se mueve hoy en Wall Street y en el Merval, en un mensaje.<em>11:00</em></span>' +
-      '<span class="pp-ch__m pp-ch__m--2"><b>Resumen de cierre</b>Cómo terminó el día, dólares y bonos.<em>18:30</em></span></div>';
+  function comunidad() {
+    var lista = st.resumenes;
+    var msgs = lista && lista.length ? lista.map(function (m) {
+      var r = m.datos || {};
+      return '<div class="pp-ch__m"><b>' + (r.momento === 'apertura' ? 'Apertura del mercado' : 'Cierre del mercado') + '</b>' +
+        '<p>' + esc(r.clave || String(r.intro || '').split('. ')[0]) + '</p><em>' + hora(m.creado) + IC.ticks + '</em></div>';
+    }).join('') : '<div class="pp-ch__m"><b>Apertura del mercado</b><p>Qué se mueve hoy en Wall Street y en el Merval, con dólares y bonos.</p><em>11:31' + IC.ticks + '</em></div>' +
+      '<div class="pp-ch__m"><b>Cierre del mercado</b><p>Cómo terminó el día, qué subió, qué bajó y por qué.</p><em>18:30' + IC.ticks + '</em></div>';
+    return '<div class="pp-ch">' + msgs + '</div>';
   }
 
-  function herramientas(tks) {
-    function card(cls, href, ic, titulo, frase, pieza, etiqueta) {
-      return '<a class="pp-tool ' + cls + '" href="' + href + '">' +
-        '<span class="pp-tool__h"><span class="pp-tool__ic">' + ic + '</span>' + esc(titulo) + (etiqueta ? '<em class="pp-tag">' + esc(etiqueta) + '</em>' : '') + '</span>' +
+  function herramientas() {
+    var wa = window.MI_WA_COMUNIDAD;
+    function card(cls, href, titulo, frase, pieza, extra, pie) {
+      var tag = href ? 'a' : 'div';
+      return '<' + tag + ' class="pp-tool ' + cls + '"' + (href ? ' href="' + href + '"' : '') + '>' +
+        '<span class="pp-tool__h"><span class="pp-tool__t">' + titulo + '</span>' + (extra || '') + '</span>' +
         '<span class="pp-tool__f">' + esc(frase) + '</span>' + pieza +
-        '<span class="pp-tool__go">Abrir' + IC.flecha + '</span></a>';
+        (pie || '<span class="pp-tool__go">Abrir<i>' + IC.ir + '</i></span>') + '</' + tag + '>';
     }
+    var pieCom = '<span class="pp-tool__bs">' +
+      '<a class="pp-b pp-b--lleno" href="#pro-chat">' + IC.web + 'Entrar a la comunidad</a>' +
+      (wa ? '<a class="pp-b pp-b--wa" href="' + esc(wa) + '" target="_blank" rel="noopener">' + IC.wa + 'Canal de WhatsApp</a>' : '') +
+      '</span>';
     return '<section class="pp-tools" aria-label="Qué incluye Manfredi Pro">' +
-      card('pp-tool--inf', '#inversiones', IC.libro, 'Informes', 'Cada empresa leída de punta a punta: negocio, balances, riesgos y valuación. Unas 20 páginas por informe, actualizadas cada trimestre.', tapas(tks)) +
-      card('pp-tool--mx', '#pro-matriz', IC.matriz, 'Matriz de ratios', 'Todas las empresas en una tabla: ordená, filtrá y encontrá las que están por debajo de su fair value.', matrizMini(tks.slice(3)), 'Nuevo') +
-      card('pp-tool--wr', '#pro-warren', IC.warren, 'Warren IA', 'Preguntale lo que quieras. Responde con los informes en la mano.', warrenMini()) +
-      card('pp-tool--ch', '#pro-chat', IC.chat, 'Comunidad', 'Resumen de mercado antes de la apertura y al cierre, y la charla con otros inversores.', chatMini()) +
+      card('pp-tool--inf', '#inversiones', 'Informes', 'Research completo de cada empresa: negocio, balances, riesgos y valuación.', papers()) +
+      card('pp-tool--mx', '#pro-matriz', 'Matriz de ratios', 'Todas las empresas en una tabla, para encontrar las que cotizan debajo de su valor.', matriz(), '<em class="pp-tag">Nuevo</em>') +
+      card('pp-tool--wr', '#pro-warren', 'Warren <em>IA</em>', 'Tu analista: responde con los informes, tu cartera y datos en vivo.', warren()) +
+      card('pp-tool--ch', '', 'Comunidad', 'Resumen del mercado antes de la apertura y al cierre, todos los días hábiles.', comunidad(), '<em class="pp-gratis">Gratis</em>', pieCom) +
       '</section>';
   }
 
   function ultimo() {
     if (!st.cat) return '';
-    var lista = Object.keys(st.cat).filter(function (t) { return !NO_EMPRESA[t]; })
-      .sort(function (a, b) { return (st.cat[b].f || '').localeCompare(st.cat[a].f || ''); });
-    var t = lista[0]; if (!t) return '';
+    var t = Object.keys(st.cat).filter(function (k) { return !NO_EMPRESA[k]; })
+      .sort(function (a, b) { return (st.cat[b].f || '').localeCompare(st.cat[a].f || ''); })[0];
+    if (!t) return '';
     var d = st.cat[t];
-    return '<section class="pp-ult">' +
-      '<span class="pp-kick">Último informe publicado</span>' +
-      '<a class="pp-ult__c" href="' + esc(d.href) + '" target="_blank" rel="noopener">' +
-        '<img src="' + logo(t) + '" alt="" width="56" height="56" loading="lazy">' +
-        '<span class="pp-ult__t"><b>' + esc(NOMBRES[t] || t) + '</b><span>' + esc(t) + ' · ' + esc(d.q) + ' · ' + esc(fechaLarga(d.f)) + '</span><i>' + esc(d.tesis) + '</i></span>' +
-        '<span class="pp-btn pp-btn--crema">Leer el informe</span></a>' +
-      '</section>';
+    return '<a class="pp-ult" href="' + esc(d.href) + '" target="_blank" rel="noopener">' +
+      '<span class="pp-ult__k">Último informe</span>' +
+      '<img src="' + logo(t) + '" alt="" width="46" height="46" loading="lazy">' +
+      '<span class="pp-ult__t"><b>' + esc(NOMBRES[t] || t) + '</b><i>' + esc(d.tesis) + '</i></span>' +
+      '<span class="pp-ult__f">' + esc(d.q) + ' · ' + esc(fechaLarga(d.f)) + '</span>' +
+      '<span class="pp-ult__go">' + IC.ir + '</span></a>';
   }
 
-  function cierre() {
-    if (socio()) {
-      return '<section class="pp-fin pp-fin--socio"><p>¿Querés que armemos tu cartera juntos? <a href="#asesoria">Asesoría personalizada en Balanz' + IC.flecha + '</a></p></section>';
-    }
-    var p = precio();
-    return '<section class="pp-fin">' +
-      '<div class="pp-fin__t"><span class="pp-kick">Un solo plan</span><h3>Todo Manfredi Pro por ' + esc(p.txt) + ' al mes' + (p.antes ? ' <s>' + esc(p.antes) + '</s>' : '') + '.</h3>' +
-      '<ul><li>Todos los informes, completos</li><li>Matriz de ratios con fair value</li><li>Warren IA, 100 consultas por mes</li><li>Pedí el informe de la empresa que quieras</li></ul></div>' +
-      '<div class="pp-fin__b"><button type="button" class="pp-btn pp-btn--crema" data-pp-pagar>Sumarme a Pro</button><small>Pagás con Mercado Pago. Cancelás cuando quieras.</small></div>' +
-      '</section>';
+  function plan() {
+    if (socio()) return '<section class="pp-plan pp-plan--socio"><p>¿Querés que armemos tu cartera juntos?</p><a class="pp-b" href="#asesoria">Asesoría personalizada en Balanz<i>' + IC.ir + '</i></a></section>';
+    var p = promo();
+    return '<section class="pp-plan">' +
+      '<div class="pp-plan__izq">' +
+        '<span class="pp-plan__k">' + IC.corona + 'Un solo plan</span>' +
+        '<h3>Manfredi <em>Pro</em></h3>' +
+        '<ul><li>Todos los informes, completos</li><li>Matriz de ratios con fair value</li><li>Warren IA, 100 consultas por mes</li><li>Pedí el informe que quieras</li></ul>' +
+      '</div>' +
+      '<div class="pp-plan__der">' +
+        '<span class="pp-plan__precio">' + (p ? '<s>USD ' + p.fmt(p.antes) + '</s>' : '') + '<b>' + esc(precioTxt()) + '</b><small>por mes</small></span>' +
+        (p ? '<span class="pp-plan__promo"><span class="pp-sello">−' + p.off + '%</span>hasta el ' + esc(p.hasta) + '</span>' : '') +
+        '<button type="button" class="pp-cta" data-pp-pagar><span>Sumarme a Pro</span><i>' + IC.flecha + '</i></button>' +
+        '<small class="pp-plan__mp">Mercado Pago · cancelás cuando quieras</small>' +
+      '</div></section>';
   }
 
   /* ---------- pintar ---------- */
   function tickers() {
-    var base = st.cat ? Object.keys(st.cat) : Object.keys(NOMBRES);
-    var orden = base.filter(function (t) { return !NO_EMPRESA[t]; });
-    if (st.cat) orden.sort(function (a, b) { return (st.cat[b].f || '').localeCompare(st.cat[a].f || ''); });
-    return orden;
+    var base = (st.cat ? Object.keys(st.cat) : Object.keys(NOMBRES)).filter(function (t) { return !NO_EMPRESA[t]; });
+    if (st.cat) base.sort(function (a, b) { return (st.cat[b].f || '').localeCompare(st.cat[a].f || ''); });
+    return base;
   }
   function pintar() {
-    var tks = tickers();
-    root.innerHTML = '<div class="pp">' + hero(tks) + herramientas(tks) + ultimo() + cierre() + '</div>';
+    if (!root) return;
+    root.innerHTML = '<div class="pp">' + hero(tickers()) + herramientas() + ultimo() + plan() + '</div>';
+  }
+  // luz que sigue al mouse en las tarjetas (como las sugerencias de Warren)
+  function luz(e) {
+    var c = e.target.closest && e.target.closest('.pp-tool, .pp-plan');
+    if (!c) return;
+    var r = c.getBoundingClientRect();
+    c.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+    c.style.setProperty('--my', (e.clientY - r.top) + 'px');
   }
 
+  botonBarra();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', botonBarra);
+  // la barra se rearma al iniciar/cerrar sesión: volvemos a poner el botón
+  setInterval(botonBarra, 2000);
+  if (!root) return;
+
   root.addEventListener('click', function (e) {
-    if (e.target.closest('[data-pp-pagar]')) { e.preventDefault(); pagar(); }
+    if (e.target.closest('[data-pp-pagar]')) { e.preventDefault(); pagar(); return; }
+    if (e.target.closest('[data-pp-marca]')) { e.preventDefault(); if (socio()) location.hash = 'inversiones'; else pagar(); }
   });
+  root.addEventListener('pointermove', luz);
 
   pintar();
   fetch('informes/catalogo.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; })
     .then(function (c) { if (c) { st.cat = c; pintar(); } }).catch(function () {});
-  // si cambia la sesión (o la membresía) se vuelve a pintar
+  fetch(COMUNIDAD + '/chat/gratis').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+    var res = ((d && d.mensajes) || []).filter(function (m) { return m.tipo === 'resumen' && !m.borrado; }).slice(-2);
+    res.forEach(function (m) { if (typeof m.datos === 'string') { try { m.datos = JSON.parse(m.datos); } catch (e) { m.datos = {}; } } });
+    if (res.length) { st.resumenes = res; pintar(); }
+  }).catch(function () {});
   var ultimoEstado = socio();
   setInterval(function () { var s = socio(); if (s !== ultimoEstado) { ultimoEstado = s; pintar(); } }, 1500);
   window.ProPortada = { pintar: pintar };
