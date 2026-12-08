@@ -58,6 +58,50 @@
     });
   }
 
+  function post(base, path, body) {
+    var u = window._currentUser;
+    if (!u || !u.getIdToken) return Promise.reject(new Error('Sin sesión'));
+    return u.getIdToken().then(function (t) {
+      return fetch(base + path, { method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) throw new Error(d.error || 'HTTP ' + r.status); return d; }); });
+  }
+
+  // ---------- cuentas de prueba (no cuentan como socios reales) ----------
+  // Lista del worker (KV creador:excluidos) + copia local por si el worker todavía no tiene la ruta.
+  var EXC = {}, verOcultas = false, ultimoResumen = null, ultimosUsuarios = null;
+  function leerExcLocal() { try { return JSON.parse(localStorage.getItem('pn-excluidos') || '[]'); } catch (e) { return []; } }
+  function cargarExc(lista) { EXC = {}; (lista || []).concat(leerExcLocal()).forEach(function (e) { EXC[String(e).toLowerCase()] = 1; }); }
+  function esPrueba(email) { return !!EXC[String(email || '').toLowerCase()]; }
+  function sinPrueba(arr) { return verOcultas ? (arr || []) : (arr || []).filter(function (x) { return !esPrueba(x.email); }); }
+  function botonExc(email) {
+    if (!email || email === '—') return '';
+    var on = esPrueba(email);
+    return '<button type="button" class="pn-exc' + (on ? ' on' : '') + '" data-pn-exc="' + esc(email) + '">' + (on ? 'Volver a contar' : 'No es real') + '</button>';
+  }
+  function chipOcultas(arr) {
+    var n = (arr || []).filter(function (x) { return esPrueba(x.email); }).length;
+    if (!n) return '';
+    return '<button type="button" class="pn-chip pn-exc-ver" data-pn-ver-ocultas>' + (verOcultas ? 'Ocultar' : 'Mostrar') + ' ' + n + (n === 1 ? ' cuenta de prueba' : ' cuentas de prueba') + '</button>';
+  }
+  function repintarMemb() {
+    if (ultimoResumen) { renderIngresos(ultimoResumen); renderSocios(ultimoResumen); renderWarren(ultimoResumen); }
+    if (ultimosUsuarios) renderUsuarios(ultimosUsuarios);
+  }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('[data-pn-exc]');
+    if (b) {
+      var email = b.getAttribute('data-pn-exc').toLowerCase(), excluir = !esPrueba(email);
+      var local = leerExcLocal().filter(function (e) { return e !== email; });
+      if (excluir) local.push(email);
+      try { localStorage.setItem('pn-excluidos', JSON.stringify(local)); } catch (e) {}
+      if (excluir) EXC[email] = 1; else delete EXC[email];
+      repintarMemb();
+      post(API.memb, '/creador/excluir', { email: email, excluir: excluir }).catch(function () {});
+      return;
+    }
+    if (ev.target.closest && ev.target.closest('[data-pn-ver-ocultas]')) { verOcultas = !verOcultas; repintarMemb(); }
+  });
+
   // ---------- graficos (SVG, una serie, tooltip propio por marca via data-tip) ----------
   // barras verticales: data = [{ label, value, tip }]
   function barras(data, opt) {
@@ -173,11 +217,13 @@
 
     // 1) Membresias: socios, pagos, suscripciones, warren, pedidos
     get(API.memb, '/creador/resumen').then(function (d) {
+      ultimoResumen = d; cargarExc(d.excluidos);
       renderIngresos(d); renderSocios(d); renderWarren(d); renderPedidos(d);
+      if (ultimosUsuarios) renderUsuarios(ultimosUsuarios);
     }).catch(function (e) { ['ingresos', 'socios', 'warren', 'pedidos'].forEach(function (b) { error(b, e); }); K.socios = K.ingresos = K.pedidos = K.warren = NaN; pintarKpis(); });
 
     // 2) Usuarios (Sheets)
-    get(API.users, '/creador/usuarios').then(renderUsuarios).catch(function (e) { error('usuarios', e); K.usuarios = NaN; pintarKpis(); });
+    get(API.users, '/creador/usuarios').then(function (d) { ultimosUsuarios = d; renderUsuarios(d); }).catch(function (e) { error('usuarios', e); K.usuarios = NaN; pintarKpis(); });
 
     // 3) Cloudflare
     get(API.admin, '/trafico').then(renderTrafico).catch(function (e) {
@@ -227,7 +273,8 @@
   }
 
   function renderIngresos(d) {
-    var ok = (d.pagos || []).filter(function (p) { return p.estado === 'approved'; });
+    var pagos = sinPrueba(d.pagos);
+    var ok = pagos.filter(function (p) { return p.estado === 'approved'; });
     var hace30 = Date.now() - 30 * 86400e3;
     var ars30 = ok.filter(function (p) { return new Date(p.fecha) >= hace30 && p.moneda === 'ARS'; }).reduce(function (a, p) { return a + (p.monto || 0); }, 0);
     K.ingresos = d.errores && d.errores.pagos ? NaN : ars30;
@@ -239,43 +286,45 @@
     ok.forEach(function (p) { var k = claveMes(new Date(p.fecha)); if (k in meses && p.moneda === 'ARS') meses[k] += p.monto || 0; });
     var codigos = {};
     ok.forEach(function (p) { if (p.codigo) codigos[p.codigo] = (codigos[p.codigo] || 0) + 1; });
-    var rech = (d.pagos || []).filter(function (p) { return p.estado === 'rejected'; }).length;
+    var rech = pagos.filter(function (p) { return p.estado === 'rejected'; }).length;
     set('ingresos',
       '<div class="pn-sub">Ingresos por mes (ARS aprobados)</div>' +
       barras(Object.keys(meses).map(function (k) { return { label: nombreMes(k), value: meses[k], tip: nombreMes(k) + ': ' + ars(meses[k]) }; }), { fmt: compact, aria: 'Ingresos por mes' }) +
       '<div class="pn-chips">' + chip(ok.length + ' aprobados (180 d)', 'ok') + (rech ? chip(rech + ' rechazados', 'bad') : '') +
-        Object.keys(codigos).map(function (c) { return chip(c + ': ' + codigos[c] + ' usos', 'gold'); }).join('') + '</div>' +
+        Object.keys(codigos).map(function (c) { return chip(c + ': ' + codigos[c] + ' usos', 'gold'); }).join('') + chipOcultas(d.pagos) + '</div>' +
       '<div class="pn-sub">Últimos pagos</div>' +
       tabla([
         { t: 'Fecha', v: function (p) { return new Date(p.fecha).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' }); } },
         { t: 'Socio', v: function (p) { return p.email || '—'; } },
         { t: 'Plan', v: function (p) { return p.meses ? p.meses + (p.meses == 1 ? ' mes' : ' meses') : (p.concepto || '').slice(0, 24); } },
         { t: 'Monto', num: true, v: function (p) { return (p.moneda === 'ARS' ? '$ ' : p.moneda + ' ') + num(p.monto); } },
-        { t: 'Estado', html: function (p) { return chip({ approved: 'Aprobado', rejected: 'Rechazado', pending: 'Pendiente', in_process: 'En proceso', refunded: 'Devuelto', cancelled: 'Cancelado' }[p.estado] || p.estado, p.estado === 'approved' ? 'ok' : p.estado === 'rejected' ? 'bad' : ''); } }
-      ], (d.pagos || []).slice(0, 8), 'Todavía no hay pagos en los últimos 180 días.'));
+        { t: 'Estado', html: function (p) { return chip({ approved: 'Aprobado', rejected: 'Rechazado', pending: 'Pendiente', in_process: 'En proceso', refunded: 'Devuelto', cancelled: 'Cancelado' }[p.estado] || p.estado, p.estado === 'approved' ? 'ok' : p.estado === 'rejected' ? 'bad' : ''); } },
+        { t: '', html: function (p) { return botonExc(p.email); } }
+      ], pagos.slice(0, 8), 'Todavía no hay pagos en los últimos 180 días.'));
   }
 
   function renderSocios(d) {
-    var socios = (d.socios || []).slice().sort(function (a, b) { return (a.vence || '').localeCompare(b.vence || ''); });
+    var socios = sinPrueba(d.socios).slice().sort(function (a, b) { return (a.vence || '').localeCompare(b.vence || ''); });
     var en7 = socios.filter(function (s) { return s.vence && new Date(s.vence) - Date.now() < 7 * 86400e3; }).length;
-    var subs = d.suscripciones || [], est = {};
+    var subs = sinPrueba(d.suscripciones), est = {};
     subs.forEach(function (s) { est[s.estado] = (est[s.estado] || 0) + 1; });
-    K.socios = socios.length;
+    K.socios = socios.filter(function (s) { return !esPrueba(s.email); }).length;
     K.sociosSub = socios.filter(function (s) { return s.recurrente; }).length + ' con débito automático' + (en7 ? ' · ' + en7 + ' vencen en 7 d' : '');
     pintarKpis();
     var nombres = { authorized: 'Activas', paused: 'Pausadas', cancelled: 'Canceladas', pending: 'Pendientes' };
     set('socios',
-      '<div class="pn-chips">' + (subs.length ? Object.keys(est).map(function (k) { return chip((nombres[k] || k) + ': ' + est[k], k === 'authorized' ? 'ok' : k === 'cancelled' ? 'bad' : ''); }).join('') : chip(d.errores && d.errores.suscripciones ? 'Suscripciones MP: ' + d.errores.suscripciones : 'Sin suscripciones recurrentes', '')) + '</div>' +
+      '<div class="pn-chips">' + (subs.length ? Object.keys(est).map(function (k) { return chip((nombres[k] || k) + ': ' + est[k], k === 'authorized' ? 'ok' : k === 'cancelled' ? 'bad' : ''); }).join('') : chip(d.errores && d.errores.suscripciones ? 'Suscripciones MP: ' + d.errores.suscripciones : 'Sin suscripciones recurrentes', '')) + chipOcultas(d.socios) + '</div>' +
       tabla([
         { t: 'Socio', v: function (s) { return s.email; } },
         { t: 'Vence', html: function (s) { var dias = s.vence ? Math.round((new Date(s.vence) - Date.now()) / 86400e3) : null; return s.vence ? esc(new Date(s.vence).toLocaleDateString('es-AR')) + ' <span class="pn-muted">(' + dias + ' d)</span>' : '—'; } },
-        { t: 'Pago', html: function (s) { return s.recurrente ? chip('Débito automático', 'ok') : chip('Prepago', ''); } }
-      ], socios.slice(0, 10), 'Todavía no hay socios activos.') +
+        { t: 'Pago', html: function (s) { return s.recurrente ? chip('Débito automático', 'ok') : chip('Prepago', ''); } },
+        { t: '', html: function (s) { return botonExc(s.email); } }
+      ], socios.slice(0, 10), 'Todavía no hay socios reales. El primero está cerca.') +
       (socios.length > 10 ? '<p class="pn-muted" style="margin:8px 0 0">y ' + (socios.length - 10) + ' socios más</p>' : ''));
   }
 
   function renderWarren(d) {
-    var w = d.warren || [], tot = w.reduce(function (a, x) { return a + x.usadas; }, 0);
+    var w = sinPrueba(d.warren), tot = w.reduce(function (a, x) { return a + x.usadas; }, 0);
     K.warren = tot; pintarKpis();
     set('warren', '<div class="pn-chips">' + chip(w.length + (w.length === 1 ? ' persona lo usó' : ' personas lo usaron'), 'gold') + chip(num(tot) + ' consultas', '') + '</div>' +
       ranking(w.slice(0, 10).map(function (x) { return { label: x.email, value: x.usadas }; }), { vacio: 'Nadie usó Warren este mes todavía.', fmt: function (v) { return num(v) + ' / 100'; } }));
@@ -306,7 +355,7 @@
     var semanas = {}, hoy = inicioSemana(new Date());
     for (var i = 11; i >= 0; i--) { var s = new Date(hoy); s.setDate(s.getDate() - 7 * i); semanas[s.getTime()] = 0; }
     reales.forEach(function (x) { if (!x._f) return; var k = inicioSemana(x._f).getTime(); if (k in semanas) semanas[k]++; });
-    var socios = reales.filter(function (x) { return x.miembro; }).length;
+    var socios = reales.filter(function (x) { return x.miembro && !esPrueba(x.email); }).length;
     set('usuarios',
       '<div class="pn-sub">Registros por semana · últimas 12</div>' +
       barras(Object.keys(semanas).map(function (k) { var f = new Date(+k); return { label: dia(f), value: semanas[k], tip: 'Semana del ' + dia(f) + ': ' + semanas[k] + ' registros' }; }), { aria: 'Registros por semana', labels: 6 }) +
@@ -316,7 +365,7 @@
         { t: 'Fecha', v: function (x) { return x.fecha.split(',')[0]; } },
         { t: 'Nombre', v: function (x) { return x.nombre || '—'; } },
         { t: 'Email', v: function (x) { return x.email; } },
-        { t: '', html: function (x) { return x.miembro ? chip('Socio', 'ok') : ''; } }
+        { t: '', html: function (x) { return x.miembro ? (esPrueba(x.email) ? chip('Prueba', '') : chip('Socio', 'ok')) : ''; } }
       ], reales.slice().sort(function (a, b) { return (b._f || 0) - (a._f || 0); }).slice(0, 8)));
   }
 

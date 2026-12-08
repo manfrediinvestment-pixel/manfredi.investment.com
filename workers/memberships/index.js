@@ -58,6 +58,9 @@ export default {
             if (path === '/creador/resumen' && request.method === 'GET') {
                       return await creadorResumen(request, env);
             }
+            if (path === '/creador/excluir' && request.method === 'POST') {
+                      return await creadorExcluir(request, env);
+            }
 
                         // GET /consultas?email=xxx — devuelve consultas restantes del mes
             if (url.pathname === '/consultas' && request.method === 'GET') {
@@ -911,5 +914,27 @@ async function creadorResumen(request, env) {
         errores.pagos = errores.suscripciones = 'MP_ACCESS_TOKEN no configurado';
     }
 
-    return json({ generado: new Date().toISOString(), socios, pedidos, warren, pagos, suscripciones, errores });
+    const excluidos = await leerExcluidos(env);
+    return json({ generado: new Date().toISOString(), socios, pedidos, warren, pagos, suscripciones, errores, excluidos });
+}
+
+// Cuentas de prueba (el creador y su familia): siguen siendo socios para el sitio,
+// pero el Panel no las cuenta. Lista en KV `creador:excluidos` (JSON de emails).
+async function leerExcluidos(env) {
+    try { return JSON.parse((await env.MEMBERS.get('creador:excluidos')) || '[]'); } catch (e) { return []; }
+}
+
+// POST /creador/excluir { email, excluir: true|false }
+async function creadorExcluir(request, env) {
+    const u = await usuarioDelToken(request);
+    if (!u) return json({ error: 'No autenticado' }, 401);
+    if (!esCreador(u.email)) return json({ error: 'Solo para creadores' }, 403);
+    const b = await request.json().catch(() => ({}));
+    const email = String(b.email || '').trim().toLowerCase();
+    if (!email || !email.includes('@')) return json({ error: 'Email requerido' }, 400);
+    const set = new Set(await leerExcluidos(env));
+    if (b.excluir === false) set.delete(email); else set.add(email);
+    const lista = [...set].sort();
+    await env.MEMBERS.put('creador:excluidos', JSON.stringify(lista));
+    return json({ ok: true, excluidos: lista });
 }
