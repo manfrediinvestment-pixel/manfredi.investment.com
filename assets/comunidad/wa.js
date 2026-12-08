@@ -83,7 +83,7 @@ window.MI_WA_COMUNIDAD = 'https://whatsapp.com/channel/0029Vb8rDVHB4hdUO5L2Lx17'
           ? '<a class="wa-btn wa-btn--wa" href="' + esc(link) + '" target="_blank" rel="noopener">' + IC_WA + '<span>Seguir el canal</span></a>'
           : '<span class="wa-btn wa-btn--wa wa-btn--pronto" aria-disabled="true">' + IC_WA + '<span>Seguir el canal</span></span>') +
         // el mismo chat en la web (pestaña Manfredi Pro → Chat de Mercados)
-        '<a class="wa-btn wa-btn--web" href="#pro" data-tab-target="inversiones">' + IC_WEB + '<span>Verlo en la web</span></a>' +
+        '<a class="wa-btn wa-btn--web" href="#pro-chat" data-tab-target="inversiones">' + IC_WEB + '<span>Verlo en la web</span></a>' +
       '</div>';
   }
 

@@ -82,7 +82,7 @@
     var fecha = d.fechaLarga.charAt(0).toUpperCase() + d.fechaLarga.slice(1);
     var out = ['*MANFREDI · ' + (d.momento === 'apertura' ? (d.datos.mundoVivo ? 'APERTURA DEL MERCADO' : 'ANTES DE LA APERTURA') : 'CIERRE DEL MERCADO') + '*', '_' + fecha + '_', ''];
     if (d.clave) out.push('> *' + d.clave + '*', '');
-    out.push(d.intro, '', 'El resumen completo, con bonos, agenda y titulares:', 'manfredinvestment.com/' + (id ? '?r=' + id : '') + '#pro');
+    out.push(d.intro, '', 'El resumen completo, con bonos, agenda y titulares:', 'manfredinvestment.com/' + (id ? '?r=' + id : '') + '#pro-chat');
     return out.join('\n');
   }
 

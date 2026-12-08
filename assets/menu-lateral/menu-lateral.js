@@ -102,7 +102,7 @@
     if (!h) return 'inicio';
     if (h === 'datos' || h.indexOf('datos-') === 0) return 'datos';
     if (h === 'reportes' || h === 'analisis' || h.indexOf('analista-') === 0 || h.indexOf('nota-') === 0 || h === 'autor') return 'noticias';
-    if (h === 'pro' || h === 'pro-warren' || h === 'inversiones') return 'pro';
+    if (h === 'pro' || /^pro-/.test(h) || h === 'inversiones') return 'pro';
     if (h === 'finanzas' || h === 'herramientas' || h === 'university' || h === 'asesoria' || h.indexOf('asesoria-') === 0) return 'herramientas';
     var g = GRUPOS.filter(function (x) { return x.hash === h || x.tab === h; })[0];
     return g ? g.id : 'inicio';

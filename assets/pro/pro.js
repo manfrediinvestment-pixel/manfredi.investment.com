@@ -180,8 +180,12 @@
 
   /* ------------------------------ sub-pestañas ------------------------------ */
   var nav = document.getElementById('proNav');
-  var HASH = { mesa: '#pro', informes: '#inversiones', warren: '#pro-warren' };
-  function vista() { var h = (location.hash || '').replace('#', ''); return h === 'pro' ? 'mesa' : h === 'pro-warren' ? 'warren' : 'informes'; }
+  // #pro = portada (assets/pro/portada.js) · #inversiones = informes · #pro-matriz · #pro-warren · #pro-chat = Comunidad
+  var HASH = { inicio: '#pro', informes: '#inversiones', matriz: '#pro-matriz', warren: '#pro-warren', mesa: '#pro-chat' };
+  var VISTA = { pro: 'inicio', 'pro-matriz': 'matriz', 'pro-warren': 'warren', 'pro-chat': 'mesa' };
+  function vista() { var h = (location.hash || '').replace('#', ''); return VISTA[h] || 'informes'; }
+  // links viejos de los resúmenes (manfredinvestment.com/?r=<id>#pro) siguen abriendo el chat
+  if (qs.get('r') && location.hash === '#pro') history.replaceState(null, '', location.pathname + location.search + '#pro-chat');
 
   // Warren en grande: el mismo panel del chat flotante se muda adentro de la sección
   // (conserva conversación e historial) y vuelve a su lugar al salir.
@@ -203,7 +207,10 @@
   }
   function mostrar() {
     var v = vista(), enPro = !sec.classList.contains('tab-hidden');
+    sec.classList.toggle('pro-v-inicio', v === 'inicio');
     sec.classList.toggle('pro-v-mesa', v === 'mesa');
+    sec.classList.toggle('pro-v-chat', v === 'mesa');
+    sec.classList.toggle('pro-v-matriz', v === 'matriz');
     sec.classList.toggle('pro-v-informes', v === 'informes');
     sec.classList.toggle('pro-v-warren', v === 'warren');
     warrenAdentro(v === 'warren' && enPro);

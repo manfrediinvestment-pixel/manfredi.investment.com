@@ -141,7 +141,7 @@
 
   window.pnWhatsapp = function (el, get, base) {
     if (!window.MiTarjeta) {
-      var t = document.createElement('script'); t.src = 'assets/comunidad/tarjeta.js?v=20261123a';
+      var t = document.createElement('script'); t.src = 'assets/comunidad/tarjeta.js?v=20261208a';
       t.onload = function () { window.pnWhatsapp(el, get, base); }; document.body.appendChild(t); return;
     }
     st = { el: el, get: get, base: base, datos: {}, blobs: {}, cargando: {} };
