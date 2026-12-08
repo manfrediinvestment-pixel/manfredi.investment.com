@@ -96,20 +96,36 @@
 
   /* ---------- el destacado ---------- */
   var lec = document.getElementById('estLec');
+  var ETQ = { 'Ingresos TTM': 'Ingresos 12 meses', 'Ingresos FY2026 (TTM)': 'Ingresos 12 meses', 'Var. ingresos (últ. trim.)': 'Crecimiento del trimestre',
+    'Margen bruto TTM': 'Margen bruto', 'Margen operativo TTM': 'Margen operativo', 'Posición de caja neta': 'Caja neta', 'Posición de deuda neta': 'Deuda neta',
+    'FCF TTM': 'Flujo de caja libre', 'Rend. dividendo': 'Dividendo', 'P/E forward (12 meses)': 'P/E a 12 meses' };
+  function etiqueta(k) { return ETQ[k] || String(k).replace(/\s*\(.*?\)\s*/g, ' ').replace(/\s*TTM$/, '').replace(/\s+/g, ' ').trim(); }
+  function tono(v) { v = String(v); return /^[+]/.test(v) ? 'up' : /^[-−]/.test(v) ? 'dn' : ''; }
+  var IC = {
+    sec: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
+    graf: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l4-5 3 3 5-6"/></svg>',
+    pag: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4"/></svg>'
+  };
   function pintarDestacado(d) {
     var c = CAT[d.t] || {};
-    var meta = [NOMBRES[d.sec], trimestre(c.q), fmtF(c.f)].filter(Boolean).map(esc).join('<i>·</i>');
-    var largo = [c.secs ? c.secs + ' secciones' : '', paginasTxt(c.w)].filter(Boolean).join(' · ');
+    var meta = [NOMBRES[d.sec], trimestre(c.q) || mesAnio(c.f), fmtF(c.f)].filter(Boolean).map(esc).join('<i>·</i>');
+    var stats = (c.stats || []).slice(0, 4);
+    var mx = stats.length ? '<div class="bd__mx">' + stats.map(function (st) {
+      return '<div class="bd__r"><span>' + esc(etiqueta(st[0])) + '</span><b class="' + tono(st[1]) + '">' + esc(st[1]) + '</b></div>';
+    }).join('') + '</div>' : '';
+    var chips = [c.secs ? [IC.sec, c.secs + ' secciones'] : null, c.ch ? [IC.graf, c.ch + ' gráficos'] : null, paginasTxt(c.w) ? [IC.pag, paginasTxt(c.w)] : null].filter(Boolean);
     lec.innerHTML =
+      '<div class="bd">' +
       '<div class="bd__stage">' + paper(d, true) + '<div class="bd__luz"></div></div>' +
       '<div class="bd__txt">' +
-        (gratis(d) ? '<span class="bd__k"><em class="bp-sello bp-sello--gratis">Gratis</em>Leelo completo, sin ser socio</span>' : '<span class="bd__k">Informe de Manfredi Pro</span>') +
-        '<h2 class="bd__name">' + esc(corto(d.n)) + '</h2>' +
+        (gratis(d) ? '<span class="bd__k"><em class="bp-sello bp-sello--gratis">Gratis</em>Leelo completo, sin ser socio</span>' : '<span class="bd__k"><em class="bp-sello">Pro</em>Informe completo para socios</span>') +
+        '<div class="bd__id">' + (d.logo ? '<img src="' + esc(d.logo) + '" alt="" width="54" height="54">' : '') + '<h2 class="bd__name">' + esc(corto(d.n)) + '</h2></div>' +
         '<p class="bd__meta">' + meta + '</p>' +
-        (c.tesis ? '<p class="bd__tesis">“' + esc(c.tesis) + '”</p>' : '') +
+        (c.tesis ? '<p class="bd__tesis">' + esc(c.tesis) + '</p>' : '') +
+        (mx ? '<span class="bd__mxk">Los números del informe</span>' + mx : '') +
         '<div class="bd__cta"><a class="bd__btn" href="' + esc(d.href) + '" target="_blank" rel="noopener"><span>' + (gratis(d) ? 'Leer gratis' : 'Leer el informe') + '</span><i>' + IC_IR + '</i></a>' +
-        (largo ? '<span class="bd__largo">' + esc(largo) + '</span>' : '') + '</div>' +
-      '</div>';
+        (chips.length ? '<span class="bd__chips">' + chips.map(function (x) { return '<span>' + x[0] + esc(x[1]) + '</span>'; }).join('') + '</span>' : '') + '</div>' +
+      '</div></div>';
   }
 
   /* ---------- la colección por sector ---------- */
@@ -130,7 +146,7 @@
       var l = ordenar(s.libros), n = l.filter(function (d) { return !d.soon; }).length;
       return '<section class="bs" data-sec="' + esc(s.key) + '">' +
         '<header class="bs__h"><h3>' + esc(s.nombre) + '</h3><span class="bs__f">' + esc(FRASE[s.key] || '') + '</span><span class="bs__n">' + n + (n === 1 ? ' informe' : ' informes') + '</span></header>' +
-        '<div class="bs__grid">' + l.map(function (d, i) {
+        '<div class="bs__grid" style="--n:' + l.length + '">' + l.map(function (d, i) {
           return '<button type="button" class="bs__it' + (sel && sel.t === d.t ? ' on' : '') + '" style="--i:' + i + '" data-t="' + esc(d.t) + '"' + (d.soon ? ' data-pedir="' + esc(d.t) + '"' : '') +
             ' aria-label="' + esc(corto(d.n)) + (d.soon ? ', en preparación: pedilo' : '') + '">' + paper(d) + '</button>';
         }).join('') + '</div></section>';
