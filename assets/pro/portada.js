@@ -26,13 +26,13 @@
     { t: 'MSFT', n: 'Microsoft Corp.', s: 'Software · Nube' },
     { t: 'NVDA', n: 'NVIDIA Corp.', s: 'Semiconductores' }
   ];
-  // Muestra de la Matriz: fair value y precio de la portada de cada informe
+  // Muestra de la Matriz (gratis): ratios de la portada de cada informe; el fair value es solo para socios
   var MATRIZ = [
-    { t: 'NVDA', fv: 282.39, p: 155.46 },
-    { t: 'META', fv: 745.96, p: 610.15 },
-    { t: 'MELI', fv: 1804.78, p: 1523.82 },
-    { t: 'GOOGL', fv: 330.28, p: 279.84 },
-    { t: 'MSFT', fv: 540.66, p: 507.12 }
+    { t: 'NVDA', ing: 361.81, crec: 103, mg: 66.1, caja: 65.4 },
+    { t: 'MSFT', ing: 346.4, crec: 18.8, mg: 47.1, caja: 29.0 },
+    { t: 'META', ing: 241.6, crec: 26, mg: 38.4, caja: null },
+    { t: 'GOOGL', ing: 471.1, crec: 24.7, mg: 33.3, caja: 140.0 },
+    { t: 'MELI', ing: 38.52, crec: 45.1, mg: 7.42, caja: -5.82 }
   ];
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -108,13 +108,16 @@
     }).join('') + '</div>';
   }
   function matriz() {
-    var max = Math.max.apply(null, MATRIZ.map(function (r) { return r.fv / r.p - 1; }));
-    return '<div class="pp-mx" aria-hidden="true"><div class="pp-mx__h"><span>Empresa</span><span>Precio</span><span>Fair value</span><span>Potencial</span></div>' +
+    var max = Math.max.apply(null, MATRIZ.map(function (r) { return r.crec; }));
+    var num = function (v, d) { return v.toLocaleString('es-AR', { minimumFractionDigits: d, maximumFractionDigits: d }); };
+    var bn = function (v) { return (v < 0 ? '−' : '') + num(Math.abs(v), 1) + ' B'; };
+    return '<div class="pp-mx" aria-hidden="true"><div class="pp-mx__h"><span>US$</span><span>Ingresos</span><span>Crec.</span><span>Margen</span><span>Caja neta</span></div>' +
       MATRIZ.map(function (r) {
-        var pot = (r.fv / r.p - 1) * 100;
         return '<div class="pp-mx__r"><span class="pp-mx__e"><img src="' + logo(r.t) + '" alt="" width="22" height="22"><b>' + esc(r.t) + '</b></span>' +
-          '<span class="pp-mx__n">' + usd(r.p) + '</span><span class="pp-mx__n pp-mx__fv">' + usd(r.fv) + '</span>' +
-          '<span class="pp-mx__p"><i style="width:' + (pot / 100 / max * 100).toFixed(0) + '%"></i><b>' + pct(pot) + '</b></span></div>';
+          '<span class="pp-mx__n">' + bn(r.ing) + '</span>' +
+          '<span class="pp-mx__p"><i style="width:' + Math.max(8, r.crec / max * 100).toFixed(0) + '%"></i><b>+' + num(r.crec, r.crec % 1 ? 1 : 0) + '%</b></span>' +
+          '<span class="pp-mx__n pp-mx__fv">' + num(r.mg, 1) + '%</span>' +
+          '<span class="pp-mx__n' + (r.caja != null && r.caja < 0 ? ' pp-mx__neg' : '') + '">' + (r.caja == null ? '—' : (r.caja > 0 ? '+' : '') + bn(r.caja)) + '</span></div>';
       }).join('') + '</div>';
   }
   function warren() {
@@ -152,7 +155,7 @@
       '</span>';
     return '<section class="pp-tools" aria-label="Qué incluye Manfredi Pro">' +
       card('pp-tool--inf', '#inversiones', 'Informes', 'Research completo de cada empresa: negocio, balances, riesgos y valuación.', papers()) +
-      card('pp-tool--mx', '#pro-matriz', 'Matriz de ratios', 'Todas las empresas en una tabla, para encontrar las que cotizan debajo de su valor.', matriz(), '<em class="pp-tag">Nuevo</em>') +
+      card('pp-tool--mx', '#pro-matriz', 'Matriz de ratios', 'Todas las empresas en una tabla: crecimiento, márgenes, caja y más, para compararlas de un vistazo.', matriz(), '<em class="pp-tag">Nuevo</em>') +
       card('pp-tool--wr', '#pro-warren', 'Warren <em>IA</em>', 'Tu analista: responde con los informes, tu cartera y datos en vivo.', warren()) +
       card('pp-tool--ch', '', 'Comunidad', 'Resumen del mercado antes de la apertura y al cierre, todos los días hábiles.', comunidad(), '<em class="pp-gratis">Gratis</em>', pieCom) +
       '</section>';
