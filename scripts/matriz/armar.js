@@ -32,10 +32,17 @@ const mediana = (a) => { a = a.slice().sort((x, y) => x - y); return a.length ? 
   const cclH = await cache('ccl.json', 'https://api.argentinadatos.com/v1/cotizaciones/dolares/contadoconliqui');
   const CCL = {}; cclH.forEach((x) => (CCL[x.fecha] = x.venta));
   const rp = await cache('rp.json', 'https://api.argentinadatos.com/v1/finanzas/indices/riesgo-pais/ultimo', 3);
-  for (const [t, c] of Object.entries(cat)) {
-    if (!c.href || t === 'FOMC') continue;
-    const f = path.join(ROOT, c.href); if (!fs.existsSync(f)) continue;
-    const h = fs.readFileSync(f, 'utf8');
+  // empresas sin informe: solo números públicos, van a informes/matriz-extra.json
+  const EXTRA = fs.existsSync(path.join(__dirname, 'extra.json')) ? JSON.parse(fs.readFileSync(path.join(__dirname, 'extra.json'), 'utf8')) : {};
+  const pubX = {};
+  const lista = [...Object.entries(cat), ...Object.entries(EXTRA).map(([t, v]) => [t, { extra: 1, n: v[0], sec: v[1] }])];
+  for (const [t, c] of lista) {
+    let h = '';
+    if (!c.extra) {
+      if (!c.href || t === 'FOMC') continue;
+      const f = path.join(ROOT, c.href); if (!fs.existsSync(f)) continue;
+      h = fs.readFileSync(f, 'utf8');
+    }
     // valuación del informe (solo socios)
     const fv = (h.match(/class="fv-value">([^<]+)</) || [])[1];
     const gap = (h.match(/class="fv-gap[^"]*">([\s\S]*?)<\/div>/) || [])[1];
@@ -92,12 +99,14 @@ const mediana = (a) => { a = a.slice().sort((x, y) => x - y); return a.length ? 
         if (m && imp.length >= 8) fila.ratio = m >= 1.5 ? Math.round(m) : r2(m, 2);
       } catch (e) { /* sin CEDEAR */ }
     }
-    pub[t] = fila;
+    if (c.extra) { fila.n = c.n; fila.sec = c.sec; fila.px0 = null; pubX[t] = fila; } else pub[t] = fila;
     process.stdout.write(t + (fila.peH ? ' P/E5 ' + fila.pe5 : '') + (fila.ratio ? ' ratio ' + fila.ratio : '') + (fila.dps ? ' div ' + fila.dps : '') + ' | ');
   }
   const out = { act: new Date().toISOString().slice(0, 10), rp: rp.valor, rpF: rp.fecha, ccl: cclH[cclH.length - 1].venta, fuente: 'SEC EDGAR (10-K, 10-Q, 20-F)', e: pub };
   fs.writeFileSync(path.join(ROOT, 'informes', 'matriz.json'), JSON.stringify(out));
   fs.writeFileSync(path.join(ROOT, 'informes', 'matriz-pro.json'), JSON.stringify(pro));
+  fs.writeFileSync(path.join(ROOT, 'informes', 'matriz-extra.json'), JSON.stringify(pubX));
+  console.log('sin informe', Object.keys(pubX).length, Object.keys(pubX).filter((t) => pubX[t].fin).length, 'con balance');
   console.log('\npúblico', Object.keys(pub).length, '· con balance', Object.values(pub).filter((x) => x.fin).length, '· con P/E histórico', Object.values(pub).filter((x) => x.peH).length,
     '· con ratio CEDEAR', Object.values(pub).filter((x) => x.ratio).length, '· socios', Object.keys(pro).length, '· KB', Math.round(JSON.stringify(out).length / 1024));
 })();

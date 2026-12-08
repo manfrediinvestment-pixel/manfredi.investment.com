@@ -82,7 +82,9 @@ const BANCOS = ['JPM', 'BAC', 'WFC', 'C', 'GS', 'MS', 'AXP'];
   const tk = await cache('tickers.json', 'https://www.sec.gov/files/company_tickers.json');
   const cik = {}; for (const v of Object.values(tk)) cik[v.ticker] = String(v.cik_str).padStart(10, '0');
   const out = {};
-  for (const t of Object.keys(cat)) {
+  // empresas sin informe (muestra de la Matriz ampliada): scripts/matriz/extra.json
+  const extra = fs.existsSync(path.join(__dirname, 'extra.json')) ? Object.keys(JSON.parse(fs.readFileSync(path.join(__dirname, 'extra.json'), 'utf8'))) : [];
+  for (const t of [...Object.keys(cat), ...extra]) {
     const s = t.replace('.', '-'); const id = cik[s] || cik[t];
     if (!id) { console.log('· sin CIK', t); continue; }
     let f; try { f = (await cache(id + '.json', 'https://data.sec.gov/api/xbrl/companyfacts/CIK' + id + '.json')).facts; } catch (e) { console.log('· error', t, e.message); continue; }
