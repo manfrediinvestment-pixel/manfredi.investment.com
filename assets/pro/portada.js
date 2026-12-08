@@ -155,7 +155,7 @@
       '</span>';
     return '<section class="pp-tools" aria-label="Qué incluye Manfredi Pro">' +
       card('pp-tool--inf', '#inversiones', 'Informes', 'Research completo de cada empresa: negocio, balances, riesgos y valuación.', papers()) +
-      card('pp-tool--mx', '#pro-matriz', 'Matriz de ratios', 'Todas las empresas en una tabla: crecimiento, márgenes, caja y más, para compararlas de un vistazo.', matriz(), '<em class="pp-tag">Nuevo</em>') +
+      card('pp-tool--mx', '#pro-matriz', 'Matriz de ratios', 'Las 60 empresas que analizamos en una tabla: P/E, crecimiento, márgenes y flujo de caja, para compararlas de un vistazo.', matriz(), '<em class="pp-tag">Nuevo</em>') +
       card('pp-tool--wr', '#pro-warren', 'Warren <em>IA</em>', 'Tu analista: responde con los informes, tu cartera y datos en vivo.', warren()) +
       card('pp-tool--ch', '', 'Comunidad', 'Resumen del mercado antes de la apertura y al cierre, todos los días hábiles.', comunidad(), '<em class="pp-gratis">Gratis</em>', pieCom) +
       '</section>';

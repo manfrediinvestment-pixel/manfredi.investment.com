@@ -183,8 +183,8 @@
     if (primero) pintarDestacado(primero);
   }
   root.classList.add('bib');
-  // variante de papers claros (crema) para comparar: ?papel=claro
-  if (/[?&]papel=claro/.test(location.search) || /^biblioteca-blanca./.test(location.hostname)) root.classList.add('claro');
+  // papers claros (crema) por defecto; ?papel=oscuro muestra la variante oscura
+  if (!/[?&]papel=oscuro/.test(location.search)) root.classList.add('claro');
   arrancar();
   fetch('informes/catalogo.json?d=' + hoyISO(), { signal: AbortSignal.timeout(8000) })
     .then(function (r) { if (!r.ok) throw new Error('status ' + r.status); return r.json(); })
