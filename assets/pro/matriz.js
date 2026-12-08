@@ -25,7 +25,7 @@
     fil: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>',
     ir: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>'
   };
-  var st = { d: null, cat: {}, vivo: {}, logo: {}, ced: {}, ccl: null, pro: null, socio: false, u: 'all', q: '', f: {}, secs: [], sort: 'cap', dir: -1, sel: null, open: false, lens: null, my: 'pe' };
+  var st = { det: true, d: null, cat: {}, vivo: {}, logo: {}, ced: {}, ccl: null, pro: null, socio: false, u: 'all', q: '', f: {}, secs: [], sort: 'cap', dir: -1, sel: null, open: false, lens: null, my: 'pe' };
 
   /* ---------- utilidades ---------- */
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -142,10 +142,9 @@
   }
 
   /* ---------- celdas ---------- */
-  var GRP = [['', 1], ['Valuación Manfredi', 3, 'mf'], ['Múltiplos', 4], ['Calidad', 2], ['Crecimiento', 1], ['Balance y dividendo', 2], ['Mercado', 2]];
+  var GRP = [['', 1], ['Múltiplos', 4], ['Calidad', 2], ['Crecimiento', 1], ['Balance y dividendo', 2], ['Mercado', 2], ['Valuación Manfredi', 3, 'mf']];
   var COLS = [
     { k: 't', l: 'Activo', h: 'ticker · sector' },
-    { k: 'fv', l: 'Fair value', h: 'US$', mf: 1 }, { k: 'pot', l: 'Potencial', h: 'contra el precio', mf: 1 }, { k: 'sc', l: 'Score', h: '0 a 100', mf: 1 },
     { k: 'pe', l: 'P/E', h: '12 meses', c: -1, f: function (a) { return a.pe == null ? null : fmt(a.pe, 1) + 'x'; }, nil: function (a) { return a.ar ? 'ver informe' : a.ext ? 'otra moneda' : 'n/s'; } },
     { k: 'rel', l: 'P/E vs 5A', h: '1 = promedio', c: -1, f: function (a) { return a.rel == null ? null : fmt(a.rel, 2); }, nil: function () { return '—'; } },
     { k: 'ev', l: 'EV/EBITDA', h: '', c: -1, f: function (a) { return a.ev == null ? null : fmt(a.ev, 1) + 'x'; }, nil: function (a) { return a.banco ? 'banco' : '—'; } },
@@ -156,7 +155,8 @@
     { k: 'd', l: 'Deuda neta', h: '/ EBITDA', c: -1, f: function (a) { return a.d == null ? null : (a.d < 0 ? 'caja' : fmt(a.d, 1) + 'x'); }, nil: function (a) { return a.banco ? 'banco' : '—'; } },
     { k: 'dy', l: 'Dividendo', h: 'en USD', c: 1, f: function (a) { return a.dy ? fmt(a.dy, 1) + '%' : null; }, nil: function () { return 'no paga'; } },
     { k: 'ced', l: 'CEDEAR / país', h: 'CCL o riesgo implícito' },
-    { k: 'mo', l: '12 meses', h: 'precio en USD' }
+    { k: 'mo', l: '12 meses', h: 'precio en USD' },
+    { k: 'fv', l: 'Fair value', h: 'US$', mf: 1 }, { k: 'pot', l: 'Potencial', h: 'contra el precio', mf: 1 }, { k: 'sc', l: 'Score', h: '0 a 100', mf: 1 }
   ];
   function heat(c, a) {
     var q = pct(c.k, a[c.k], c.c < 0); if (q == null) return '';
@@ -256,6 +256,7 @@
     return s.join(' ');
   }
   function dot(k, a, inv) { var q = pct(k, a[k], inv); return q == null ? 'var(--mz-ch)' : q >= .5 ? '#56c897' : '#ec6f60'; }
+  function vistaDet() { var b = q$('.mz-body'); if (!b) return; b.classList.toggle('sin-det', !st.det); q$('[data-abrir]').hidden = st.det; }
   function detalle() {
     var a = D.filter(function (z) { return z.t === st.sel; })[0], el = q$('.mz-det'); if (!a || !el) return;
     var mf = a.sin
@@ -268,7 +269,7 @@
       ? [['EV/EBITDA', 'ev', a.ev == null ? '—' : fmt(a.ev, 2) + 'x', 1], ['P/BV', 'pb', a.pb == null ? '—' : fmt(a.pb, 2) + 'x', 1], ['ROE', 'roic', a.roic == null ? '—' : fmt(a.roic, 1) + '%', 0], ['Deuda/EBITDA', 'd', a.d == null ? '—' : fmt(a.d, 2) + 'x', 1], ['Dividendo', 'dy', a.dy ? fmt(a.dy, 1) + '%' : '—', 0], ['Riesgo implícito', 'rpi', a.rpi ? fmt(a.rpi, 0) + ' pb' : '—', 0]]
       : [['P/E', 'pe', a.pe == null ? '—' : fmt(a.pe, 1) + 'x', 1], ['ROIC', 'roic', a.roic == null ? '—' : fmt(a.roic, 0) + '%', 0], ['Margen', 'm', a.m == null ? '—' : fmt(a.m, 1) + '%', 0], ['Ventas', 'g', a.g == null ? '—' : sgn(a.g, 0) + '%', 0], ['Deuda', 'd', a.banco ? 'banco' : a.d == null ? '—' : a.d < 0 ? 'caja neta' : fmt(a.d, 1) + 'x', 1], ['Dividendo', 'dy', a.dy ? fmt(a.dy, 1) + '%' : 'no paga', 0]];
     var bal = a.x.fin ? 'Balance ' + (a.x.anual ? 'anual ' : '') + 'al ' + fecha(a.x.fin) + ' (SEC)' : a.ar ? 'Datos del informe del ' + fecha(a.x.f) : 'Sin balance en la SEC: ver el informe';
-    el.innerHTML = '<div class="mz-dh"><span class="mz-lg">' + (a.logo ? '<img src="' + esc(a.logo) + '" alt="" width="54" height="54">' : '<i class="mz-mono">' + esc(a.t.charAt(0)) + '</i>') + '</span><div><h3>' + esc(a.n) + '</h3><small>' + esc(a.t) + ' · ' + esc(a.s) + ' · ' + (a.ar ? 'ADR argentino' : a.ratio ? 'CEDEAR ' + a.ratio + ':1' : 'EE.UU.') + '</small></div></div>' +
+    el.innerHTML = '<button type="button" class="mz-x" data-cerrar aria-label="Cerrar el detalle" title="Cerrar el detalle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="mz-dh"><span class="mz-lg">' + (a.logo ? '<img src="' + esc(a.logo) + '" alt="" width="54" height="54">' : '<i class="mz-mono">' + esc(a.t.charAt(0)) + '</i>') + '</span><div><h3>' + esc(a.n) + '</h3><small>' + esc(a.t) + ' · ' + esc(a.s) + ' · ' + (a.ar ? 'ADR argentino' : a.ratio ? 'CEDEAR ' + a.ratio + ':1' : 'EE.UU.') + '</small></div></div>' +
       '<div class="mz-px"><b>' + usd(a.p) + '</b>' + (a.mo != null ? '<span class="' + (a.mo >= 0 ? 'up' : 'dn') + '">' + sgn(a.mo, 0) + '% 12m</span>' : '') + (a.cap ? '<small>valor ' + bil(a.cap) + '</small>' : '') + '</div>' + mf +
       '<div class="mz-card"><h4>Lo esencial <small>' + esc(bal) + '</small></h4><div class="mz-es">' + es.map(function (e) { return '<div><small><i style="background:' + (a[e[1]] == null || !a[e[1]] ? 'var(--mz-ch)' : dot(e[1], a, e[3])) + '"></i>' + e[0] + '</small><b>' + e[2] + '</b></div>'; }).join('') + '</div></div>' +
       '<div class="mz-card"><h4>' + (a.x.peH && a.pe ? 'P/E de los últimos 5 años' : 'Precio de los últimos 5 años') + '</h4>' + peChart(a) + '</div>' +
@@ -343,7 +344,7 @@
     q$('.mz-fbtn').setAttribute('aria-expanded', st.open && st.socio);
     box.querySelectorAll('[data-u]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.u === st.u); });
     if (r.length && !r.some(function (a) { return a.t === st.sel; })) st.sel = r[0].t;
-    detalle(); mapa();
+    detalle(); vistaDet(); mapa();
   }
   function esqueleto() {
     box.innerHTML = '<div class="mz">' +
@@ -358,7 +359,7 @@
           '<button type="button" class="mz-fbtn" data-prem aria-expanded="false">' + IC.fil + 'Filtros<span class="n" hidden></span><span class="mz-soc mz-soc-x">' + LOCK + 'Socio</span></button><span class="sp"></span><span class="mz-cnt"></span></div>' +
         '<form class="mz-warren"><span class="wv" aria-hidden="true"></span><input autocomplete="off" aria-label="Preguntale a Warren qué buscar" value="Quiero empresas de calidad que estén baratas contra su historia"><button type="submit" data-prem>Armar filtro<span class="mz-soc mz-soc-x">' + LOCK + 'Socio</span></button></form>' +
         '<div class="mz-lenses"></div><div class="mz-fp" hidden></div><div class="mz-chips" hidden></div>' +
-        '<div class="mz-body"><div class="mz-tw"><div class="mz-tool">Tocá una fila para ver el detalle · tocá un título para ordenar</div><div class="mz-tblw"><table class="mz-t" id="mzTbl"></table></div></div><aside class="mz-det" aria-live="polite"></aside></div>' +
+        '<div class="mz-body"><div class="mz-tw"><div class="mz-tool"><span>Tocá una fila para ver el detalle · tocá un título para ordenar</span><button type="button" class="mz-abrir" data-abrir hidden>Mostrar el detalle</button></div><div class="mz-tblw"><table class="mz-t" id="mzTbl"></table></div></div><aside class="mz-det" aria-live="polite"></aside></div>' +
       '</div>' +
       '<section class="mz-sec"><div class="mz-sec-h"><div><h3>Calidad contra <em>precio</em></h3><p>Cuanto más a la derecha, más gana sobre su capital. Cuanto más arriba, más barata. El tamaño es el valor de mercado.</p></div>' +
         '<div class="mz-seg" role="group" aria-label="Eje vertical"><button type="button" data-y="pe" aria-pressed="true">Contra su P/E</button><button type="button" data-y="pot" aria-pressed="false">Contra el fair value' + (st.socio ? '' : ' ' + LOCK) + '</button></div></div>' +
@@ -386,8 +387,10 @@
     else if (t.hasAttribute('data-clear')) { st.f = {}; st.secs = []; st.lens = null; }
     else if (t.dataset.sec) { var i = st.secs.indexOf(t.dataset.sec); if (i < 0) st.secs.push(t.dataset.sec); else st.secs.splice(i, 1); }
     else if (t.matches('th[data-k]')) { var k = t.dataset.k; st.dir = st.sort === k ? -st.dir : (k === 't' ? 1 : -1); st.sort = k; }
+    else if (t.hasAttribute('data-cerrar')) { st.det = false; vistaDet(); return; }
+    else if (t.hasAttribute('data-abrir')) { st.det = true; vistaDet(); return; }
     else if (t.dataset.t) {
-      st.sel = t.dataset.t;
+      st.sel = t.dataset.t; if (!st.det) { st.det = true; vistaDet(); }
       box.querySelectorAll('#mzTbl tr.sel').forEach(function (x) { x.classList.remove('sel'); });
       var tr = box.querySelector('#mzTbl tr[data-t="' + st.sel + '"]'); if (tr) tr.classList.add('sel');
       detalle(); mapa();
