@@ -71,8 +71,10 @@ const C = {
   eq: { [G]: ['StockholdersEquity', 'StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest'], [I]: ['EquityAttributableToOwnersOfParent', 'Equity'] },
   cash: { [G]: ['CashAndCashEquivalentsAtCarryingValue', 'CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents'], [I]: ['CashAndCashEquivalents'] },
   sti: { [G]: ['ShortTermInvestments', 'MarketableSecuritiesCurrent', 'AvailableForSaleSecuritiesDebtSecuritiesCurrent'], [I]: ['CurrentInvestments', 'OtherCurrentFinancialAssets'] },
-  debt: { [G]: ['LongTermDebt', 'LongTermDebtNoncurrent', 'DebtLongtermAndShorttermCombinedAmount'], [I]: ['Borrowings', 'NoncurrentPortionOfNoncurrentBorrowings'] },
-  debtc: { [G]: ['LongTermDebtCurrent', 'DebtCurrent', 'CommercialPaper'], [I]: ['CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings', 'CurrentPortionOfNoncurrentBorrowings'] }
+  pre: { [G]: ['IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest', 'IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments'], [I]: ['ProfitLossBeforeTax'] },
+  int: { [G]: ['InterestExpense', 'InterestExpenseNonoperating', 'InterestExpenseDebt'], [I]: ['FinanceCosts'] },
+  da: { [G]: ['DepreciationDepletionAndAmortization', 'DepreciationAndAmortization', 'DepreciationAmortizationAndAccretionNet', 'Depreciation'], [I]: ['DepreciationAndAmortisationExpense', 'DepreciationAmortisationAndImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss'] },
+  div: { [G]: ['PaymentsOfDividendsCommonStock', 'PaymentsOfDividends'], [I]: ['DividendsPaidClassifiedAsFinancingActivities', 'DividendsPaid'] }
 };
 const BANCOS = ['JPM', 'BAC', 'WFC', 'C', 'GS', 'MS', 'AXP'];
 (async () => {
@@ -88,25 +90,51 @@ const BANCOS = ['JPM', 'BAC', 'WFC', 'C', 'GS', 'MS', 'AXP'];
     const unidad = tax === G ? 'USD' : Object.keys((f[I] && f[I].Revenue && f[I].Revenue.units) || { USD: 1 })[0];
     const R = primero(f, tax, C.rev[tax], unidad); if (!R) { console.log('· sin ingresos', t); continue; }
     const fin = R.f, finPrev = new Date(d(fin) - 365 * DIA).toISOString().slice(0, 10);
-    const val = (k) => { const p = primero(f, tax, C[k][tax], unidad); return p ? ttm(p.hs, fin) : null; };
+    // el primer concepto (de la lista) que tenga dato de 12 meses al cierre
+    const val = (k) => { for (const c of C[k][tax]) { const v = ttm(hechos(f, tax, c, unidad), fin); if (v != null) return v; } return null; };
     const rev = ttm(R.hs, fin), revPrev = ttm(R.hs, finPrev);
     let gp = val('gp'); if (gp == null) { const cg = val('cogs'); if (cg != null && rev) gp = rev - cg; }
     const op = val('op'), ni = val('ni'), cfo = val('cfo'), capex = val('capex');
     const E = primero(f, tax, C.eps[tax], unidad + '/shares'); const eps = E ? ttm(E.hs, fin) : null;
-    const eq = instante(f, tax, C.eq[tax], unidad, fin), cash = instante(f, tax, C.cash[tax], unidad, fin), sti = instante(f, tax, C.sti[tax], unidad, fin);
-    const debt = instante(f, tax, C.debt[tax], unidad, fin), debtc = instante(f, tax, C.debtc[tax], unidad, fin);
+    const eq = instante(f, tax, C.eq[tax], unidad, fin);
+    const ins = (c) => instante(f, tax, [c], unidad, fin);
+    // caja: caja + inversiones corrientes (el mayor de los conceptos que usa cada empresa)
+    let cash = ins('CashCashEquivalentsAndShortTermInvestments');
+    if (cash == null) {
+      const c0 = tax === G ? ins('CashAndCashEquivalentsAtCarryingValue') : ins('CashAndCashEquivalents');
+      const inv = (tax === G ? ['MarketableSecuritiesCurrent', 'ShortTermInvestments', 'AvailableForSaleSecuritiesDebtSecuritiesCurrent', 'AvailableForSaleSecuritiesDebtSecurities'] : ['CurrentInvestments', 'OtherCurrentFinancialAssets']).map(ins).filter((x) => x != null);
+      cash = c0 == null ? null : c0 + (inv.length ? Math.max.apply(null, inv) : 0);
+    }
+    // deuda financiera: total (corriente + no corriente) + papeles comerciales
+    let debt = tax === G ? ins('LongTermDebt') : ins('Borrowings');
+    if (debt == null && tax === G) { const a = ins('LongTermDebtAndCapitalLeaseObligations'), b = ins('LongTermDebtAndCapitalLeaseObligationsCurrent'); if (a != null || b != null) debt = (a || 0) + (b || 0); }
+    if (debt == null && tax === G) { for (const c of ['DebtInstrumentCarryingAmount', 'LongTermNotesPayable', 'NotesPayable', 'SeniorNotes']) { const v = ins(c); if (v != null) { debt = v; break; } } }
+    if (debt == null) { const a = tax === G ? ins('LongTermDebtNoncurrent') : ins('NoncurrentPortionOfNoncurrentBorrowings'), b = tax === G ? ins('LongTermDebtCurrent') : ins('CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings'); debt = a == null && b == null ? null : (a || 0) + (b || 0); }
+    if (debt != null && tax === G) debt += (ins('CommercialPaper') || 0) + (ins('ShortTermBorrowings') || 0);
+    const da = val('da');
+    // EBITDA: resultado operativo + amortizaciones (si no informa operativo: antes de impuestos + intereses)
+    let ebitda = null;
+    if (da != null) { if (op != null) ebitda = op + da; else { const pre = val('pre'), it = val('int'); if (pre != null) ebitda = pre + (it || 0) + da; } }
+    // ganancia por acción de 12 meses al cierre de cada trimestre (para el P/E histórico)
+    const epsH = [];
+    if (E) {
+      const fines = [...new Set(E.hs.filter((h) => h.start && largo(h) < 380).map((h) => h.end))].filter((e) => e >= '2019-06-01').sort();
+      for (const e of fines) { const v = ttm(E.hs, e); if (v != null) epsH.push([e, Math.round(v * 100) / 100]); }
+    }
     const banco = BANCOS.includes(t);
     const r = (x) => (x == null || !isFinite(x) ? null : Math.round(x * 1000) / 1000);
+    const b9 = (x) => (x == null ? null : r(x / 1e9));
     out[t] = {
       fin, mon: unidad, anual: tax === I,
-      ing: r(rev / 1e9), crec: rev && revPrev ? r((rev / revPrev - 1) * 100) : null,
+      ing: b9(rev), crec: rev && revPrev ? r((rev / revPrev - 1) * 100) : null,
       mb: !banco && gp != null && rev ? r(gp / rev * 100) : null,
       mo: !banco && op != null && rev ? r(op / rev * 100) : null,
       mn: ni != null && rev ? r(ni / rev * 100) : null,
-      ni: r(ni / 1e9), fcf: !banco && cfo != null ? r((cfo - Math.abs(capex || 0)) / 1e9) : null,
-      roe: ni != null && eq ? r(ni / eq * 100) : null, eq: r(eq / 1e9), eps: r(eps)
+      ni: b9(ni), fcf: !banco && cfo != null ? b9(cfo - Math.abs(capex || 0)) : null,
+      roe: ni != null && eq ? r(ni / eq * 100) : null, eq: b9(eq), eps: r(eps),
+      op: b9(op), ebitda: banco ? null : b9(ebitda), cash: banco ? null : b9(cash), debt: banco ? null : b9(debt), epsH
     };
-    console.log(t.padEnd(6), tax, unidad, fin, JSON.stringify(out[t]));
+    const o = Object.assign({}, out[t]); delete o.epsH; console.log(t.padEnd(6), fin, JSON.stringify(o), 'epsH', epsH.length);
   }
   fs.writeFileSync(path.join(CACHE, 'sec-base.json'), JSON.stringify(out));
   console.log('ok', Object.keys(out).length);
