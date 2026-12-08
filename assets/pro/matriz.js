@@ -12,6 +12,9 @@
   if (!box) return;
   var MERC = 'https://manfredi-mercados.nachito2502.workers.dev/mercados';
   // host de demostración para mostrar la vista de socio (solo previews de Cloudflare)
+  // la Matriz todavía no se publica: en el sitio real muestra el cartel de "próximamente";
+  // funciona completa solo en los hosts de prueba de Cloudflare (*.manfredinvestment-com.pages.dev) y en local
+  var PRUEBA = /\.manfredinvestment-com\.pages\.dev$/.test(location.hostname) || /^(127\.0\.0\.1|localhost)$/.test(location.hostname); if (/[?&]pendiente/.test(location.search)) PRUEBA = false;
   var DEMO_SOCIO = /^matriz-(socio|amplia)\./.test(location.hostname);
   // muestra de la Matriz ampliada: suma empresas sin informe (informes/matriz-extra.json)
   var AMPLIA = /^matriz-amplia\./.test(location.hostname) || /[?&]amplia/.test(location.search);
@@ -420,6 +423,18 @@
   });
   box.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches && e.target.matches('tr[data-t],g.mz-b')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
 
+  /* ---------- cartel de "próximamente" (sitio real) ---------- */
+  function pendiente() {
+    var filas = [['AAPL', '31,2x', '92%', '+15%'], ['MSFT', '24,9x', '29%', '+16%'], ['NVDA', '16,5x', '81%', '+83%'], ['GOOGL', '14,9x', '23%', '+22%'], ['META', '22,6x', '23%', '+26%'], ['KO', '24,1x', '41%', '+3%']];
+    box.innerHTML = '<div class="mz mz-pend"><header class="mz-hero"><div><h2 class="mz-title">Matriz <em>Manfredi</em></h2>' +
+      '<p class="mz-lead">Las empresas que analizamos, con todos sus números en una sola tabla y en dólares.</p></div></header>' +
+      '<div class="mz-app mz-wall"><div class="mz-wall-fondo" aria-hidden="true"><table class="mz-t"><tbody>' +
+        filas.map(function (f) { return '<tr><th><div class="mz-tk"><span class="mz-lg"></span><div><b>' + f[0] + '</b><small>Big Tech</small></div></div></th><td><span class="mz-v">' + f[1] + '</span></td><td><span class="mz-v">' + f[2] + '</span></td><td><span class="mz-v">' + f[3] + '</span></td><td><span class="mz-v">—</span></td><td><span class="mz-v">—</span></td></tr>'; }).join('') +
+      '</tbody></table></div><div class="mz-wall-c"><span class="mz-wall-tag">Próximamente</span><h3>Estamos terminando la <em>Matriz</em></h3>' +
+        '<p>P/E, flujo de caja, ROIC, márgenes, deuda, dividendo y el CCL de cada CEDEAR, para comparar todas las empresas de un vistazo. Muy pronto, dentro de Manfredi Pro.</p>' +
+        '<a class="mz-btn" href="#inversiones"><span>Mientras tanto, ver los informes</span><i>' + IC.ir + '</i></a></div></div></div>';
+  }
+
   /* ---------- carga ---------- */
   function cargarPro() {
     if (st.pro || !st.socio) return;
@@ -428,6 +443,7 @@
   var cargado = false;
   function arrancar() {
     if (cargado) return; cargado = true;
+    if (!PRUEBA) { pendiente(); return; }
     box.innerHTML = '<div class="mz"><p class="mz-nodata" style="padding:60px 0;text-align:center">Cargando la matriz…</p></div>';
     st.socio = socio();
     Promise.all([

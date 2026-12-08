@@ -107,6 +107,8 @@
         '</div>';
     }).join('') + '</div>';
   }
+  // la Matriz se publica más adelante: en el sitio real lleva "Próximamente" (en los hosts de prueba, "Nuevo")
+  var MATRIZ_LISTA = /\.manfredinvestment-com\.pages\.dev$/.test(location.hostname) || /^(127\.0\.0\.1|localhost)$/.test(location.hostname) && !/[?&]pendiente/.test(location.search);
   function matriz() {
     var max = Math.max.apply(null, MATRIZ.map(function (r) { return r.crec; }));
     var num = function (v, d) { return v.toLocaleString('es-AR', { minimumFractionDigits: d, maximumFractionDigits: d }); };
@@ -155,7 +157,7 @@
       '</span>';
     return '<section class="pp-tools" aria-label="Qué incluye Manfredi Pro">' +
       card('pp-tool--inf', '#inversiones', 'Informes', 'Research completo de cada empresa: negocio, balances, riesgos y valuación.', papers()) +
-      card('pp-tool--mx', '#pro-matriz', 'Matriz de ratios', 'Las 60 empresas que analizamos en una tabla: P/E, crecimiento, márgenes y flujo de caja, para compararlas de un vistazo.', matriz(), '<em class="pp-tag">Nuevo</em>') +
+      card('pp-tool--mx', '#pro-matriz', 'Matriz de ratios', 'Las 60 empresas que analizamos en una tabla: P/E, crecimiento, márgenes y flujo de caja, para compararlas de un vistazo.', matriz(), '<em class="pp-tag">' + (MATRIZ_LISTA ? 'Nuevo' : 'Próximamente') + '</em>') +
       card('pp-tool--wr', '#pro-warren', 'Warren <em>IA</em>', 'Tu analista: responde con los informes, tu cartera y datos en vivo.', warren()) +
       card('pp-tool--ch', '', 'Comunidad', 'Resumen del mercado antes de la apertura y al cierre, todos los días hábiles.', comunidad(), '<em class="pp-gratis">Gratis</em>', pieCom) +
       '</section>';
@@ -182,7 +184,7 @@
       '<div class="pp-plan__izq">' +
         '<span class="pp-plan__k">' + IC.corona + 'Un solo plan</span>' +
         '<h3>Manfredi <em>Pro</em></h3>' +
-        '<ul><li>Todos los informes, completos</li><li>Matriz de ratios con fair value</li><li>Warren IA, 100 consultas por mes</li><li>Pedí el informe que quieras</li></ul>' +
+        '<ul><li>Todos los informes, completos</li><li>Matriz de ratios con fair value' + (MATRIZ_LISTA ? '' : ' (muy pronto)') + '</li><li>Warren IA, 100 consultas por mes</li><li>Pedí el informe que quieras</li></ul>' +
       '</div>' +
       '<div class="pp-plan__der">' +
         '<span class="pp-plan__precio">' + (p ? '<s>USD ' + p.fmt(p.antes) + '</s>' : '') + '<b>' + esc(precioTxt()) + '</b><small>por mes</small></span>' +
