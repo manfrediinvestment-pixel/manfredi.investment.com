@@ -164,7 +164,7 @@
   function spark(a, W, H) {
     var h = (a.x.h || []).slice(-13); if (h.length < 2) return '';
     if (a.p) h[h.length - 1] = a.p;
-    W = W || 96; H = H || 32;
+    W = W || 112; H = H || 38;
     var mn = Math.min.apply(0, h), mx = Math.max.apply(0, h), Y = function (v) { return H - 3 - (v - mn) / (mx - mn || 1) * (H - 8); };
     var dd = h.map(function (v, i) { return (i ? 'L' : 'M') + (i * (W - 4) / (h.length - 1)).toFixed(1) + ' ' + Y(v).toFixed(1); }).join(' ');
     var c = a.mo >= 0 ? '#56c897' : '#ec6f60', id = 'mzs' + a.t.replace('.', '');
@@ -173,7 +173,7 @@
       '<circle cx="' + (W - 4) + '" cy="' + Y(h[h.length - 1]).toFixed(1) + '" r="3" fill="' + c + '" stroke="#0a0b0f" stroke-width="1.5"/></svg>';
   }
   function ring(v, sz) {
-    sz = sz || 42; var r = sz / 2 - 4, C = 2 * Math.PI * r;
+    sz = sz || 50; var r = sz / 2 - 4, C = 2 * Math.PI * r;
     return '<span class="mz-ring" style="width:' + sz + 'px;height:' + sz + 'px"><svg width="' + sz + '" height="' + sz + '" viewBox="0 0 ' + sz + ' ' + sz + '"><defs><linearGradient id="mzrg" x1="0" x2="1"><stop offset="0" stop-color="#c9a24f"/><stop offset="1" stop-color="#f6e2ae"/></linearGradient></defs>' +
       '<circle cx="' + sz / 2 + '" cy="' + sz / 2 + '" r="' + r + '" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="3.5"/><circle cx="' + sz / 2 + '" cy="' + sz / 2 + '" r="' + r + '" fill="none" stroke="url(#mzrg)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="' + (C * v / 100).toFixed(1) + ' ' + C.toFixed(1) + '"/></svg><b>' + v + '</b></span>';
   }
@@ -186,7 +186,7 @@
   function lockCell() { return '<span class="mz-lock" data-pay>' + LOCK + 'Socio</span>'; }
   function cell(c, a) {
     var mfc = c.mf ? ' class="mz-mfc"' : '';
-    if (c.k === 't') return '<th scope="row"><div class="mz-tk"><span class="mz-lg">' + (a.logo ? '<img src="' + esc(a.logo) + '" alt="" width="40" height="40" loading="lazy">' : '') + '</span><div><b>' + esc(a.t) +
+    if (c.k === 't') return '<th scope="row"><div class="mz-tk"><span class="mz-lg">' + (a.logo ? '<img src="' + esc(a.logo) + '" alt="" width="46" height="46" loading="lazy">' : '') + '</span><div><b>' + esc(a.t) +
       '<span class="mz-fl ' + (a.ar ? 'ar' : 'us') + '">' + (a.ar ? 'ADR AR' : a.ratio ? 'CEDEAR ' + a.ratio + ':1' : 'EE.UU.') + '</span></b><small>' + esc(a.n) + ' · ' + esc(a.s) + '</small></div></div></th>';
     if (c.mf && !st.socio) return '<td' + mfc + '>' + lockCell() + '</td>';
     if (c.mf && !st.pro) return '<td' + mfc + '><span class="mz-v nil">…</span></td>';
