@@ -3062,7 +3062,7 @@
           await updateDoc(ref, { ultimoAcceso: serverTimestamp() });
         }
         const userData = snap.exists() ? snap.data() : {};
-        if (userData.portfolioManfredi && Array.isArray(userData.portfolioManfredi.positions)) {
+        if (!window._aspViendo && userData.portfolioManfredi && Array.isArray(userData.portfolioManfredi.positions)) {
           window._pfPositions = (typeof window._pfNormalizePositions === 'function')
             ? window._pfNormalizePositions(userData.portfolioManfredi.positions)
             : userData.portfolioManfredi.positions;
@@ -3684,6 +3684,7 @@
 
     // Guarda el portafolio cargado manualmente en Tu Portafolio (solo socios)
     window._miSavePortfolio = async function() {
+      if (window._aspViendo) return false; // nunca guardar la cartera de un asesorado en la cuenta del asesor
       if (!window._currentUser || !(window._miIsMember && window._miIsMember())) return false;
       try {
         const ref = doc(db, 'users', window._currentUser.uid);
@@ -4318,8 +4319,8 @@
   <script src="assets/pro/matriz.js?v=20261208j" defer></script>
   <script src="assets/promo/homenaje.js?v=20261209a" defer></script>
   <script src="assets/asesoria/asesoria.js?v=20261206d" defer></script>
-  <link rel="stylesheet" href="assets/asesorados/asesorados.css?v=20261209a" />
-  <script src="assets/asesorados/asesorados.js?v=20261209a" defer></script>
+  <link rel="stylesheet" href="assets/asesorados/asesorados.css?v=20261209c" />
+  <script src="assets/asesorados/asesorados.js?v=20261209c" defer></script>
   <!-- cartel con los pasos para postularse como analista -->
   <script src="assets/analistas/postular.js?v=20261206h" defer></script>
   <script src="assets/calendario/calendario.js?v=20261102b" defer></script>
@@ -6354,7 +6355,7 @@
         <p class="section-sub">Armá tu portafolio y chequeá si está alineado con tu perfil de riesgo.</p>
       </div>
 
-      <!-- Asesoría (assets/asesorados): cartel "Tu asesor" para asesorados, acceso a "Mis asesorados" para el creador, botón de Asesoría para el resto -->
+      <!-- Asesoría (assets/asesorados): el asesor elige qué cartera ver (la suya o la de un asesorado dado de alta); asesorados y asesor tienen la charla al costado; el resto ve el botón de Asesoría -->
       <div class="asp-slot" id="aspSlot"></div>
 
       <div class="pf-view-panel active pf-compact" data-pfview-panel="tuyo">
@@ -6526,8 +6527,6 @@
         </div>
 
       </div>
-
-      <div class="pf-view-panel" data-pfview-panel="asesorados" id="aspPanel"></div>
 
 
 
@@ -7933,6 +7932,7 @@
     } catch (e) { return []; }
   }
   function pfSaveLocalBackup(){
+    if(window._aspViendo) return; // viendo la cartera de un asesorado: el respaldo local es solo de la propia
     try { localStorage.setItem('mi_pf_positions_backup', JSON.stringify(window._pfPositions || [])); } catch (e) {}
   }
   window._pfPositions = window._pfPositions || pfLoadLocalBackup();
@@ -8084,7 +8084,10 @@
   // "Guardar"; si no, al recargar la version vieja de Firestore pisaba lo cargado.
   var pfAutoSaveTimer = null;
   function pfPersist(){
+    // el asesor está viendo la cartera de un asesorado: se guarda en la de esa persona, nunca en la propia
+    if(window._aspViendo){ if(window.MiAsesorados) window.MiAsesorados.guardarCartera(); return; }
     pfSaveLocalBackup();
+    if(window.MiAsesorados && window.MiAsesorados.rol() === 'cliente') window.MiAsesorados.guardarCartera();
     if(!(window._miIsMember && window._miIsMember()) || !window._miSavePortfolio) return;
     clearTimeout(pfAutoSaveTimer);
     pfAutoSaveTimer = setTimeout(async function(){
@@ -8670,7 +8673,7 @@
     var btn = document.getElementById('pfSaveBtn');
     var status = document.getElementById('pfSaveStatus');
     btn.disabled = true; btn.textContent = 'Guardando...';
-    var ok = await window._miSavePortfolio();
+    var ok = window._aspViendo && window.MiAsesorados ? await window.MiAsesorados.guardarCartera() : await window._miSavePortfolio();
     btn.disabled = false; btn.textContent = 'Guardar mi portafolio';
     status.textContent = ok ? 'Guardado ✓' : 'No se pudo guardar, probá de nuevo.';
     setTimeout(function(){ status.textContent=''; }, 4000);

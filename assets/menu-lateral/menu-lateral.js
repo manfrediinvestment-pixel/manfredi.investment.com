@@ -98,7 +98,7 @@
       { id: 'asesoria', n: 'Asesoría', ic: 'persona', hash: 'asesoria', ase: true, items: [
         { n: 'Asesoría personalizada', hash: 'asesoria' },
         { n: 'Mensajes de tu asesor', solo: 'cliente', fn: function () { window.MiAsesorados && window.MiAsesorados.abrir(); } },
-        { n: 'Mis asesorados', solo: 'creador', fn: function () { window.MiAsesorados && window.MiAsesorados.abrir(); } }] }
+        { n: 'Carteras de asesorados', solo: 'creador', fn: function () { window.MiAsesorados && window.MiAsesorados.abrir(); } }] }
     ]
   ];
   var GRUPOS = [].concat.apply([], BLOQUES);

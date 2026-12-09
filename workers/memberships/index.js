@@ -61,6 +61,9 @@ export default {
             if (path === '/creador/excluir' && request.method === 'POST') {
                       return await creadorExcluir(request, env);
             }
+            if (path.startsWith('/asesoria/')) {
+                      return await asesoria(request, env, path, url);
+            }
 
                         // GET /consultas?email=xxx — devuelve consultas restantes del mes
             if (url.pathname === '/consultas' && request.method === 'GET') {
@@ -937,4 +940,93 @@ async function creadorExcluir(request, env) {
     const lista = [...set].sort();
     await env.MEMBERS.put('creador:excluidos', JSON.stringify(lista));
     return json({ ok: true, excluidos: lista });
+}
+
+
+// ─── Asesoría: asesorados dados de alta por el creador ───────────────────────
+// Solo los mails que el creador da de alta pueden usar esto. Todo en KV (MEMBERS):
+//   ase:clientes        -> [{ email, nombre, comitente, perfil, desde }]
+//   ase:pf:<email>      -> { positions, ts, por }   cartera real del asesorado
+//   ase:msg:<email>     -> { msgs: [...], leidoA, leidoC }   charla asesor <-> asesorado
+// La identidad sale del ID token de Firebase; el cliente solo puede tocar lo suyo.
+const ASE_MAX_MSGS = 500, ASE_MAX_POS = 200;
+async function aseClientes(env) { try { return JSON.parse((await env.MEMBERS.get('ase:clientes')) || '[]'); } catch (e) { return []; } }
+async function aseHilo(env, email) { try { return JSON.parse((await env.MEMBERS.get('ase:msg:' + email)) || 'null') || { msgs: [], leidoA: 0, leidoC: 0 }; } catch (e) { return { msgs: [], leidoA: 0, leidoC: 0 }; } }
+const aseMail = e => String(e || '').trim().toLowerCase().slice(0, 120);
+const aseTxt = (t, n) => String(t == null ? '' : t).trim().slice(0, n);
+
+async function asesoria(request, env, path, url) {
+    const u = await usuarioDelToken(request);
+    if (!u) return json({ error: 'Iniciá sesión' }, 401);
+    const creador = esCreador(u.email);
+    const clientes = await aseClientes(env);
+    const yo = clientes.find(c => c.email === u.email) || null;
+    if (!creador && !yo) return json({ rol: null }, path === '/asesoria/yo' ? 200 : 403);
+    const body = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
+    // a quién se refiere: el creador elige; el asesorado siempre es él mismo
+    const quien = creador ? aseMail(body.email || url.searchParams.get('email')) : u.email;
+    const existe = e => clientes.some(c => c.email === e);
+
+    if (path === '/asesoria/yo') {
+        if (!creador) return json({ rol: 'cliente', cliente: yo });
+        // para la lista del asesor: cuántos mensajes o respuestas del asesorado no leyó todavía
+        const hilos = await Promise.all(clientes.map(c => aseHilo(env, c.email)));
+        return json({ rol: 'creador', clientes: clientes.map((c, i) => ({ ...c,
+            sinLeer: hilos[i].msgs.filter(m => (m.de === 'cliente' && m.ts > hilos[i].leidoA) || (m.respTs && m.respTs > hilos[i].leidoA)).length })) });
+    }
+
+    if (path === '/asesoria/alta' && request.method === 'POST') {
+        if (!creador) return json({ error: 'Solo el asesor' }, 403);
+        const email = aseMail(body.email);
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ error: 'Mail inválido' }, 400);
+        const c = { email, nombre: aseTxt(body.nombre, 60) || email, comitente: aseTxt(body.comitente, 12), perfil: aseTxt(body.perfil, 20), desde: Date.now() };
+        const i = clientes.findIndex(x => x.email === email);
+        if (i > -1) clientes[i] = { ...clientes[i], ...c, desde: clientes[i].desde }; else clientes.push(c);
+        await env.MEMBERS.put('ase:clientes', JSON.stringify(clientes));
+        return json({ ok: true, clientes });
+    }
+    if (path === '/asesoria/baja' && request.method === 'POST') {
+        if (!creador) return json({ error: 'Solo el asesor' }, 403);
+        const resto = clientes.filter(x => x.email !== aseMail(body.email));
+        await env.MEMBERS.put('ase:clientes', JSON.stringify(resto)); // la cartera y la charla quedan guardadas (constancia)
+        return json({ ok: true, clientes: resto });
+    }
+    if (!existe(quien)) return json({ error: 'Ese mail no está dado de alta' }, 404);
+
+    if (path === '/asesoria/cartera' && request.method === 'GET') {
+        return json(JSON.parse((await env.MEMBERS.get('ase:pf:' + quien)) || '{"positions":[]}'));
+    }
+    if (path === '/asesoria/cartera' && request.method === 'POST') {
+        const positions = Array.isArray(body.positions) ? body.positions.slice(0, ASE_MAX_POS) : null;
+        if (!positions) return json({ error: 'Cartera inválida' }, 400);
+        await env.MEMBERS.put('ase:pf:' + quien, JSON.stringify({ positions, ts: Date.now(), por: creador ? 'asesor' : 'cliente' }));
+        return json({ ok: true });
+    }
+    if (path === '/asesoria/mensajes' && request.method === 'GET') return json(await aseHilo(env, quien));
+    if (path === '/asesoria/mensaje' && request.method === 'POST') {
+        const texto = aseTxt(body.texto, 2000);
+        if (!texto) return json({ error: 'Mensaje vacío' }, 400);
+        const h = await aseHilo(env, quien);
+        const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), de: creador ? 'asesor' : 'cliente', texto,
+            ticker: aseTxt(body.ticker, 12).toUpperCase(), propuesta: creador && !!body.propuesta, ts: Date.now() };
+        h.msgs.push(m); if (h.msgs.length > ASE_MAX_MSGS) h.msgs = h.msgs.slice(-ASE_MAX_MSGS);
+        if (creador) h.leidoA = m.ts; else h.leidoC = m.ts;
+        await env.MEMBERS.put('ase:msg:' + quien, JSON.stringify(h));
+        return json({ ok: true, mensaje: m, hilo: h });
+    }
+    if (path === '/asesoria/responder' && request.method === 'POST') {
+        if (creador) return json({ error: 'Responde el asesorado' }, 403);
+        const h = await aseHilo(env, quien), m = h.msgs.find(x => x.id === body.id);
+        if (!m || !m.propuesta || m.resp) return json({ error: 'No se puede responder' }, 400);
+        m.resp = body.resp === 'ok' ? 'ok' : 'hablar'; m.respTs = Date.now(); h.leidoC = Date.now();
+        await env.MEMBERS.put('ase:msg:' + quien, JSON.stringify(h));
+        return json({ ok: true, hilo: h });
+    }
+    if (path === '/asesoria/leido' && request.method === 'POST') {
+        const h = await aseHilo(env, quien);
+        if (creador) h.leidoA = Date.now(); else h.leidoC = Date.now();
+        await env.MEMBERS.put('ase:msg:' + quien, JSON.stringify(h));
+        return json({ ok: true });
+    }
+    return json({ error: 'Ruta desconocida' }, 404);
 }
