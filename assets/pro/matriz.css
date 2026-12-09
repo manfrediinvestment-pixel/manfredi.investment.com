@@ -427,3 +427,135 @@
 .mz .mz-fgrid { grid-template-columns:repeat(4,minmax(0,1fr)); }
 @media (max-width:1400px) { .mz .mz-fgrid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (max-width:640px) { .mz .mz-fgrid { grid-template-columns:1fr; } }
+
+/* ===== v3: flechas, selección dorada, botón baratos sobrio, mapa con candado, letra más chica ===== */
+/* filas que se deslizan con flechas */
+.mz-scr { position:relative; min-width:0; }
+.mz .mz-scr .mz-lenses, .mz .mz-scr .mz-secs { -webkit-mask:none; mask:none; padding-right:0; scroll-behavior:smooth; }
+.mz .mz-scr.m-der .mz-lenses, .mz .mz-scr.m-der .mz-secs { -webkit-mask:linear-gradient(90deg,#000 calc(100% - 70px),transparent calc(100% - 20px)); mask:linear-gradient(90deg,#000 calc(100% - 70px),transparent calc(100% - 20px)); }
+.mz .mz-scr.m-izq .mz-lenses, .mz .mz-scr.m-izq .mz-secs { -webkit-mask:linear-gradient(90deg,transparent 20px,#000 70px); mask:linear-gradient(90deg,transparent 20px,#000 70px); }
+.mz .mz-scr.m-izq.m-der .mz-lenses, .mz .mz-scr.m-izq.m-der .mz-secs { -webkit-mask:linear-gradient(90deg,transparent 20px,#000 70px,#000 calc(100% - 70px),transparent calc(100% - 20px)); mask:linear-gradient(90deg,transparent 20px,#000 70px,#000 calc(100% - 70px),transparent calc(100% - 20px)); }
+.mz-arr { all:unset; cursor:pointer; position:absolute; top:50%; z-index:2; width:30px; height:30px; margin-top:-15px; border-radius:50%; display:grid; place-items:center;
+  background:radial-gradient(circle at 50% 30%,#1c1b17,#0c0c0f); border:1px solid rgba(233,211,160,.45); box-shadow:0 6px 18px -6px rgba(0,0,0,.9),0 0 14px -4px rgba(233,211,160,.35); transition:transform .2s,border-color .2s; }
+.mz-arr.izq { left:-4px; } .mz-arr.der { right:-4px; }
+.mz-arr svg { width:14px; height:14px; fill:none; stroke:var(--mz-ch2); stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+.mz-arr:hover { border-color:var(--mz-ch2); transform:scale(1.08); }
+.mz-arr:focus-visible { outline:2px solid var(--mz-ch); outline-offset:2px; }
+.mz-arr[hidden] { display:none; }
+
+/* lente o sector elegido: dorado lleno */
+.mz .mz-lens[aria-pressed="true"], .mz .mz-sc[aria-pressed="true"]:not([data-sec=""]) { color:#0b0b0d; border-color:transparent;
+  background:linear-gradient(150deg,#f6e2ae,#dcbc6c 55%,#c9a24f); box-shadow:0 6px 18px -8px rgba(201,162,79,.75),inset 0 1px 0 rgba(255,255,255,.55); }
+.mz .mz-sc[aria-pressed="true"]:not([data-sec=""]) span { color:rgba(11,11,13,.7); }
+.mz .mz-lens[aria-pressed="true"] .mz-lk { stroke:#0b0b0d; }
+.mz .mz-sc[data-sec=""][aria-pressed="true"] { background:rgba(233,211,160,.08); border-color:rgba(233,211,160,.4); color:var(--mz-ink); }
+.mz .mz-sc[data-sec=""][aria-pressed="true"] span { color:var(--mz-ch); }
+
+/* Activos baratos: del mismo tamaño que Filtros, con brillo dorado */
+.mz .mz-cheap { padding:9px 14px; gap:8px; border-radius:11px; font:600 13.5px var(--mz-sans); color:var(--mz-ch2);
+  background:linear-gradient(180deg,rgba(233,211,160,.17),rgba(233,211,160,.05)); border:1px solid rgba(233,211,160,.55);
+  box-shadow:0 0 22px -8px rgba(233,211,160,.45),inset 0 1px 0 rgba(255,255,255,.08); }
+.mz .mz-cheap::after { background:linear-gradient(105deg,transparent 35%,rgba(246,226,174,.22) 50%,transparent 65%); }
+.mz .mz-cheap svg { width:14px; height:14px; stroke:var(--mz-ch2); }
+.mz .mz-cheap .n { background:rgba(233,211,160,.18); color:var(--mz-ch2); }
+.mz .mz-cheap .mz-soc { border-color:rgba(233,211,160,.4); color:var(--mz-ch2); }
+.mz .mz-cheap:hover { border-color:var(--mz-ch2); }
+.mz .mz-cheap[aria-pressed="true"] { color:#0b0b0d; border-color:transparent; background:linear-gradient(150deg,#f6e2ae,#dcbc6c 55%,#c9a24f); box-shadow:0 8px 22px -10px rgba(201,162,79,.8); }
+.mz .mz-cheap[aria-pressed="true"] svg { stroke:#0b0b0d; }
+.mz .mz-cheap[aria-pressed="true"] .n { background:rgba(11,11,13,.15); color:#0b0b0d; }
+.mz .mz-fbtn { padding:9px 14px; border-radius:11px; font:600 13.5px var(--mz-sans); border-color:rgba(233,211,160,.2); }
+.mz .mz-fbtn svg { width:14px; height:14px; }
+
+/* mapa con candado para quien no es socio */
+.mz .mz-map-lock > svg { filter:blur(7px) saturate(1.15); opacity:.75; pointer-events:none; user-select:none; transform:scale(1.01); }
+.mz .mz-map-lock { overflow:hidden; }
+.mz-mlk { position:absolute; inset:0; z-index:4; display:grid; place-items:center; padding:20px;
+  background:radial-gradient(60% 70% at 50% 50%,rgba(8,9,12,.55),rgba(8,9,12,.15) 70%,transparent); }
+.mz-mlk-c { position:relative; max-width:400px; text-align:center; padding:26px 30px 22px; border-radius:20px;
+  background:linear-gradient(180deg,rgba(22,21,18,.82),rgba(10,10,13,.88)); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+  border:1px solid rgba(233,211,160,.35); box-shadow:0 40px 80px -30px rgba(0,0,0,.95),0 0 60px -20px rgba(233,211,160,.35),inset 0 1px 0 rgba(255,255,255,.06); animation:mz-sube .6s cubic-bezier(.22,1,.36,1) both; }
+.mz-mlk-tag { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; border:1px solid rgba(233,211,160,.4); font:600 10px var(--mz-mono); letter-spacing:.14em; text-transform:uppercase; color:var(--mz-ch2); }
+.mz-mlk h4 { margin:14px 0 0; font:400 28px/1.05 var(--mz-serif); color:var(--mz-ink); }
+.mz-mlk h4 em { font-style:italic; background:linear-gradient(100deg,var(--mz-gold),var(--mz-ch2) 45%,var(--mz-gold) 80%); background-size:200% 100%; -webkit-background-clip:text; background-clip:text; color:transparent; animation:mz-brillo 6s ease-in-out infinite; padding-right:.05em; }
+.mz-mlk p { margin:10px 0 0; font:italic 400 15px/1.4 var(--mz-serif); color:var(--mz-soft); }
+.mz-mlk-b { all:unset; cursor:pointer; display:inline-flex; align-items:center; gap:12px; margin-top:18px; padding:5px 5px 5px 16px; border-radius:12px; background:var(--mz-cream); color:#0b0b0d; font:600 13.5px var(--mz-sans); box-shadow:0 14px 34px -14px rgba(239,230,210,.6); transition:transform .3s cubic-bezier(.22,1,.36,1); }
+.mz-mlk-b i { display:grid; place-items:center; width:30px; height:30px; border-radius:8px; background:#0b0b0d; }
+.mz-mlk-b i svg { width:14px; height:14px; fill:none; stroke:var(--mz-cream); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.mz-mlk-b:hover { transform:translateY(-2px); }
+.mz-mlk-b:focus-visible { outline:2px solid var(--mz-ch); outline-offset:3px; }
+.mz-mlk small { display:block; margin-top:12px; font:500 11.5px var(--mz-mono); color:var(--mz-ch); }
+.mz-mlk small b { color:var(--mz-ch2); }
+
+/* tipografía más chica y fina en todo */
+.mz { font-size:14px; }
+.mz .mz-title { font-size:clamp(34px,3.6vw,46px); }
+.mz .mz-lead { font-size:16px; }
+.mz .mz-ref { font-size:11px; }
+.mz .mz-brand b { font-size:14px; }
+.mz .mz-seg button { padding:7px 13px; font-size:13.5px; }
+.mz .mz-search { padding:8px 12px; }
+.mz .mz-search input { font-size:13.5px; }
+.mz .mz-favb { padding:8px 12px; font-size:13.5px; }
+.mz .mz-favb svg { width:14px; height:14px; }
+.mz .mz-warren { padding:9px 12px; }
+.mz .mz-warren .wv { width:24px; height:24px; } .mz .mz-warren .wv::after { width:17px; height:17px; }
+.mz .mz-warren input { font-size:16.5px; }
+.mz .mz-warren button { padding:7px 12px; font-size:12px; }
+.mz .mz-row { padding:9px 14px; }
+.mz .mz-row > .lbl { font-size:10px; }
+.mz .mz-lens, .mz .mz-sc { padding:6px 12px; font-size:13px; }
+.mz .mz-sc span { font-size:10.5px; }
+.mz .mz-chip { font-size:11px; padding:5px 9px; }
+.mz .mz-cnt b { font-size:24px; }
+.mz .mz-cnt span { font-size:14px; }
+.mz .mz-tool { padding:10px 20px; font-size:15px; }
+.mz .mz-abrir { font-size:12px; }
+.mz .mz-fp-h b { font-size:17px; }
+.mz .mz-fc-t { font-size:13px; }
+.mz .mz-fc-r output { font-size:11.5px; }
+/* tabla */
+.mz .mz-t { font-size:14px; }
+.mz .mz-t thead tr.g th { font-size:10.5px; height:32px; }
+.mz .mz-t thead tr.c th { top:32px; padding:10px 10px 11px; font-size:12px; }
+.mz .mz-t thead tr.c th small { font-size:10.5px; }
+.mz .mz-t tbody td, .mz .mz-t tbody th { height:68px; padding:0 10px; }
+.mz .mz-tk { gap:11px; min-width:220px; }
+.mz .mz-t .mz-lg { width:38px; height:38px; border-radius:10px; }
+.mz .mz-tk b { font-size:14.5px; }
+.mz .mz-tk small { font-size:13.5px; max-width:200px; }
+.mz .mz-fl { font-size:9px; }
+.mz .mz-v { min-width:62px; padding:6px 9px; border-radius:8px; font-size:13.5px; }
+.mz .mz-v.nil { font-size:12px; }
+.mz .mz-lock { padding:5px 9px; font-size:10.5px; }
+.mz .mz-fvv b { font-size:17px; }
+.mz .mz-fvv small { font-size:10.5px; }
+.mz .mz-ring b { font-size:12.5px; }
+.mz .mz-ced .rt { font-size:11.5px; }
+.mz .mz-ced em { font-size:12px; }
+.mz .mz-mo span { font-size:13px; }
+.mz .mz-ped { padding:6px 10px; font-size:12px; }
+.mz .mz-empty td { font-size:16px; }
+.mz .mz-star svg { width:14px; height:14px; }
+/* detalle */
+.mz .mz-det { padding:22px; }
+.mz .mz-dh h3 { font-size:26px; }
+.mz .mz-dh small { font-size:12.5px; }
+.mz .mz-dh .mz-lg { width:46px; height:46px; }
+.mz .mz-px b { font-size:30px; }
+.mz .mz-px span { font-size:11.5px; }
+.mz .mz-card { padding:13px; }
+.mz .mz-card h4 { font-size:11px; }
+.mz .mz-k3 b { font-size:18px; }
+.mz .mz-es b { font-size:15px; }
+.mz .mz-es small { font-size:10px; }
+.mz .mz-par { font-size:13px; }
+.mz .mz-wr { font-size:15.5px; }
+.mz .mz-btn { font-size:13px; }
+.mz .mz-btn-o { font-size:12.5px; }
+/* mapa */
+.mz .mz-sec-h h3 { font-size:28px; }
+.mz .mz-sec { margin-top:52px; }
+@media (max-width:640px) { .mz .mz-mlk-c { padding:20px 18px 18px; } .mz .mz-mlk h4 { font-size:23px; } }
+.mz .mz-mlk svg { min-width:0; display:inline-block; }
+.mz .mz-mlk .mz-lk { width:11px; height:11px; }
+.mz .mz-mlk-b i svg { width:14px; height:14px; }

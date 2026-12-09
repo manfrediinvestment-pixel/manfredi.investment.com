@@ -449,7 +449,24 @@
     q$('.mz-fbtn').setAttribute('aria-expanded', st.open && st.socio);
     box.querySelectorAll('[data-u]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.u === st.u); });
     if (r.length && !r.some(function (a) { return a.t === st.sel; })) st.sel = r[0].t;
-    detalle(); vistaDet(); mapa();
+    detalle(); vistaDet(); mapa(); flechas(); sinFoco();
+  }
+  function sinFoco() { if (!st.socio) box.querySelectorAll('.mz-map-lock .mz-b').forEach(function (g) { g.setAttribute('tabindex', '-1'); }); }
+  function candado() {
+    var P = window.MI_PROMO && window.MI_PROMO.on ? window.MI_PROMO : null;
+    return '<div class="mz-mlk"><div class="mz-mlk-c"><span class="mz-mlk-tag">' + LOCK + 'Manfredi Pro</span>' +
+      '<h4>El mapa de las <em>oportunidades</em></h4>' +
+      '<p>Cada empresa ubicada por su calidad y su precio, para ver de un vistazo cuáles valen más de lo que cuestan.</p>' +
+      '<button type="button" class="mz-mlk-b" data-pay>Desbloquear el mapa<i>' + IC.ir + '</i></button>' +
+      (P ? '<small><b>' + P.off + '% OFF</b> hasta el ' + P.hasta + '</small>' : '') + '</div></div>';
+  }
+  function flechas() {
+    box.querySelectorAll('.mz-scr').forEach(function (w) {
+      var el = w.querySelector('.mz-lenses,.mz-secs'), max = el.scrollWidth - el.clientWidth;
+      var iz = el.scrollLeft > 4, de = el.scrollLeft < max - 4;
+      w.querySelector('.izq').hidden = !iz; w.querySelector('.der').hidden = !de;
+      w.classList.toggle('m-izq', iz); w.classList.toggle('m-der', de);
+    });
   }
   function cnt(n) { q$('.mz-cnt').innerHTML = '<b>' + n + '</b><span>' + (n === D.length ? 'activos' : 'de ' + D.length + ' activos') + '</span>'; }
   function esqueleto() {
@@ -464,8 +481,8 @@
           (st.socio ? '<span class="mz-socio-on">Vista de socio</span>' : '') + '</div>' +
         '<form class="mz-warren"><span class="wv" aria-hidden="true"></span><input autocomplete="off" aria-label="Preguntale a Warren qué buscar" value="Quiero empresas de calidad que estén baratas contra su historia"><button type="submit" data-prem>Armar filtro<span class="mz-soc mz-soc-x">' + LOCK + 'Socio</span></button></form>' +
         '<div class="mz-rows">' +
-          '<div class="mz-row"><span class="lbl">Lentes</span><div class="mz-lenses"></div></div>' +
-          '<div class="mz-row"><span class="lbl">Sectores</span><div class="mz-secs"></div></div>' +
+          '<div class="mz-row"><span class="lbl">Lentes</span><div class="mz-scr"><button type="button" class="mz-arr izq" data-scr="-1" aria-label="Ver los anteriores" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><div class="mz-lenses"></div><button type="button" class="mz-arr der" data-scr="1" aria-label="Ver más" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div></div>' +
+          '<div class="mz-row"><span class="lbl">Sectores</span><div class="mz-scr"><button type="button" class="mz-arr izq" data-scr="-1" aria-label="Ver los anteriores" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><div class="mz-secs"></div><button type="button" class="mz-arr der" data-scr="1" aria-label="Ver más" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div></div>' +
         '</div>' +
         '<div class="mz-acts"><button type="button" class="mz-cheap" data-prem aria-pressed="false">' + IC.tag + 'Activos baratos<span class="n" hidden></span><span class="mz-soc mz-soc-x">' + LOCK + 'Socio</span></button>' +
           '<button type="button" class="mz-fbtn" data-prem aria-expanded="false">' + IC.fil + 'Filtros<span class="n" hidden></span><span class="mz-soc mz-soc-x">' + LOCK + 'Socio</span></button><div class="mz-chips" hidden></div><span class="sp"></span><span class="mz-cnt"></span></div>' +
@@ -474,7 +491,7 @@
       '</div>' +
       '<section class="mz-sec"><div class="mz-sec-h"><div><h3>Calidad contra <em>precio</em></h3></div>' +
         '<div class="mz-seg" role="group" aria-label="Eje vertical"><button type="button" data-y="pe" aria-pressed="true">Contra su P/E</button><button type="button" data-y="pot" aria-pressed="false">Contra el fair value' + (st.socio ? '' : ' ' + LOCK) + '</button></div></div>' +
-        '<div class="mz-map"><svg viewBox="0 0 800 460" role="img" aria-label="Mapa de calidad contra precio"></svg><div class="mz-tip" hidden></div></div></section>' +
+        '<div class="mz-map' + (st.socio ? '' : ' mz-map-lock') + '"><svg viewBox="0 0 800 460" role="img" aria-label="Mapa de calidad contra precio"' + (st.socio ? '' : ' aria-hidden="true"') + '></svg><div class="mz-tip" hidden></div>' + (st.socio ? '' : candado()) + '</div></section>' +
       '</div>';
   }
 
@@ -484,6 +501,7 @@
     var t = e.target.closest('[data-ped],button,[data-pay],tr[data-t],g.mz-b,th[data-k],a[data-pay]'); if (!t || !box.contains(t)) return;
     if (t.dataset.fav) { e.stopPropagation(); var tf = t.dataset.fav, fi = st.favs.indexOf(tf); if (fi < 0) st.favs.push(tf); else st.favs.splice(fi, 1); guardarFavs(); if (st.soloFav) { st.lim = 60; pintar(); return; } box.querySelectorAll('[data-fav="' + tf + '"]').forEach(function (b) { var on = esFav(tf); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', (on ? 'Sacar ' : 'Guardar ') + tf + ' de favoritos'); b.title = on ? 'Sacar de favoritos' : 'Guardar en favoritos'; }); q$('.mz-favb .n').textContent = st.favs.length; return; }
     if (t.classList.contains('mz-favb')) { st.soloFav = !st.soloFav; st.lim = 60; pintar(); return; }
+    if (t.dataset.scr) { var sc = t.parentNode.querySelector('.mz-lenses,.mz-secs'); sc.scrollBy({ left: +t.dataset.scr * Math.max(160, sc.clientWidth * .7), behavior: 'smooth' }); return; }
     if (t.hasAttribute('data-mas')) { st.lim += 60; var tw = q$('.mz-tblw'), y = tw.scrollTop; q$('#mzTbl').innerHTML = tabla(filas()); tw.scrollTop = y; return; }
     if (t.dataset.ped) { e.preventDefault(); e.stopPropagation(); if (typeof window.miOpenPedirInforme === 'function') window.miOpenPedirInforme(t.dataset.ped); else pagar(); return; }
     var prem = t.hasAttribute('data-pay') || t.hasAttribute('data-prem') || t.dataset.l || t.dataset.y === 'pot' || (t.matches('th[data-k]') && ['fv', 'pot', 'sc'].indexOf(t.dataset.k) >= 0);
@@ -494,7 +512,7 @@
     else if (t.classList.contains('mz-cheap')) { if (st.f.pot >= 15 && st.sort === 'pot') { delete st.f.pot; st.sort = 'cap'; st.dir = -1; } else { st.f.pot = 15; st.sort = 'pot'; st.dir = -1; } st.lens = null; }
     else if (t.classList.contains('mz-fbtn')) { st.open = !st.open; }
     else if (t.dataset.l) { var L = LENS.filter(function (l) { return l.id === t.dataset.l; })[0]; if (st.lens === L.id) { st.lens = null; st.f = {}; st.u = 'all'; } else { st.lens = L.id; st.f = JSON.parse(JSON.stringify(L.f)); st.u = L.u || 'all'; if (L.f.pot != null) { st.sort = 'pot'; st.dir = -1; } } }
-    else if (t.dataset.y) { st.my = t.dataset.y; mapa(); return; }
+    else if (t.dataset.y) { st.my = t.dataset.y; mapa(); sinFoco(); return; }
     else if (t.dataset.rm) { delete st.f[t.dataset.rm]; st.lens = null; }
     else if (t.dataset.rms) { st.secs = st.secs.filter(function (s) { return s !== t.dataset.rms; }); }
     else if (t.hasAttribute('data-clear')) { st.f = {}; st.secs = []; st.lens = null; }
@@ -531,6 +549,8 @@
     }
     if (e.target.matches('.mz-search input')) { st.q = e.target.value; st.lim = 60; st.sug = sugerir(st.q); st.sugI = -1; pintar(); pintarSug(); }
   });
+  box.addEventListener('scroll', function (e) { if (e.target.matches && e.target.matches('.mz-lenses,.mz-secs')) flechas(); }, true);
+  window.addEventListener('resize', function () { if (q$('.mz-scr')) flechas(); });
   box.addEventListener('mouseover', function (e) { var gb = e.target.closest && e.target.closest('g.mz-b'); if (gb && gb !== st.hov) { st.hov = gb; tipMapa(gb); } });
   box.addEventListener('mouseout', function (e) { var gb = e.target.closest && e.target.closest('g.mz-b'); if (gb && !(e.relatedTarget && gb.contains(e.relatedTarget))) { st.hov = null; tipMapa(null); } });
   box.addEventListener('focusin', function (e) { if (e.target.matches && e.target.matches('g.mz-b')) tipMapa(e.target); });
