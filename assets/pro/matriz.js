@@ -293,22 +293,32 @@
     else { yl = 0; yh = 70; sy = function (v) { return T + (Math.max(yl, Math.min(v, yh)) - yl) / (yh - yl) * (H - T - B); }; }
     var g = '<defs><radialGradient id="mzzone" cx="1" cy="0" r="1"><stop offset="0" stop-color="#c9a24f" stop-opacity=".22"/><stop offset="1" stop-color="#c9a24f" stop-opacity="0"/></radialGradient><filter id="mzglow"><feGaussianBlur stdDeviation="4"/></filter></defs>';
     var zx = sx(20), zy = pot ? sy(100) : sy(0), zh = pot ? sy(0) - sy(100) : sy(22) - sy(0);
-    g += '<rect x="' + zx + '" y="' + zy + '" width="' + (sx(80) - zx) + '" height="' + zh + '" rx="12" fill="url(#mzzone)" stroke="rgba(233,211,160,.3)" stroke-dasharray="4 5"/><text x="' + (sx(80) - 12) + '" y="' + (zy + 24) + '" text-anchor="end" fill="#f6e2ae" font-family="Instrument Serif,Georgia,serif" font-size="20" font-style="italic">' + (pot ? 'Calidad con descuento' : 'Calidad a buen precio') + '</text>';
-    (pot ? [-50, -25, 0, 25, 50, 75, 100] : [0, 10, 20, 30, 40, 50, 60, 70]).forEach(function (v) { g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + sy(v) + '" y2="' + sy(v) + '" stroke="' + (pot && v === 0 ? 'rgba(255,255,255,.35)' : 'rgba(255,255,255,.06)') + '"/><text x="' + (L - 10) + '" y="' + (sy(v) + 4) + '" text-anchor="end" fill="#f3e3bd" font-size="10.5">' + (pot ? (v > 0 ? '+' : '') + v + '%' : v + 'x') + '</text>'; });
-    [0, 20, 40, 60, 80].forEach(function (v) { g += '<text x="' + sx(v) + '" y="' + (H - B + 20) + '" text-anchor="middle" fill="#f3e3bd" font-size="10.5">' + v + '%</text>'; });
-    g += '<text x="' + (W - R) + '" y="' + (H - 6) + '" text-anchor="end" fill="#e9d3a0" font-size="10.5">ROIC →</text><text x="' + L + '" y="12" fill="#e9d3a0" font-size="10.5">' + (pot ? 'potencial ↑' : 'P/E ↑ más barato') + '</text>';
+    g += '<rect x="' + zx + '" y="' + zy + '" width="' + (sx(80) - zx) + '" height="' + zh + '" rx="12" fill="url(#mzzone)" stroke="rgba(233,211,160,.3)" stroke-dasharray="4 5"/><text x="' + (sx(80) - 12) + '" y="' + (zy + 24) + '" text-anchor="end" fill="#f4f1ea" font-family="Instrument Serif,Georgia,serif" font-size="20" font-style="italic">' + (pot ? 'Calidad con descuento' : 'Calidad a buen precio') + '</text>';
+    (pot ? [-50, -25, 0, 25, 50, 75, 100] : [0, 10, 20, 30, 40, 50, 60, 70]).forEach(function (v) { g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + sy(v) + '" y2="' + sy(v) + '" stroke="' + (pot && v === 0 ? 'rgba(255,255,255,.35)' : 'rgba(255,255,255,.06)') + '"/><text x="' + (L - 10) + '" y="' + (sy(v) + 4) + '" text-anchor="end" fill="#f4f1ea" font-size="10.5">' + (pot ? (v > 0 ? '+' : '') + v + '%' : v + 'x') + '</text>'; });
+    [0, 20, 40, 60, 80].forEach(function (v) { g += '<text x="' + sx(v) + '" y="' + (H - B + 20) + '" text-anchor="middle" fill="#f4f1ea" font-size="10.5">' + v + '%</text>'; });
+    g += '<text x="' + (W - R) + '" y="' + (H - 6) + '" text-anchor="end" fill="#f4f1ea" font-size="10.5">ROIC →</text><text x="' + L + '" y="12" fill="#f4f1ea" font-size="10.5">' + (pot ? 'potencial ↑' : 'P/E ↑ más barato') + '</text>';
     var vis = filas().map(function (a) { return a.t; });
     // con todo el universo, el mapa muestra solo lo que está en la tabla: las 60 más grandes (y la elegida)
-    var MAXB = 60, nB = 0;
-    D.filter(function (a) { return a.roic != null && (pot ? a.pot != null : a.pe != null); }).sort(function (a, b) { return (b.cap || 0) - (a.cap || 0); }).filter(function (a) {
+    var MAXB = 60, nB = 0, cajas = [];
+    // el nombre va solo si no se pisa con otro ya puesto (la elegida siempre)
+    function etiqueta(x, y, t, forzar) {
+      var w = t.length * 5.6 + 4, b = [x - w / 2, y - 9, x + w / 2, y + 2];
+      var choca = cajas.some(function (c) { return c[4] !== t && b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1]; });
+      if (choca && !forzar) return false; cajas.push(b); return true;
+    }
+    var BB = D.filter(function (a) { return a.roic != null && (pot ? a.pot != null : a.pe != null); }).sort(function (a, b) { return (b.cap || 0) - (a.cap || 0); }).filter(function (a) {
       if (a.t === st.sel) return true; if (vis.indexOf(a.t) < 0 || nB >= MAXB) return false; nB++; return true;
-    }).forEach(function (a) {
-      var r = Math.min(10 + Math.sqrt(a.cap || 50) / 5.5, 26), on = true, sel = a.t === st.sel, cx = sx(a.roic), cy = sy(pot ? a.pot : a.pe), id = 'mzc' + a.t.replace('.', '');
+    }).map(function (a) { return { a: a, r: Math.min(7 + Math.sqrt(a.cap || 50) / 9, 17), cx: sx(a.roic), cy: sy(pot ? a.pot : a.pe) }; });
+    // los nombres esquivan todas las burbujas (no solo los otros nombres) y los números del eje de abajo
+    BB.forEach(function (b) { cajas.push([b.cx - b.r - 2, b.cy - b.r - 2, b.cx + b.r + 2, b.cy + b.r + 2, b.a.t]); });
+    cajas.push([L - 20, H - B + 8, W - R + 20, H]);
+    BB.forEach(function (bb) {
+      var a = bb.a, r = bb.r, on = true, sel = a.t === st.sel, cx = bb.cx, cy = bb.cy, id = 'mzc' + a.t.replace('.', '');
       g += '<g class="mz-b" data-t="' + esc(a.t) + '" tabindex="0" opacity="' + (on ? 1 : .22) + '">' + (sel ? '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r + 6) + '" fill="#e9d3a0" opacity=".35" filter="url(#mzglow)"/>' : '') +
         '<clipPath id="' + id + '"><circle cx="' + cx + '" cy="' + cy + '" r="' + r.toFixed(1) + '"/></clipPath><circle cx="' + cx + '" cy="' + cy + '" r="' + (r + 2).toFixed(1) + '" fill="' + (a.ar ? '#e9d3a0' : '#f4f1ea') + '"/>' +
         '<rect x="' + (cx - r) + '" y="' + (cy - r) + '" width="' + 2 * r + '" height="' + 2 * r + '" fill="#fff" clip-path="url(#' + id + ')"/>' +
-        (a.logo ? '<image href="' + esc(a.logo) + '" x="' + (cx - r * .75) + '" y="' + (cy - r * .75) + '" width="' + 1.5 * r + '" height="' + 1.5 * r + '" clip-path="url(#' + id + ')" preserveAspectRatio="xMidYMid meet"/>' : '') +
-        '<text x="' + cx + '" y="' + (cy + r + 15) + '" text-anchor="middle" fill="#f4f1ea" font-size="11" font-weight="600">' + esc(a.t) + '</text></g>';
+        (a.logo ? '<image href="' + esc(a.logo) + '" x="' + (cx - r * .75) + '" y="' + (cy - r * .75) + '" width="' + 1.5 * r + '" height="' + 1.5 * r + '" clip-path="url(#' + id + ')" preserveAspectRatio="xMidYMid meet"/>' : '<text x="' + cx + '" y="' + (cy + r * .38) + '" text-anchor="middle" fill="#14100a" font-family="Instrument Serif,Georgia,serif" font-size="' + (r * 1.1).toFixed(1) + '">' + esc(a.t.charAt(0)) + '</text>') +
+        (etiqueta(cx, cy + r + 11, a.t, sel) ? '<text x="' + cx + '" y="' + (cy + r + 11) + '" text-anchor="middle" fill="#f4f1ea" font-size="9" font-weight="500" letter-spacing=".02em">' + esc(a.t) + '</text>' : '') + '</g>';
     });
     el.innerHTML = g;
     box.querySelectorAll('[data-y]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.y === (pot ? 'pot' : 'pe')); });

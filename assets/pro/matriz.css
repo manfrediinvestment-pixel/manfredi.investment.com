@@ -267,3 +267,14 @@
   transition:background .3s, border-color .3s; }
 .mz .mz-masb small { font:italic 400 15px/1 'Instrument Serif', Georgia, serif; color:#e9d3a0; }
 @media (hover:hover) { .mz .mz-masb:hover { background:rgba(233,211,160,.16); border-color:rgba(246,226,174,.8); } }
+
+/* la tabla baja hasta donde llega el detalle de la derecha (si hay filas de sobra) */
+@media (min-width:1101px) {
+  .mz .mz-body { align-items:stretch; }
+  .mz .mz-tw { display:flex; flex-direction:column; }
+  .mz .mz-tw .mz-tblw { flex:1 1 0; max-height:none; min-height:620px; }
+  .mz .mz-body.sin-det .mz-tblw { flex:none; max-height:calc(100vh - 150px); }
+}
+/* gráfico de abajo: sin letras amarillas, arriba ni abajo */
+.mz .mz-sec-h p, .mz .mz-pie { color:var(--mz-ink); }
+.mz .mz-sec-h h3 em { color:var(--mz-ink); }

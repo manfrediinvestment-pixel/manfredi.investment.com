@@ -72,7 +72,7 @@
       '<span class="pp-cartel__marca"><span class="pp-cartel__ic">' + IC.corona + '</span>Manfredi <em>Pro</em></span>' +
       '<span class="pp-cartel__sep" aria-hidden="true"></span>' +
       '<span class="pp-cartel__t">Encontr&aacute; oportunidades de inversi&oacute;n <i>y us&aacute; un agente de IA</i></span>' +
-      '<span class="pp-cartel__m">Oportunidades de inversi&oacute;n <i>+ IA</i></span>' +
+      '<span class="pp-cartel__m">Oportunidades<span class="pp-cartel__mx"> de inversi&oacute;n</span> <i>+ IA</i></span>' +
       '<span class="pp-cartel__der">' +
         (p ? '<span class="pp-cartel__off">50% OFF</span>' : '') +
         '<span class="pp-cartel__go" data-pp-cartel-pagar>Sumarme ' + IC.flecha + '</span>' +
