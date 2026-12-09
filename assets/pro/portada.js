@@ -74,9 +74,7 @@
       '<span class="pp-cartel__t">Encontr&aacute; oportunidades de inversi&oacute;n <i>y us&aacute; un agente de IA</i></span>' +
       '<span class="pp-cartel__m">Oportunidades de inversi&oacute;n <i>+ IA</i></span>' +
       '<span class="pp-cartel__der">' +
-        (p ? '<span class="pp-cartel__p"><s>USD ' + esc(p.fmt(p.antes)) + '</s> <b>USD ' + esc(p.usdTxt) + '</b><span class="pp-cartel__x"> por mes</span> hasta el ' + esc(p.hasta.replace(' de diciembre', '/12')) + '</span>' +
-             '<span class="pp-cartel__off">50% OFF</span>'
-           : '<span class="pp-cartel__p"><b>' + esc(precioTxt()) + '</b> por mes</span>') +
+        (p ? '<span class="pp-cartel__off">50% OFF</span>' : '') +
         '<span class="pp-cartel__go" data-pp-cartel-pagar>Sumarme ' + IC.flecha + '</span>' +
       '</span></a>';
     c.querySelector('[data-pp-cartel-pagar]').addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); pagar(); });
