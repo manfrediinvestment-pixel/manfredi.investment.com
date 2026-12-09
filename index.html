@@ -5806,6 +5806,8 @@
     .mf-access__kv { font-family: 'IBM Plex Mono', monospace; font-size: 17px; font-weight: 600; color: #f3f6fb; }
     .mf-access__kv.gold { color: var(--gold); }
     .mf-access__cta { flex: none; display: flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 8px; background: var(--gold); color: var(--primary); font-weight: 700; font-size: 14px; white-space: nowrap; }
+    /* en la sección Cartera Manfredi no va el título "Tu portafolio" (la sección tiene el suyo) */
+    [data-pfview-panel="tuyo"]:has(.pf-sec-panel--mf.active) > .pf-sec-head { display: none; }
     .mf-view-head { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 18px; }
     .mf-back { background: none; border: none; padding: 6px 0; color: var(--gold); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
     .mf-back:hover { color: var(--gold-light); }
@@ -6352,20 +6354,6 @@
         <p class="section-sub">Armá tu portafolio y chequeá si está alineado con tu perfil de riesgo.</p>
       </div>
 
-      <!-- acceso a la cartera del autor (gratis): abre la vista "manfredi" -->
-      <button type="button" class="mf-access" id="mfAccess" data-pfview-go="manfredi" aria-label="Ver la cartera Manfredi Investment">
-        <span class="mf-access__m" aria-hidden="true">M</span>
-        <span class="mf-access__txt">
-          <span class="mf-access__t">Cartera Manfredi Investment</span>
-          <span class="mf-access__s">Composición, rendimiento frente al S&amp;P 500 y tesis de inversión de cada posición.</span>
-        </span>
-        <span class="mf-access__kpis" id="mfAccessKpis">
-          <span class="mf-access__kpi"><span class="mf-access__kl">1 mes · cartera</span><span class="mf-access__kv gold" id="mfAccessMine">&mdash;</span></span>
-          <span class="mf-access__kpi"><span class="mf-access__kl">S&amp;P 500</span><span class="mf-access__kv" id="mfAccessBench">&mdash;</span></span>
-        </span>
-        <span class="mf-access__cta">Ver cartera &rarr;</span>
-      </button>
-
       <!-- Asesoría (assets/asesorados): cartel "Tu asesor" para asesorados, acceso a "Mis asesorados" para el creador, botón de Asesoría para el resto -->
       <div class="asp-slot" id="aspSlot"></div>
 
@@ -6383,6 +6371,7 @@
           <button type="button" class="pf-sec-tab" role="tab" aria-selected="false" data-pfsec="riesgo">Riesgo</button>
           <button type="button" class="pf-sec-tab" role="tab" aria-selected="false" data-pfsec="diversificacion">Diversificación</button>
           <button type="button" class="pf-sec-tab" role="tab" aria-selected="false" data-pfsec="ratios">Ratios</button>
+          <button type="button" class="pf-sec-tab" role="tab" aria-selected="false" data-pfsec="manfredi">Cartera Manfredi</button>
           <button type="button" class="pf-sec-tab pf-sec-tab--warren" role="tab" aria-selected="false" data-pfsec="warren"><span class="pf-sec-dot" aria-hidden="true"></span>Warren IA</button>
         </div>
 
@@ -6480,34 +6469,9 @@
         </div>
         </div>
 
-        <div class="pf-sec-panel" data-pfsec-panel="warren">
-          <div class="pf-card pf-warren-sec">
-            <div class="pf-warren-sec__av" aria-hidden="true">W</div>
-            <div class="pf-warren-sec__body">
-              <div class="pf-warren-sec__top">
-                <h3 class="pf-warren-sec__t">Warren IA</h3>
-                <span class="pf-warren-on"><span class="pf-warren-on__dot" aria-hidden="true"></span>Activado</span>
-              </div>
-              <div class="pfx-wq" role="group" aria-label="Preguntas para Warren">
-                <button type="button" onclick="pfAskWarren(0)"><span class="pfx-wq__k">Informe completo</span>Tu cartera, de punta a punta</button>
-                <button type="button" onclick="pfAskWarren(1)"><span class="pfx-wq__k">Riesgo</span>Qué posición te suma más riesgo</button>
-                <button type="button" onclick="pfAskWarren(2)"><span class="pfx-wq__k">Concentración</span>Sector, país y moneda</button>
-                <button type="button" onclick="pfAskWarren(3)"><span class="pfx-wq__k">Rendimiento</span>Tu cartera contra el S&amp;P 500</button>
-              </div>
-              <button type="button" class="pf-warren-open" onclick="pfOpenWarren()">
-                <span class="pf-warren-on__dot" aria-hidden="true"></span>Abrir chat con Warren
-              </button>
-            </div>
-          </div>
-        </div>
-
-      </div>
-
-      <div class="pf-view-panel" data-pfview-panel="asesorados" id="aspPanel"></div>
-
-      <div class="pf-view-panel" data-pfview-panel="manfredi">
+        <!-- Cartera Manfredi: antes era un cartel arriba que abría otra vista; ahora es una sección más (pedido del user, 9-dic) -->
+        <div class="pf-sec-panel pf-sec-panel--mf" data-pfsec-panel="manfredi">
         <div class="mf-view-head">
-          <button type="button" class="mf-back" data-pfview-go="tuyo">&larr; Volver a tu portafolio</button>
           <h2 class="pf-sec-title">Cartera Manfredi Investment</h2>
         </div>
         <div class="mf-top">
@@ -6538,7 +6502,33 @@
 
           </div>
         </div>
+        </div>
+
+        <div class="pf-sec-panel" data-pfsec-panel="warren">
+          <div class="pf-card pf-warren-sec">
+            <div class="pf-warren-sec__av" aria-hidden="true">W</div>
+            <div class="pf-warren-sec__body">
+              <div class="pf-warren-sec__top">
+                <h3 class="pf-warren-sec__t">Warren IA</h3>
+                <span class="pf-warren-on"><span class="pf-warren-on__dot" aria-hidden="true"></span>Activado</span>
+              </div>
+              <div class="pfx-wq" role="group" aria-label="Preguntas para Warren">
+                <button type="button" onclick="pfAskWarren(0)"><span class="pfx-wq__k">Informe completo</span>Tu cartera, de punta a punta</button>
+                <button type="button" onclick="pfAskWarren(1)"><span class="pfx-wq__k">Riesgo</span>Qué posición te suma más riesgo</button>
+                <button type="button" onclick="pfAskWarren(2)"><span class="pfx-wq__k">Concentración</span>Sector, país y moneda</button>
+                <button type="button" onclick="pfAskWarren(3)"><span class="pfx-wq__k">Rendimiento</span>Tu cartera contra el S&amp;P 500</button>
+              </div>
+              <button type="button" class="pf-warren-open" onclick="pfOpenWarren()">
+                <span class="pf-warren-on__dot" aria-hidden="true"></span>Abrir chat con Warren
+              </button>
+            </div>
+          </div>
+        </div>
+
       </div>
+
+      <div class="pf-view-panel" data-pfview-panel="asesorados" id="aspPanel"></div>
+
 
 
 
@@ -7865,14 +7855,11 @@
     var panels = document.querySelectorAll('#portfolio > .container > .pf-view-panel');
     var access = document.getElementById('mfAccess');
     function pfShowView(v){
+      if(v === 'manfredi'){ pfShowView('tuyo'); var mt = document.querySelector('#pfSecNav [data-pfsec="manfredi"]'); if(mt) mt.click(); return; }
       panels.forEach(function(p){ p.classList.toggle('active', p.getAttribute('data-pfview-panel') === v); });
       if(access) access.style.display = (v === 'tuyo') ? '' : 'none';
       var aspSlot = document.getElementById('aspSlot');
       if(aspSlot) aspSlot.style.display = (v === 'tuyo') ? '' : 'none';
-      if(v === 'manfredi' && !window._mfRendered){
-        window._mfRendered = true;
-        if(typeof mfRenderPerformance === 'function') mfRenderPerformance('mfSummary', 'mfChartCanvas', '1m');
-      }
       var sec = document.getElementById('portfolio');
       if(sec && sec.getBoundingClientRect().top < 0) sec.scrollIntoView({ block: 'start' });
     }
@@ -7888,6 +7875,10 @@
     secTabs.forEach(function(btn){
       btn.addEventListener('click', function(){
         var k = btn.getAttribute('data-pfsec');
+        if(k === 'manfredi' && !window._mfRendered){
+          window._mfRendered = true;
+          if(typeof mfRenderPerformance === 'function') setTimeout(function(){ mfRenderPerformance('mfSummary', 'mfChartCanvas', '1m'); }, 0);
+        }
         secTabs.forEach(function(b){ var on = b === btn; b.classList.toggle('active', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
         secPanels.forEach(function(p){ p.classList.toggle('active', p.getAttribute('data-pfsec-panel') === k); });
         if(btn.scrollIntoView) btn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -7913,23 +7904,6 @@
       if(typeof toggleWarren === 'function') toggleWarren();
     };
 
-    // Numeros del cartel de acceso: misma serie de 1 mes que la vista (queda en cache)
-    function mfFillAccess(){
-      if(typeof mfBuildPerformanceSeries !== 'function' || typeof mfGetWindows !== 'function') return;
-      var w = mfGetWindows().filter(function(x){ return x.key === '1m'; })[0];
-      if(!w) return;
-      var key = w.key + '_' + w.portfolioDays + '_' + w.benchDays;
-      Promise.resolve(mfSeriesCache[key] || mfBuildPerformanceSeries(w.portfolioDays, w.benchDays, w.granularity)).then(function(m){
-        if(!m || m.dataUnavailable) return;
-        mfSeriesCache[key] = m;
-        function fmt(v){ return (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1).replace('.', ',') + '%'; }
-        var a = document.getElementById('mfAccessMine'), b = document.getElementById('mfAccessBench');
-        if(a && isFinite(m.totalReturn)) a.textContent = fmt(m.totalReturn);
-        if(b && isFinite(m.benchTotalReturn)) b.textContent = fmt(m.benchTotalReturn);
-      }).catch(function(){});
-    }
-    if(document.readyState === 'complete') setTimeout(mfFillAccess, 1500);
-    else window.addEventListener('load', function(){ setTimeout(mfFillAccess, 1500); });
   })();
 
   (function(){
