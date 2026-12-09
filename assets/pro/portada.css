@@ -355,5 +355,20 @@
 [data-tema-fijo] .pp-cartel__ms:hover { background:rgba(233,211,160,.16); border-color:#f6e2ae; }
 [data-tema-fijo] .pp-cartel__ms:focus-visible { outline:2px solid #e9d3a0; outline-offset:2px; }
 @media (max-width:1400px) { [data-tema-fijo] .pp-cartel__ms { padding:0 4px; } [data-tema-fijo] .pp-cartel__ms > span { display:none; } }
-@media (max-width:1499px) and (min-width:1101px) { [data-tema-fijo].pp-cartel--barra .pp-cartel__ms { display:none; } }
+@container ppcartel (max-width: 560px) { [data-tema-fijo] .pp-cartel__ms { display:none; } }
 .pp-plan__der .mi-muestra-b { margin-top:-2px; }
+/* el cartel se acomoda al lugar que le deja la barra (notebooks, migas largas) */
+[data-tema-fijo].pp-cartel--barra { container-type:inline-size; container-name:ppcartel; }
+@container ppcartel (max-width: 800px) {
+  [data-tema-fijo] .pp-cartel__marca { font-size:0; gap:0; }
+  [data-tema-fijo] .pp-cartel__marca em, [data-tema-fijo] .pp-cartel__sep { display:none; }
+}
+@container ppcartel (max-width: 690px) {
+  [data-tema-fijo] .pp-cartel__t { display:none; }
+  [data-tema-fijo] .pp-cartel__m { display:block; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+  [data-tema-fijo] .pp-cartel__m i { font:italic 400 18px/1 var(--pp-serif); color:var(--pp-ch2); }
+}
+@container ppcartel (max-width: 430px) { [data-tema-fijo] .pp-cartel__go { display:none; } }
+@container ppcartel (max-width: 360px) { [data-tema-fijo] .pp-cartel__mx { display:none; } }
+@container ppcartel (max-width: 250px) { [data-tema-fijo] .pp-cartel__m i { display:none; } }
+@container ppcartel (max-width: 260px) { [data-tema-fijo] .pp-cartel__marca { display:none; } [data-tema-fijo].pp-cartel--barra .pp-cartel__in { padding-left:12px; gap:10px; } }

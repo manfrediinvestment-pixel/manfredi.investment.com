@@ -60,7 +60,7 @@ function instante(facts, tax, lista, unidad, fin) {
 }
 const G = 'us-gaap', I = 'ifrs-full';
 const C = {
-  rev: { [G]: ['RevenueFromContractWithCustomerExcludingAssessedTax', 'Revenues', 'SalesRevenueNet', 'RevenueFromContractWithCustomerIncludingAssessedTax', 'RevenuesNetOfInterestExpense'], [I]: ['Revenue', 'RevenueFromContractsWithCustomers'] },
+  rev: { [G]: ['RevenueFromContractWithCustomerExcludingAssessedTax', 'Revenues', 'SalesRevenueNet', 'RevenueFromContractWithCustomerIncludingAssessedTax', 'RevenuesNetOfInterestExpense'], [I]: ['Revenue', 'RevenueFromContractsWithCustomers', 'RevenueFromSaleOfGoods', 'RevenueAndOperatingIncome', 'RevenueFromRenderingOfTelecommunicationServices', 'RevenueFromRenderingOfServices'] },
   gp: { [G]: ['GrossProfit'], [I]: ['GrossProfit'] },
   cogs: { [G]: ['CostOfRevenue', 'CostOfGoodsAndServicesSold'], [I]: ['CostOfSales'] },
   op: { [G]: ['OperatingIncomeLoss'], [I]: ['ProfitLossFromOperatingActivities'] },
@@ -83,18 +83,28 @@ const BANCOS = ['JPM', 'BAC', 'WFC', 'C', 'GS', 'MS', 'AXP'];
   const cik = {}; for (const v of Object.values(tk)) cik[v.ticker] = String(v.cik_str).padStart(10, '0');
   const out = {};
   // empresas sin informe (muestra de la Matriz ampliada): scripts/matriz/extra.json
-  const extra = fs.existsSync(path.join(__dirname, 'extra.json')) ? Object.keys(JSON.parse(fs.readFileSync(path.join(__dirname, 'extra.json'), 'utf8'))) : [];
+  // + todos los CEDEARs con balances en la SEC: scripts/matriz/universo.json (lo arma universo.js)
+  const leer = (n) => (fs.existsSync(path.join(__dirname, n)) ? Object.keys(JSON.parse(fs.readFileSync(path.join(__dirname, n), 'utf8'))) : []);
+  const extra = [...new Set([...leer('extra.json'), ...leer('universo.json')])].filter((t) => !cat[t]);
+  const U = fs.existsSync(path.join(__dirname, 'universo.json')) ? JSON.parse(fs.readFileSync(path.join(__dirname, 'universo.json'), 'utf8')) : {};
+  Object.keys(U).forEach((t) => { if (U[t][2]) BANCOS.push(t); });
   for (const t of [...Object.keys(cat), ...extra]) {
     const s = t.replace('.', '-'); const id = cik[s] || cik[t];
     if (!id) { console.log('· sin CIK', t); continue; }
     let f; try { f = (await cache(id + '.json', 'https://data.sec.gov/api/xbrl/companyfacts/CIK' + id + '.json')).facts; } catch (e) { console.log('· error', t, e.message); continue; }
-    const tax = f[G] && Object.keys(f[G]).length > 50 ? G : I;
-    const unidad = tax === G ? 'USD' : Object.keys((f[I] && f[I].Revenue && f[I].Revenue.units) || { USD: 1 })[0];
-    const R = primero(f, tax, C.rev[tax], unidad); if (!R) { console.log('· sin ingresos', t); continue; }
+    // taxonomía: la que tenga el dato más reciente (hay extranjeras con restos viejos de us-gaap)
+    const unidadDe = (tx) => { const fi = f[tx] || {}; for (const c of [...C.rev[tx], ...C.ni[tx]]) if (fi[c]) { const us = Object.keys(fi[c].units).map((u) => [u, fi[c].units[u].map((h) => h.end).sort().pop()]); us.sort((a, b) => (a[1] < b[1] ? 1 : a[1] > b[1] ? -1 : a[0] === 'USD' ? -1 : 1)); return us[0][0]; } return 'USD'; };
+    const cand = [G, I].filter((tx) => f[tx]).map((tx) => { const u = unidadDe(tx); return { tx, u, R: primero(f, tx, C.rev[tx], u) || primero(f, tx, C.ni[tx], u) }; }).filter((x) => x.R);
+    cand.sort((a, b) => (a.R.f < b.R.f ? 1 : -1));
+    if (!cand.length) { console.log('· sin ingresos', t); continue; }
+    const tax = cand[0].tx, unidad = cand[0].u;
+    let R = primero(f, tax, C.rev[tax], unidad);
+    // sin ingresos (mineras en desarrollo): el cierre sale de la ganancia y los ingresos quedan vacíos
+    const sinIng = !R || R.f < cand[0].R.f; if (sinIng) R = cand[0].R;
     const fin = R.f, finPrev = new Date(d(fin) - 365 * DIA).toISOString().slice(0, 10);
     // el primer concepto (de la lista) que tenga dato de 12 meses al cierre
     const val = (k) => { for (const c of C[k][tax]) { const v = ttm(hechos(f, tax, c, unidad), fin); if (v != null) return v; } return null; };
-    const rev = ttm(R.hs, fin), revPrev = ttm(R.hs, finPrev);
+    const rev = sinIng ? null : ttm(R.hs, fin), revPrev = sinIng ? null : ttm(R.hs, finPrev);
     let gp = val('gp'); if (gp == null) { const cg = val('cogs'); if (cg != null && rev) gp = rev - cg; }
     const op = val('op'), ni = val('ni'), cfo = val('cfo'), capex = val('capex');
     const E = primero(f, tax, C.eps[tax], unidad + '/shares'); const eps = E ? ttm(E.hs, fin) : null;
