@@ -47,6 +47,7 @@
   function precioTxt() { var p = window.MI_PROMO; return 'USD ' + (p ? p.usdTxt : '15'); }
 
   var IC = {
+    play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>',
     flecha: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
     ir: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
     corona: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>',
@@ -74,6 +75,7 @@
       '<span class="pp-cartel__t">Encontr&aacute; oportunidades de inversi&oacute;n <i>y us&aacute; un agente de IA</i></span>' +
       '<span class="pp-cartel__m">Oportunidades de inversi&oacute;n <i>+ IA</i></span>' +
       '<span class="pp-cartel__der">' +
+        '<span class="pp-cartel__ms" data-muestra role="button" tabindex="0" aria-label="Ver la muestra de Manfredi Pro"><i>' + IC.play + '</i><span>Muestra</span></span>' +
         (p ? '<span class="pp-cartel__off">50% OFF</span>' : '') +
         '<span class="pp-cartel__go" data-pp-cartel-pagar>Sumarme ' + IC.flecha + '</span>' +
       '</span></a>';
@@ -232,6 +234,7 @@
         '<span class="pp-plan__precio">' + (p ? '<s>USD ' + p.fmt(p.antes) + '</s>' : '') + '<b>' + esc(precioTxt()) + '</b><small>por mes</small></span>' +
         (p ? '<span class="pp-plan__promo"><span class="pp-sello">−' + p.off + '%</span>hasta el ' + esc(p.hasta) + '</span>' : '') +
         '<button type="button" class="pp-cta" data-pp-pagar><span>Sumarme a Pro</span><i>' + IC.flecha + '</i></button>' +
+        '<button type="button" class="mi-muestra-b" data-muestra><i>' + IC.play + '</i>Ver la muestra</button>' +
         '<small class="pp-plan__mp">Mercado Pago · cancelás cuando quieras</small>' +
       '</div></section>';
   }

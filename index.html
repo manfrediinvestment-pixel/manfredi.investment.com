@@ -84,8 +84,8 @@
 <link rel="stylesheet" href="assets/analistas/analistas.css?v=20261206h" />
 <link rel="stylesheet" href="assets/datos-ar/datos-ar.css?v=20261206h" />
 <link rel="stylesheet" href="assets/portfolio/ratios.css?v=20261206h" />
-<link rel="stylesheet" href="assets/pro/pro.css?v=20261206h" />
-<link rel="stylesheet" href="assets/pro/portada.css?v=20261209h" />
+<link rel="stylesheet" href="assets/pro/pro.css?v=20261209m" />
+<link rel="stylesheet" href="assets/pro/portada.css?v=20261209o" />
 <link rel="stylesheet" href="assets/pro/matriz.css?v=20261208j" />
 <link rel="stylesheet" href="assets/comunidad/chat.css?v=20261206h" />
 <link rel="stylesheet" href="assets/asesoria/asesoria.css?v=20261206h" />
@@ -98,6 +98,7 @@
 <link rel="stylesheet" href="assets/warren/chat.css?v=20261206h" />
 <link rel="stylesheet" href="assets/warren/homenaje.css?v=20261206h" />
 <link rel="stylesheet" href="assets/membresia/membresia.css?v=20261206h" />
+<link rel="stylesheet" href="assets/muestra/muestra.css?v=20261209f" />
 <script>
   // Promo vigente (una sola fuente de verdad para todo el sitio). Homenaje a
   // Warren Buffett (murio el 1-dic-2026): 50% OFF, USD 7,50 por mes hasta el
@@ -139,7 +140,7 @@
 </style>
   <script src="https://unpkg.com/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js" defer></script>
   <!-- Modo claro: va justo después de la librería de gráficos para poder adaptar sus colores (assets/tema/tema.js) -->
-  <script defer src="assets/tema/tema.js?v=20261206e"></script>
+  <script defer src="assets/tema/tema.js?v=20261209m"></script>
   <!-- Acabado: gráficos, letra y movimiento con la terminación de la bienvenida (assets/acabado) -->
   <script defer src="assets/acabado/acabado.js?v=20261127c"></script>
   <script src="assets/mercados/terminal.js?v=20261206h"></script>
@@ -4222,7 +4223,7 @@
       <section class="lu" id="luFront" aria-label="Lo último"></section>
     </div>
 
-    <!-- membresia: video "la membresía en la app" + 3 planes simétricos (assets/membresia/membresia.{css,js}; video en videos/membresia-app) -->
+    <!-- membresia: la muestra de Manfredi Pro (assets/muestra) + 3 planes simétricos (assets/membresia/membresia.{css,js}; video en videos/membresia-app) -->
     <div class="htx-member" id="membresia">
       <section class="mbr" aria-labelledby="mbrT">
         <div class="mbr__head">
@@ -4230,7 +4231,7 @@
           <p class="mbr__s">Seguí el mercado gratis, sumá el análisis con Manfredi Pro o armá tu cartera conmigo, uno a uno.</p>
         </div>
         <div class="mbr__film">
-          <video id="mbrFilm" src="assets/membresia/membresia-app.mp4" poster="assets/membresia/membresia-app.jpg" muted loop playsinline preload="none" aria-label="Video: Manfredi Pro en la app — el informe de Apple como en la compu, Warren IA comparando Apple y Microsoft y el pedido de un informe de Boeing"></video>
+          <div data-muestra-inline></div>
         </div>
         <div class="mb-plans">
           <article class="mb-plan mb-plan--free">
@@ -4253,7 +4254,8 @@
             <p class="mb-plan__lede">Para decidir con análisis de verdad.</p>
             <div class="mb-plan__pr" data-mi-precio="mb-pro"><span class="mb-plan__cur">USD</span><span class="mb-plan__amt pay-price-amount">15</span><span class="mb-plan__per pay-price-period">por mes</span></div>
             <p class="mb-plan__fine">Con Mercado Pago. Cancelás cuando quieras.</p>
-            <button type="button" class="mb-btn mb-btn--gold" data-mb-pro="Suscribirme">Suscribirme</button>
+            <div class="mb-plan__ctas"><button type="button" class="mb-btn mb-btn--gold" data-mb-pro="Suscribirme">Suscribirme</button>
+            <button type="button" class="mi-muestra-b" data-muestra><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></i>Ver la muestra</button></div>
             <ul class="mb-plan__list">
               <li class="mb-plan__all">Todo lo del plan Gratis</li>
               <li>Informes con fair value</li>
@@ -4288,6 +4290,7 @@
 
   </section>
   <script src="assets/membresia/membresia.js?v=20261103a" defer></script>
+  <script src="assets/muestra/muestra.js?v=20261209c" defer></script>
   <script src="assets/promo/wall.js?v=20261206h" defer></script>
   <!-- ayuda: preguntas frecuentes + consulta al equipo (assets/ayuda/ayuda.js, Shadow DOM) -->
   <script src="assets/ayuda/ayuda.js" defer></script>
@@ -4310,8 +4313,8 @@
   <script src="assets/comunidad/wa.js?v=20261208a" defer></script>
   <script src="assets/home/lo-ultimo.js?v=20261123b" defer></script>
   <script src="assets/comunidad/chat.js?v=20261123b" defer></script>
-  <script src="assets/pro/pro.js?v=20261208a" defer></script>
-  <script src="assets/pro/portada.js?v=20261209g" defer></script>
+  <script src="assets/pro/pro.js?v=20261209m" defer></script>
+  <script src="assets/pro/portada.js?v=20261209m" defer></script>
   <script src="assets/pro/matriz.js?v=20261208j" defer></script>
   <script src="assets/promo/homenaje.js?v=20261209a" defer></script>
   <script src="assets/asesoria/asesoria.js?v=20261206d" defer></script>
@@ -17708,7 +17711,8 @@ document.querySelectorAll('.course-modal-overlay').forEach(function(el){el.addEv
           <p class="mb-plan__lede">Para decidir con análisis de verdad.</p>
           <div class="mb-plan__pr pay-price-row" data-mi-precio="modal"><span class="mb-plan__cur">USD</span><span class="mb-plan__amt pay-price-amount">15</span><span class="mb-plan__per pay-price-period">por mes</span></div>
           <p class="mb-plan__fine pay-price-fine" data-mi-precio="modal-fine">Con Mercado Pago. Cancelás cuando quieras.</p>
-          <button type="button" class="mb-btn mb-btn--gold pay-cta pay-btn" data-mb-pro="Suscribirme" data-mb-pay>Suscribirme</button>
+          <div class="mb-plan__ctas"><button type="button" class="mb-btn mb-btn--gold pay-cta pay-btn" data-mb-pro="Suscribirme" data-mb-pay>Suscribirme</button>
+          <button type="button" class="mi-muestra-b" data-muestra><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></i>Ver la muestra</button></div>
           <ul class="mb-plan__list">
             <li class="mb-plan__all">Todo lo del plan Gratis</li>
             <li>Informes con fair value</li>

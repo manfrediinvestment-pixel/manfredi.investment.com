@@ -163,6 +163,7 @@
       '<li><b>Informes</b>El research completo de cada empresa, con valuación y escenarios.</li>' +
       '<li><b>Warren</b>Tu analista con IA, para preguntar lo que quieras.</li></ul>' +
       '<button type="button" class="an-gold pro-cta" onclick="if(typeof openPaymentModal===\'function\')openPaymentModal()">Sumarme a Manfredi Pro</button>' +
+      '<button type="button" class="mi-muestra-b pro-muestra" data-muestra><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></i>Ver la muestra</button>' +
       '<small class="pro-help">' + (window.MI_PROMO && window.MI_PROMO.on ? 'USD ' + window.MI_PROMO.usdTxt + ' por mes (antes USD 15) hasta el ' + window.MI_PROMO.hasta : 'USD 15 por mes') + ' · cancelás cuando quieras</small></div></div>' +
       '<aside class="pro-rail">' + railHistorial(h) + '<div class="pro-card"><h4>Cómo se arma una idea</h4><ol class="pro-how"><li><b>Tesis</b>Por qué, en dos párrafos.</li><li><b>Niveles</b>Entrada, objetivo e invalidación.</li><li><b>Perfil</b>Para quién es y para quién no.</li><li><b>Cierre</b>Con resultado, gane o pierda.</li></ol></div></aside>' +
       '</div></section>';

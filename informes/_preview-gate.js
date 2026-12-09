@@ -80,6 +80,10 @@
       "font-family:var(--sans);font-weight:600;font-size:14px;text-decoration:none;",
       "padding:13px 30px;border:1px solid var(--navy-dark);transition:background .15s;}",
       ".mig-cta__btn:hover{background:var(--navy2);}",
+      ".mig-cta__acts{display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap;}",
+      ".mig-cta__ms{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border:1px solid var(--navy-dark);color:var(--navy-dark);text-decoration:none;font-weight:600;font-size:14px;}",
+      ".mig-cta__ms i{font-style:normal;font-size:10px;}",
+      ".mig-cta__ms:hover{background:rgba(10,30,60,.06);}",
       ".mig-cta__login{font-family:var(--mono);font-size:11px;color:var(--muted);",
       "margin:16px 0 0;}",
       ".mig-cta__login a{color:var(--blue);}",
@@ -185,7 +189,8 @@
       (PROMO_ON
         ? '<div class="mig-cta__price"><span class="mig-cta__was">USD 15</span><span class="mig-cta__amt">USD 7,50</span><span class="mig-cta__per">/ mes hasta el 25 de diciembre &middot; Homenaje a Warren Buffett</span><span class="mig-cta__off">50% OFF</span></div>'
         : '<div class="mig-cta__price"><span class="mig-cta__amt">USD 15</span><span class="mig-cta__per">/ mes &middot; cancel&aacute;s cuando quieras</span></div>') +
-      '<a class="mig-cta__btn" href="/#membresia">Hacerme miembro &rarr;</a>' +
+      '<div class="mig-cta__acts"><a class="mig-cta__btn" href="/#membresia">Hacerme miembro &rarr;</a>' +
+      '<a class="mig-cta__ms" href="/?muestra#membresia"><i>&#9654;</i>Ver la muestra de Pro</a></div>' +
       '<p class="mig-cta__login">&iquest;Ya sos miembro? <a href="/">Inici&aacute; sesi&oacute;n en el inicio</a></p>';
 
     disclosure.parentNode.insertBefore(cta, disclosure);

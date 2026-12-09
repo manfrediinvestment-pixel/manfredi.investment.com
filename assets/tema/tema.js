@@ -10,10 +10,10 @@
    La hoja generada se guarda en localStorage y el <head> la aplica antes de pintar (sin parpadeo). */
 (function () {
   'use strict';
-  var KEY = 'mi_tema', KCSS = 'mi_tema_css', VER = 'v11', root = document.documentElement;
+  var KEY = 'mi_tema', KCSS = 'mi_tema_css', VER = 'v12', root = document.documentElement;
   var CLARO = 'html[data-tema="claro"]';
   // ilustraciones que se ven igual en los dos modos (tapas y lomos de los informes)
-  var FIJO = /\.(bk3|est-cover|spn|lec__light)(?![\w-])/, FIJO_SEL = '.bk3, .est-cover, .spn, [data-tema-fijo]';
+  var FIJO = /\.(bk3|est-cover|spn|lec__light|ms)(?![\w-])|\.(ms__|ms-modal)/, FIJO_SEL = '.bk3, .est-cover, .spn, .ms, .ms-modal, [data-tema-fijo]';
 
   /* ---------- color: parseo y OKLab ---------- */
   var NOMBRES = { white: [255, 255, 255, 1], black: [0, 0, 0, 1] };
