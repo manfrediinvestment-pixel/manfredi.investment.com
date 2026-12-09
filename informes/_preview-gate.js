@@ -26,7 +26,9 @@
     }
   }
 
-  if (isMember()) return;
+  // La muestra de Manfredi Pro (muestra/) abre el informe de Microsoft completo con ?muestra.
+  var MUESTRA = /[?&]muestra(?:=|&|$)/.test(location.search) && /\/msft(\.html)?$/i.test(location.pathname);
+  if (MUESTRA || isMember()) return;
 
   function pad2(n) { return (n < 10 ? "0" : "") + n; }
 
@@ -190,7 +192,7 @@
         ? '<div class="mig-cta__price"><span class="mig-cta__was">USD 15</span><span class="mig-cta__amt">USD 7,50</span><span class="mig-cta__per">/ mes hasta el 25 de diciembre &middot; Homenaje a Warren Buffett</span><span class="mig-cta__off">50% OFF</span></div>'
         : '<div class="mig-cta__price"><span class="mig-cta__amt">USD 15</span><span class="mig-cta__per">/ mes &middot; cancel&aacute;s cuando quieras</span></div>') +
       '<div class="mig-cta__acts"><a class="mig-cta__btn" href="/#membresia">Hacerme miembro &rarr;</a>' +
-      '<a class="mig-cta__ms" href="/?muestra#membresia"><i>&#9654;</i>Ver la muestra de Pro</a></div>' +
+      '<a class="mig-cta__ms" href="/muestra/?tab=informes"><i>&#9654;</i>Ver la muestra de Pro</a></div>' +
       '<p class="mig-cta__login">&iquest;Ya sos miembro? <a href="/">Inici&aacute; sesi&oacute;n en el inicio</a></p>';
 
     disclosure.parentNode.insertBefore(cta, disclosure);

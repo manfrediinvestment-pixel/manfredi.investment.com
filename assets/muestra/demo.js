@@ -1,0 +1,167 @@
+/* Modo demostración del sitio para la muestra de Manfredi Pro (muestra/index.html).
+   index.html?demo=warren  → Warren a pantalla completa, como socio. La consulta de ejemplo
+                             ("Analizá la acción de NVDA…") es una respuesta REAL de Warren
+                             (worker del 9-dic-2026) que se reproduce en la herramienta de verdad,
+                             con sus pasos, sin llamar al worker ni gastar consultas.
+   index.html?demo=matriz  → la Matriz Manfredi sola, vista de socio.
+   En los dos se ve todo, con el fair value incluido, como lo ve un socio.
+   La página de la muestra maneja todo con window.miDemo y escucha los avisos por postMessage. */
+(function () {
+  var MODO = window.MI_DEMO;
+  if (!MODO) return;
+  var D = document.documentElement;
+  D.removeAttribute('data-tema');
+  try { if (localStorage.getItem('mi_tema') === 'claro') D.classList.add('mi-demo-oscuro'); } catch (e) {}
+
+  function avisar(tipo, dato) { try { parent.postMessage({ miDemo: MODO, tipo: tipo, dato: dato }, location.origin); } catch (e) {} }
+  function esperar(fn, max) {
+    return new Promise(function (ok, no) {
+      var t0 = Date.now();
+      (function ver() { var v = fn(); if (v) return ok(v); if (Date.now() - t0 > (max || 15000)) return no(new Error('demo: no apareció')); setTimeout(ver, 80); })();
+    });
+  }
+
+  /* ---------- red: Warren y membresías contestan desde acá ---------- */
+  var fetchReal = window.fetch.bind(window);
+  var grab = null, VEL = 1;
+  function grabacion() { return grab || (grab = fetchReal('assets/muestra/warren-nvda.json?v=20261209a').then(function (r) { return r.json(); })); }
+  function json(o) { return new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json' } }); }
+  function sse(j) {
+    var enc = new TextEncoder(), i = 0, ev = j.eventos;
+    return new Response(new ReadableStream({
+      pull: function (c) {
+        if (i >= ev.length) { c.close(); return; }
+        var e = ev[i++];
+        return new Promise(function (ok) {
+          setTimeout(function () { c.enqueue(enc.encode('event: ' + e[0] + '\ndata: ' + JSON.stringify(e[1]) + '\n\n')); ok(); }, e[2] * VEL);
+        });
+      }
+    }), { headers: { 'Content-Type': 'text/event-stream' } });
+  }
+  window.fetch = function (url, opt) {
+    var u = String(url && url.url || url);
+    if (/warren\.nachito2502\.workers\.dev|localhost:8790/.test(u)) {
+      if (/\/chat$/.test(u)) return grabacion().then(sse);
+      if (/\/estado/.test(u)) return Promise.resolve(json({ login: true, miembro: true }));
+      if (/\/conversations/.test(u)) return Promise.resolve(json({ conversations: [] }));
+      return Promise.resolve(json({ ok: true }));
+    }
+    if (/\/consultas\?/.test(u)) return Promise.resolve(json({ consultas: 97 }));
+    if (/manfredi-memberships|log-user|manfredi-analistas/.test(u)) return Promise.resolve(json({}));
+    return fetchReal(url, opt);
+  };
+
+  /* ---------- Warren ---------- */
+  function iniciarWarren() {
+    window.warrenSaveConversationAuto = function () {};
+    window.warrenLoadConversationList = function () {};
+    window.warrenRefreshEstado = function () { window.warrenSetPlan('miembro'); };
+    if (typeof window.toggleWarren !== 'function') return;
+    window.toggleWarren();
+    var msgs = document.getElementById('warrenMessages');
+    new MutationObserver(function () {
+      var li = msgs.querySelectorAll('.wv-steps li');
+      var box = msgs.querySelector('.wv-steps');
+      if (box) avisar('pasos', { n: li.length, ultimo: li.length ? li[li.length - 1].textContent : '', listo: !box.classList.contains('working') });
+      var doc = msgs.querySelector('.wv-a .wv-doc, .wv-a .wv-c > *');
+      if (doc && box && !box.classList.contains('working')) avisar('respuesta');
+    }).observe(msgs, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    grabacion();
+    avisar('listo');
+  }
+  function escribir(input, texto) {
+    return new Promise(function (ok) {
+      var i = 0;
+      input.focus({ preventScroll: true });
+      (function letra() {
+        input.value = texto.slice(0, ++i);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        if (i < texto.length) setTimeout(letra, 26 + (texto.charCodeAt(i) === 32 ? 30 : 0)); else setTimeout(ok, 380);
+      })();
+    });
+  }
+  var preguntando = false;
+  function preguntar() {
+    if (preguntando) return; preguntando = true;
+    return grabacion().then(function (j) {
+      var input = window.warrenActiveInput();
+      return escribir(input, j.pregunta).then(function () {
+        input.value = '';
+        return window.warrenSend({ text: j.pregunta });
+      });
+    }).then(function () { preguntando = false; avisar('fin'); });
+  }
+  function abrirAnalisis() {
+    var a = document.querySelectorAll('#warrenMessages .wv-a');
+    var ult = a[a.length - 1];
+    if (ult && ult._wvOpen) ult._wvOpen();
+  }
+  function reiniciar() {
+    if (preguntando) return;
+    var m = document.getElementById('warrenMessages');
+    if (m) m.innerHTML = '';
+    if (window.warrenSetChatting) window.warrenSetChatting(false);
+    try { warrenHistory.length = 0; } catch (e) {}
+    document.querySelectorAll('.wu-reader, .wu-rd').forEach(function (r) { var x = r.querySelector('[class*="close"]'); if (x) x.click(); });
+  }
+
+  /* ---------- Matriz ---------- */
+  function iniciarMatriz() {
+    if (location.hash !== '#pro-matriz') location.hash = '#pro-matriz';
+    esperar(function () { return document.querySelector('#proMatriz .mz-t tbody tr'); }, 25000).then(function () {
+      var box = document.getElementById('proMatriz');
+      var esc = document.createElement('div');
+      esc.className = 'mi-demo-esc';
+      esc.appendChild(box);
+      document.body.appendChild(esc);
+      D.classList.add('mi-demo-lista');
+      avisar('listo');
+    }).catch(function () { avisar('error'); });
+  }
+  function ir(sel, extra) {
+    var el = document.querySelector(sel);
+    if (!el) return;
+    var y = el.getBoundingClientRect().top + scrollY - (extra || 24);
+    scrollTo({ top: y, behavior: 'smooth' });
+  }
+  function resaltar(sel) {
+    document.querySelectorAll('.mi-demo-luz').forEach(function (e) { e.classList.remove('mi-demo-luz'); });
+    document.querySelectorAll(sel).forEach(function (e) { e.classList.add('mi-demo-luz'); });
+  }
+
+  window.miDemo = {
+    modo: MODO,
+    preguntar: preguntar,
+    abrirAnalisis: abrirAnalisis,
+    reiniciar: reiniciar,
+    tabla: function () { resaltar('x'); scrollTo({ top: 0, behavior: 'smooth' }); },
+    fairValue: function () {
+      var th = document.querySelector('#proMatriz .mz-t thead');
+      resaltar('#proMatriz .mz-fvv, #proMatriz .mz-potc');
+      var w = document.querySelector('#proMatriz .mz-tblw');
+      var c = document.querySelector('#proMatriz .mz-fvv');
+      if (w && c) w.scrollTo({ left: Math.max(0, c.closest('td').offsetLeft - 240), behavior: 'smooth' });
+      ir('#proMatriz .mz-tblw', 90);
+      return !!th;
+    },
+    analisis: function () {
+      resaltar('x');
+      var f = document.querySelector('#proMatriz tr[data-t="NVDA"]') || document.querySelector('#proMatriz tr[data-t]');
+      if (f && !f.classList.contains('on')) f.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      setTimeout(function () { ir('#proMatriz .mz-det', 20); }, 250);
+    },
+    mapa: function () {
+      resaltar('x');
+      var b = document.querySelector('#proMatriz [data-y="pot"]');
+      if (b && b.getAttribute('aria-pressed') !== 'true') b.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      setTimeout(function () { ir('#proMatriz .mz-map', 30); }, 120);
+    },
+    velocidad: function (v) { VEL = v; }
+  };
+
+  function arrancar() {
+    if (MODO === 'warren') iniciarWarren();
+    else if (MODO === 'matriz') iniciarMatriz();
+  }
+  if (document.readyState === 'complete') arrancar(); else addEventListener('load', function () { setTimeout(arrancar, 60); });
+})();

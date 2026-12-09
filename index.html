@@ -2,6 +2,12 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
+  <script>/* La muestra de Manfredi Pro (muestra/) abre el sitio con ?demo=warren|matriz: solo esa herramienta, vista de socio y sin gastar consultas (assets/muestra/demo.js) */
+  (function(){var m=/[?&]demo=(warren|matriz)(?:&|$)/.exec(location.search);if(!m)return;var d=document.documentElement;d.classList.add('mi-demo','mi-demo-'+m[1]);window.MI_DEMO=m[1];
+  var u={email:'socio@muestra.manfredi',displayName:'Socio',uid:'muestra',emailVerified:true,getIdToken:function(){return Promise.resolve('muestra');}};
+  try{Object.defineProperty(window,'_currentUser',{get:function(){return u;},set:function(){},configurable:true});}catch(e){}
+  try{Object.defineProperty(window,'_miIsMember',{get:function(){return function(){return true;};},set:function(){},configurable:true});}catch(e){}
+  document.write('<link rel="stylesheet" href="assets/muestra/demo.css?v=20261209a"><script src="assets/muestra/demo.js?v=20261209a" defer><\/script>');})();</script>
   <script src="assets/elegancia/desazul.js?v=20261206w"></script>
   <!-- sin destello del diseño viejo: la página queda oculta hasta que carga elegancia.css (que la muestra); si la capa no cargara, se muestra igual al terminar de cargar la página -->
   <style id="elAntiFlash">html:not([data-tema="claro"]){background:#06090f}body{opacity:0}</style>
@@ -98,7 +104,7 @@
 <link rel="stylesheet" href="assets/warren/chat.css?v=20261206h" />
 <link rel="stylesheet" href="assets/warren/homenaje.css?v=20261206h" />
 <link rel="stylesheet" href="assets/membresia/membresia.css?v=20261206h" />
-<link rel="stylesheet" href="assets/muestra/muestra.css?v=20261209f" />
+<link rel="stylesheet" href="assets/muestra/muestra.css?v=20261209g" />
 <script>
   // Promo vigente (una sola fuente de verdad para todo el sitio). Homenaje a
   // Warren Buffett (murio el 1-dic-2026): 50% OFF, USD 7,50 por mes hasta el
@@ -140,7 +146,7 @@
 </style>
   <script src="https://unpkg.com/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js" defer></script>
   <!-- Modo claro: va justo después de la librería de gráficos para poder adaptar sus colores (assets/tema/tema.js) -->
-  <script defer src="assets/tema/tema.js?v=20261209m"></script>
+  <script defer src="assets/tema/tema.js?v=20261209g2"></script>
   <!-- Acabado: gráficos, letra y movimiento con la terminación de la bienvenida (assets/acabado) -->
   <script defer src="assets/acabado/acabado.js?v=20261127c"></script>
   <script src="assets/mercados/terminal.js?v=20261206h"></script>
@@ -4290,7 +4296,7 @@
 
   </section>
   <script src="assets/membresia/membresia.js?v=20261103a" defer></script>
-  <script src="assets/muestra/muestra.js?v=20261209c" defer></script>
+  <script src="assets/muestra/muestra.js?v=20261209g" defer></script>
   <script src="assets/promo/wall.js?v=20261206h" defer></script>
   <!-- ayuda: preguntas frecuentes + consulta al equipo (assets/ayuda/ayuda.js, Shadow DOM) -->
   <script src="assets/ayuda/ayuda.js" defer></script>

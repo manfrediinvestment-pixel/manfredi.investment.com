@@ -15,7 +15,10 @@
   // la Matriz todavía no se publica: en el sitio real muestra el cartel de "próximamente";
   // funciona completa solo en los hosts de prueba de Cloudflare (*.manfredinvestment-com.pages.dev) y en local
   var PRUEBA = /\.manfredinvestment-com\.pages\.dev$/.test(location.hostname) || /^(127\.0\.0\.1|localhost)$/.test(location.hostname); if (/[?&]pendiente/.test(location.search)) PRUEBA = false;
-  var DEMO_SOCIO = /^matriz-(socio|amplia)\./.test(location.hostname);
+  // la muestra de Manfredi Pro (index.html?demo=matriz, assets/muestra/demo.js) la abre como socio, con el fair value difuminado
+  var EN_MUESTRA = window.MI_DEMO === 'matriz';
+  if (EN_MUESTRA) PRUEBA = true;
+  var DEMO_SOCIO = EN_MUESTRA || /^matriz-(socio|amplia)\./.test(location.hostname);
   // muestra de la Matriz ampliada: suma empresas sin informe (informes/matriz-extra.json)
   var AMPLIA = !/[?&]solo/.test(location.search);
   var NOMBRES = { bigtech: 'Big Tech', software: 'Software', semis: 'Semiconductores', tecno: 'Tecnología', bancos: 'Bancos y finanzas', salud: 'Salud', defensivos: 'Defensivos', consumo: 'Consumo', energia: 'Energía', utilities: 'Utilities', materiales: 'Materiales y minería', industria: 'Industria', telecom: 'Telecom', inmobiliario: 'Inmobiliario', otros: 'Otros', argentina: 'Argentina' };
