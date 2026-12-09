@@ -59,7 +59,51 @@
   var st = { cat: null, resumenes: null };
 
   /* ---------- botón "Manfredi Pro" en la barra del sitio (arriba a la derecha) ---------- */
+  /* ---------- cartel a lo ancho, arriba de todo (no socios) ---------- */
+  function cartel() {
+    var c = document.getElementById('ppCartel');
+    if (socio()) { if (c) c.remove(); document.documentElement.classList.remove('pp-cartel-on'); return false; }
+    var t = document.getElementById('ppTop'); if (t) t.remove();
+    if (c) return true;
+    var p = promo();
+    c = document.createElement('div');
+    c.id = 'ppCartel'; c.className = 'pp-cartel'; c.setAttribute('data-tema-fijo', ''); c.setAttribute('role', 'region'); c.setAttribute('aria-label', 'Manfredi Pro');
+    c.innerHTML = '<a class="pp-cartel__in" href="#pro" data-tab-target="inversiones">' +
+      '<span class="pp-cartel__marca"><span class="pp-cartel__ic">' + IC.corona + '</span>Manfredi <em>Pro</em></span>' +
+      '<span class="pp-cartel__sep" aria-hidden="true"></span>' +
+      '<span class="pp-cartel__t">Encontr&aacute; oportunidades de inversi&oacute;n <i>y us&aacute; un agente de IA</i></span>' +
+      '<span class="pp-cartel__m">Oportunidades de inversi&oacute;n <i>+ IA</i></span>' +
+      '<span class="pp-cartel__der">' +
+        (p ? '<span class="pp-cartel__p"><s>USD ' + esc(p.fmt(p.antes)) + '</s> <b>USD ' + esc(p.usdTxt) + '</b><span class="pp-cartel__x"> por mes</span> hasta el ' + esc(p.hasta.replace(' de diciembre', '/12')) + '</span>' +
+             '<span class="pp-cartel__off">50% OFF</span>'
+           : '<span class="pp-cartel__p"><b>' + esc(precioTxt()) + '</b> por mes</span>') +
+        '<span class="pp-cartel__go" data-pp-cartel-pagar>Sumarme ' + IC.flecha + '</span>' +
+      '</span></a>';
+    c.querySelector('[data-pp-cartel-pagar]').addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); pagar(); });
+    lugarCartel(c);
+    document.documentElement.classList.add('pp-cartel-on');
+    return true;
+  }
+  // En compu va adentro de la barra de arriba, a lo largo (donde estaba el botón);
+  // en celular, como franja a lo ancho debajo de la barra.
+  var ANCHO = window.matchMedia('(min-width: 1101px)');
+  function lugarCartel(c) {
+    c = c || document.getElementById('ppCartel'); if (!c) return;
+    var crumb = document.querySelector('.nav-inner .ml-crumb'), area = document.getElementById('navUserArea');
+    if (ANCHO.matches && crumb && getComputedStyle(crumb).display !== 'none') {
+      if (c.previousElementSibling !== crumb) crumb.insertAdjacentElement('afterend', c);
+      c.classList.add('pp-cartel--barra');
+    } else {
+      var antes = document.querySelector('#mainContent > .ticker-bar') || document.querySelector('.navbar');
+      if (!antes) { if (area) area.parentNode.insertBefore(c, area); return; }
+      if (c.nextElementSibling !== antes) antes.parentNode.insertBefore(c, antes);
+      c.classList.remove('pp-cartel--barra');
+    }
+  }
+  if (ANCHO.addEventListener) ANCHO.addEventListener('change', function () { lugarCartel(); });
+
   function botonBarra() {
+    if (cartel()) { lugarCartel(); return; }
     var area = document.getElementById('navUserArea');
     if (!area || document.getElementById('ppTop')) return;
     var a = document.createElement('a');

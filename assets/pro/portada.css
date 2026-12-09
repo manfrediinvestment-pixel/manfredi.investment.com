@@ -269,3 +269,64 @@
   .pp-plan__der { padding:22px 0 0; border-left:0; border-top:1px solid rgba(230,203,138,.2); }
   .pp-plan--socio { flex-direction:column; align-items:flex-start; }
 }
+
+/* ===== cartel Manfredi Pro a lo ancho, arriba de todo (no socios) ===== */
+[data-tema-fijo].pp-cartel { --pp-ink:#f4f1ea; --pp-ch:#e9d3a0; --pp-ch2:#f3e3bd; --pp-g1:#c9a24f; --pp-g3:#f6e2ae; --pp-ease:cubic-bezier(.22,1,.36,1);
+  --pp-sans:'Instrument Sans',system-ui,sans-serif; --pp-serif:'Instrument Serif',Georgia,serif;
+  --pp-oro:linear-gradient(100deg,var(--pp-g1),var(--pp-g3) 45%,var(--pp-g1) 80%);
+  position:relative; overflow:hidden; isolation:isolate; background:#0b0c10;
+  border-bottom:1px solid rgba(230,203,138,.28); }
+[data-tema-fijo].pp-cartel::before { content:''; position:absolute; inset:0; z-index:-1; pointer-events:none;
+  background:radial-gradient(60% 140% at 50% -40%,rgba(230,203,138,.16),transparent 70%); }
+[data-tema-fijo].pp-cartel::after { content:''; position:absolute; left:0; right:0; bottom:-1px; height:1px; pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(246,226,174,.95),transparent); background-size:40% 100%; background-repeat:no-repeat;
+  animation:pp-cartel-luz 7s var(--pp-ease) infinite; }
+@keyframes pp-cartel-luz { 0% { background-position:-40% 0; } 60%,100% { background-position:140% 0; } }
+[data-tema-fijo] .pp-cartel__in { max-width:1200px; margin:0 auto; padding:0 32px; height:46px; display:flex; align-items:center; gap:16px;
+  text-decoration:none !important; color:var(--pp-ink) !important; font:500 13.5px/1 var(--pp-sans); white-space:nowrap; }
+[data-tema-fijo] .pp-cartel__marca { display:inline-flex; align-items:center; gap:9px; font-weight:500; letter-spacing:.01em; }
+[data-tema-fijo] .pp-cartel__marca em { font:italic 400 17px/1 var(--pp-serif); background:var(--pp-oro); background-size:200% 100%;
+  -webkit-background-clip:text; background-clip:text; color:transparent; animation:pp-brillo 6s ease-in-out infinite; padding-right:.06em; }
+[data-tema-fijo] .pp-cartel__ic { display:grid; place-items:center; width:24px; height:24px; border-radius:7px; background:linear-gradient(150deg,#f3dda0,var(--pp-g1)); }
+[data-tema-fijo] .pp-cartel__ic svg { width:13px; height:13px; fill:#14100a; stroke:none; }
+[data-tema-fijo] .pp-cartel__sep { width:1px; height:18px; background:rgba(230,203,138,.35); }
+[data-tema-fijo] .pp-cartel__t { min-width:0; overflow:hidden; text-overflow:ellipsis; color:var(--pp-ink); }
+[data-tema-fijo] .pp-cartel__t i { font:italic 400 16px/1 var(--pp-serif); color:var(--pp-ch2); }
+[data-tema-fijo] .pp-cartel__m { display:none; color:var(--pp-ink); }
+[data-tema-fijo] .pp-cartel__der { margin-left:auto; display:inline-flex; align-items:center; gap:12px; }
+[data-tema-fijo] .pp-cartel__p { color:var(--pp-ch); font-size:12.5px; }
+[data-tema-fijo] .pp-cartel__p s { color:var(--pp-ch); opacity:.7; text-decoration-thickness:1px; }
+[data-tema-fijo] .pp-cartel__p b { color:var(--pp-ink); font-weight:600; }
+[data-tema-fijo] .pp-cartel__off { position:relative; overflow:hidden; padding:5px 10px; border-radius:999px; color:#14100a; font:700 11.5px/1 var(--pp-sans); letter-spacing:.02em;
+  background:linear-gradient(135deg,#f7e2a4,var(--pp-g1)); box-shadow:0 0 18px -4px rgba(230,203,138,.7); }
+[data-tema-fijo] .pp-cartel__off::after { content:''; position:absolute; inset:0; transform:translateX(-120%);
+  background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.8) 50%,transparent 70%); animation:pp-barrido 4.5s var(--pp-ease) infinite; }
+[data-tema-fijo] .pp-cartel__go { display:inline-flex; align-items:center; gap:4px; height:30px; padding:0 8px 0 14px; border-radius:9px;
+  background:#efe6d2; color:#14100a; font:600 12.5px/1 var(--pp-sans); cursor:pointer; transition:transform .35s var(--pp-ease), background .35s; }
+[data-tema-fijo] .pp-cartel__go svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; transition:transform .35s var(--pp-ease); }
+@media (hover:hover) { [data-tema-fijo] .pp-cartel__in:hover .pp-cartel__go { background:#f6edda; } [data-tema-fijo] .pp-cartel__in:hover .pp-cartel__go svg { transform:translateX(2px); } }
+@media (max-width:1020px) { [data-tema-fijo] .pp-cartel__p { display:none; } }
+@media (max-width:720px) {
+  [data-tema-fijo] .pp-cartel__in { padding:0 14px; gap:10px; height:42px; }
+  [data-tema-fijo] .pp-cartel__marca { font-size:0; gap:0; } [data-tema-fijo] .pp-cartel__marca em, [data-tema-fijo] .pp-cartel__sep, [data-tema-fijo] .pp-cartel__t { display:none; }
+  [data-tema-fijo] .pp-cartel__m { display:block; min-width:0; overflow:hidden; text-overflow:ellipsis; font-size:12.5px; }
+  [data-tema-fijo] .pp-cartel__m i { font:italic 400 14.5px/1 var(--pp-serif); color:var(--pp-ch2); }
+  [data-tema-fijo] .pp-cartel__go { display:none; }
+}
+@media (prefers-reduced-motion:reduce) { [data-tema-fijo].pp-cartel::after, [data-tema-fijo] .pp-cartel__off::after, [data-tema-fijo] .pp-cartel__marca em { animation:none; } }
+
+/* en compu: adentro de la barra de arriba, a lo largo */
+.pp-cartel-on .nav-inner .ml-crumb { flex:0 0 auto; }
+[data-tema-fijo].pp-cartel--barra { flex:1 1 auto; min-width:0; margin:0 14px 0 18px; border:0; border-radius:12px; overflow:visible;
+  background:linear-gradient(180deg,rgba(20,18,14,.95),rgba(11,12,16,.95));
+  box-shadow:inset 0 0 0 1px rgba(230,203,138,.32), 0 12px 34px -18px rgba(230,203,138,.7); }
+[data-tema-fijo].pp-cartel--barra::before { inset:-1px; border-radius:13px; padding:1px; z-index:0;
+  background:conic-gradient(from var(--pp-ang),transparent 0 72%,rgba(246,226,174,.95) 86%,transparent);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; animation:pp-gira 6s linear infinite; }
+[data-tema-fijo].pp-cartel--barra::after { display:none; }
+[data-tema-fijo].pp-cartel--barra .pp-cartel__in { position:relative; z-index:1; max-width:none; height:40px; padding:0 5px 0 8px; gap:14px; }
+@media (max-width:1380px) { [data-tema-fijo].pp-cartel--barra .pp-cartel__p { display:none; } }
+@media (prefers-reduced-motion:reduce) { [data-tema-fijo].pp-cartel--barra::before { animation:none; } }
+.pp-cartel-on .nav-inner > .cp-trig, .pp-cartel-on .nav-inner > .mi-tema, .pp-cartel-on #navUserArea { flex-shrink:0; }
+[data-tema-fijo].pp-cartel--barra .pp-cartel__x { display:none; }
+@media (max-width:1500px) { [data-tema-fijo].pp-cartel--barra .pp-cartel__p { display:none; } }
