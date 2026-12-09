@@ -287,42 +287,82 @@
   /* ---------- mapa: calidad contra precio ---------- */
   function mapa() {
     var el = q$('.mz-map svg'); if (!el) return;
-    var pot = st.my === 'pot' && st.socio && st.pro, W = 800, H = 460, L = 60, R = 24, T = 24, B = 46;
+    var pot = st.my === 'pot' && st.socio && st.pro, W = 800, H = 460, L = 54, R = 22, T = 30, B = 40;
     var sx = function (v) { return L + Math.max(0, Math.min(v, 80)) / 80 * (W - L - R); }, yl, yh, sy;
     if (pot) { yl = -50; yh = 100; sy = function (v) { return T + (yh - Math.max(yl, Math.min(v, yh))) / (yh - yl) * (H - T - B); }; }
     else { yl = 0; yh = 70; sy = function (v) { return T + (Math.max(yl, Math.min(v, yh)) - yl) / (yh - yl) * (H - T - B); }; }
-    var g = '<defs><radialGradient id="mzzone" cx="1" cy="0" r="1"><stop offset="0" stop-color="#c9a24f" stop-opacity=".22"/><stop offset="1" stop-color="#c9a24f" stop-opacity="0"/></radialGradient><filter id="mzglow"><feGaussianBlur stdDeviation="4"/></filter></defs>';
-    var zx = sx(20), zy = pot ? sy(100) : sy(0), zh = pot ? sy(0) - sy(100) : sy(22) - sy(0);
-    g += '<rect x="' + zx + '" y="' + zy + '" width="' + (sx(80) - zx) + '" height="' + zh + '" rx="12" fill="url(#mzzone)" stroke="rgba(233,211,160,.3)" stroke-dasharray="4 5"/><text x="' + (sx(80) - 12) + '" y="' + (zy + 24) + '" text-anchor="end" fill="#f4f1ea" font-family="Instrument Serif,Georgia,serif" font-size="20" font-style="italic">' + (pot ? 'Calidad con descuento' : 'Calidad a buen precio') + '</text>';
-    (pot ? [-50, -25, 0, 25, 50, 75, 100] : [0, 10, 20, 30, 40, 50, 60, 70]).forEach(function (v) { g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + sy(v) + '" y2="' + sy(v) + '" stroke="' + (pot && v === 0 ? 'rgba(255,255,255,.35)' : 'rgba(255,255,255,.06)') + '"/><text x="' + (L - 10) + '" y="' + (sy(v) + 4) + '" text-anchor="end" fill="#f4f1ea" font-size="10.5">' + (pot ? (v > 0 ? '+' : '') + v + '%' : v + 'x') + '</text>'; });
-    [0, 20, 40, 60, 80].forEach(function (v) { g += '<text x="' + sx(v) + '" y="' + (H - B + 20) + '" text-anchor="middle" fill="#f4f1ea" font-size="10.5">' + v + '%</text>'; });
-    g += '<text x="' + (W - R) + '" y="' + (H - 6) + '" text-anchor="end" fill="#f4f1ea" font-size="10.5">ROIC →</text><text x="' + L + '" y="12" fill="#f4f1ea" font-size="10.5">' + (pot ? 'potencial ↑' : 'P/E ↑ más barato') + '</text>';
+    // definiciones: oro metálico que se mueve (como los títulos de la web), brillo de la zona, sombra de las burbujas
+    var g = '<defs>' +
+      '<linearGradient id="mzoro" x1="0" x2="1" gradientUnits="objectBoundingBox"><stop offset="0" stop-color="#c9a24f"/><stop offset=".45" stop-color="#f6e2ae"/><stop offset=".8" stop-color="#c9a24f"/>' +
+        '<animateTransform attributeName="gradientTransform" type="translate" values="-0.6 0;0.6 0;-0.6 0" dur="7s" repeatCount="indefinite"/></linearGradient>' +
+      '<linearGradient id="mzzf" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6cb8a" stop-opacity=".2"/><stop offset=".55" stop-color="#c9a24f" stop-opacity=".06"/><stop offset="1" stop-color="#c9a24f" stop-opacity="0"/></linearGradient>' +
+      '<linearGradient id="mzzs" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e2ae" stop-opacity=".95"/><stop offset=".5" stop-color="#c9a24f" stop-opacity=".45"/><stop offset="1" stop-color="#c9a24f" stop-opacity=".08"/></linearGradient>' +
+      '<radialGradient id="mzzg" cx="1" cy="0" r=".9"><stop offset="0" stop-color="#f6e2ae" stop-opacity=".28"/><stop offset="1" stop-color="#f6e2ae" stop-opacity="0"/></radialGradient>' +
+      '<filter id="mzglow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>' +
+      '<filter id="mzsh" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="3" stdDeviation="3.5" flood-color="#000" flood-opacity=".55"/></filter></defs>';
+    // grilla: solo líneas horizontales finas
+    (pot ? [-50, -25, 0, 25, 50, 75, 100] : [0, 10, 20, 30, 40, 50, 60, 70]).forEach(function (v) {
+      g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + sy(v) + '" y2="' + sy(v) + '" stroke="' + (pot && v === 0 ? 'rgba(246,226,174,.35)' : 'rgba(255,255,255,.045)') + '" stroke-dasharray="' + (pot && v === 0 ? '0' : '2 6') + '"/>' +
+        '<text x="' + (L - 12) + '" y="' + (sy(v) + 3.5) + '" text-anchor="end" fill="#f4f1ea" font-size="9.5" letter-spacing=".04em">' + (pot ? (v > 0 ? '+' : '') + v + '%' : v + 'x') + '</text>';
+    });
+    [0, 20, 40, 60, 80].forEach(function (v) { g += '<text x="' + sx(v) + '" y="' + (H - B + 22) + '" text-anchor="middle" fill="#f4f1ea" font-size="9.5" letter-spacing=".04em">' + v + '%</text>'; });
+    g += '<text x="' + (W - R) + '" y="' + (H - 4) + '" text-anchor="end" fill="#f4f1ea" font-size="9" letter-spacing=".14em">ROIC</text>' +
+      '<text x="' + L + '" y="14" fill="#f4f1ea" font-size="9" letter-spacing=".14em">' + (pot ? 'POTENCIAL' : 'P/E') + '</text>';
+    // la zona "calidad a buen precio": brillo en la esquina, borde dorado que se apaga, título en oro que se mueve
+    var zx = sx(20), zy = pot ? sy(100) : sy(0), zw = sx(80) - zx, zh = pot ? sy(0) - sy(100) : sy(22) - sy(0);
+    g += '<g class="mz-zona" pointer-events="none"><rect x="' + zx + '" y="' + zy + '" width="' + zw + '" height="' + zh + '" rx="14" fill="url(#mzzf)"/>' +
+      '<rect x="' + zx + '" y="' + zy + '" width="' + zw + '" height="' + zh + '" rx="14" fill="url(#mzzg)"/>' +
+      '<rect x="' + (zx + .5) + '" y="' + (zy + .5) + '" width="' + (zw - 1) + '" height="' + (zh - 1) + '" rx="14" fill="none" stroke="url(#mzzs)" stroke-width="1"/>' +
+      '<rect class="mz-zona-luz" x="' + (zx + .5) + '" y="' + (zy + .5) + '" width="' + (zw - 1) + '" height="' + (zh - 1) + '" rx="14" fill="none" stroke="#fff6dc" stroke-opacity=".75" stroke-width="1.1" stroke-linecap="round" pathLength="100" stroke-dasharray="7 93"/>' +
+      '<circle cx="' + (zx + zw - 16) + '" cy="' + (zy + 17) + '" r="2.6" fill="#f6e2ae"><animate attributeName="opacity" values="1;.25;1" dur="2.6s" repeatCount="indefinite"/></circle>' +
+      '<text x="' + (zx + zw - 26) + '" y="' + (zy + 22) + '" text-anchor="end" fill="url(#mzoro)" font-family="Instrument Serif,Georgia,serif" font-size="19" font-style="italic">' + (pot ? 'Calidad con descuento' : 'Calidad a buen precio') + '</text></g>';
     var vis = filas().map(function (a) { return a.t; });
     // con todo el universo, el mapa muestra solo lo que está en la tabla: las 60 más grandes (y la elegida)
     var MAXB = 60, nB = 0, cajas = [];
-    // el nombre va solo si no se pisa con otro ya puesto (la elegida siempre)
     function etiqueta(x, y, t, forzar) {
-      var w = t.length * 5.6 + 4, b = [x - w / 2, y - 9, x + w / 2, y + 2];
+      var w = t.length * 5.2 + 4, b = [x - w / 2, y - 8, x + w / 2, y + 2];
       var choca = cajas.some(function (c) { return c[4] !== t && b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1]; });
       if (choca && !forzar) return false; cajas.push(b); return true;
     }
     var BB = D.filter(function (a) { return a.roic != null && (pot ? a.pot != null : a.pe != null); }).sort(function (a, b) { return (b.cap || 0) - (a.cap || 0); }).filter(function (a) {
       if (a.t === st.sel) return true; if (vis.indexOf(a.t) < 0 || nB >= MAXB) return false; nB++; return true;
-    }).map(function (a) { return { a: a, r: Math.min(7 + Math.sqrt(a.cap || 50) / 9, 17), cx: sx(a.roic), cy: sy(pot ? a.pot : a.pe) }; });
-    // los nombres esquivan todas las burbujas (no solo los otros nombres) y los números del eje de abajo
+    }).map(function (a) { return { a: a, r: Math.min(7 + Math.sqrt(a.cap || 50) / 9, 16), cx: sx(a.roic), cy: sy(pot ? a.pot : a.pe) }; });
     BB.forEach(function (b) { cajas.push([b.cx - b.r - 2, b.cy - b.r - 2, b.cx + b.r + 2, b.cy + b.r + 2, b.a.t]); });
-    cajas.push([L - 20, H - B + 8, W - R + 20, H]);
+    cajas.push([L - 20, H - B + 10, W - R + 20, H]); cajas.push([zx + zw - 200, zy + 4, zx + zw, zy + 30]);
+    // la elegida va al final (queda arriba de todas)
+    BB.sort(function (x, y) { return (x.a.t === st.sel) - (y.a.t === st.sel); });
     BB.forEach(function (bb) {
-      var a = bb.a, r = bb.r, on = true, sel = a.t === st.sel, cx = bb.cx, cy = bb.cy, id = 'mzc' + a.t.replace('.', '');
-      g += '<g class="mz-b" data-t="' + esc(a.t) + '" tabindex="0" opacity="' + (on ? 1 : .22) + '">' + (sel ? '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r + 6) + '" fill="#e9d3a0" opacity=".35" filter="url(#mzglow)"/>' : '') +
-        '<clipPath id="' + id + '"><circle cx="' + cx + '" cy="' + cy + '" r="' + r.toFixed(1) + '"/></clipPath><circle cx="' + cx + '" cy="' + cy + '" r="' + (r + 2).toFixed(1) + '" fill="' + (a.ar ? '#e9d3a0' : '#f4f1ea') + '"/>' +
-        '<rect x="' + (cx - r) + '" y="' + (cy - r) + '" width="' + 2 * r + '" height="' + 2 * r + '" fill="#fff" clip-path="url(#' + id + ')"/>' +
-        (a.logo ? '<image href="' + esc(a.logo) + '" x="' + (cx - r * .75) + '" y="' + (cy - r * .75) + '" width="' + 1.5 * r + '" height="' + 1.5 * r + '" clip-path="url(#' + id + ')" preserveAspectRatio="xMidYMid meet"/>' : '<text x="' + cx + '" y="' + (cy + r * .38) + '" text-anchor="middle" fill="#14100a" font-family="Instrument Serif,Georgia,serif" font-size="' + (r * 1.1).toFixed(1) + '">' + esc(a.t.charAt(0)) + '</text>') +
-        (etiqueta(cx, cy + r + 11, a.t, sel) ? '<text x="' + cx + '" y="' + (cy + r + 11) + '" text-anchor="middle" fill="#f4f1ea" font-size="9" font-weight="500" letter-spacing=".02em">' + esc(a.t) + '</text>' : '') + '</g>';
+      var a = bb.a, r = bb.r, sel = a.t === st.sel, cx = bb.cx, cy = bb.cy, id = 'mzc' + a.t.replace('.', '');
+      var enZona = cx >= zx && cx <= zx + zw && cy >= zy && cy <= zy + zh;
+      g += '<g class="mz-b' + (sel ? ' sel' : '') + '" data-t="' + esc(a.t) + '" tabindex="0" role="button" aria-label="' + esc(a.n) + '">' +
+        '<g class="bub" style="transform-origin:' + cx.toFixed(1) + 'px ' + cy.toFixed(1) + 'px">' +
+        (sel ? '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r + 7) + '" fill="#e9d3a0" opacity=".45" filter="url(#mzglow)"/>' : '') +
+        '<clipPath id="' + id + '"><circle cx="' + cx + '" cy="' + cy + '" r="' + r.toFixed(1) + '"/></clipPath>' +
+        '<circle cx="' + cx + '" cy="' + cy + '" r="' + r.toFixed(1) + '" fill="#fff" filter="url(#mzsh)"/>' +
+        (a.logo ? '<image href="' + esc(a.logo) + '" x="' + (cx - r * .72) + '" y="' + (cy - r * .72) + '" width="' + 1.44 * r + '" height="' + 1.44 * r + '" clip-path="url(#' + id + ')" preserveAspectRatio="xMidYMid meet"/>'
+          : '<text x="' + cx + '" y="' + (cy + r * .36) + '" text-anchor="middle" fill="#14100a" font-family="Instrument Serif,Georgia,serif" font-size="' + (r * 1.05).toFixed(1) + '">' + esc(a.t.charAt(0)) + '</text>') +
+        '<circle class="aro" cx="' + cx + '" cy="' + cy + '" r="' + (r + 1.6).toFixed(1) + '" fill="none" stroke="' + (sel || enZona ? 'url(#mzoro)' : 'rgba(233,211,160,.35)') + '" stroke-width="' + (sel ? 1.8 : 1.1) + '"/></g>' +
+        (etiqueta(cx, cy + r + 11, a.t, sel) ? '<text class="nm" x="' + cx + '" y="' + (cy + r + 11) + '" text-anchor="middle" fill="#f4f1ea" font-size="8.5" font-weight="500" letter-spacing=".05em">' + esc(a.t) + '</text>' : '') + '</g>';
     });
     el.innerHTML = g;
     box.querySelectorAll('[data-y]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.y === (pot ? 'pot' : 'pe')); });
   }
+  // al pasar por arriba: la burbuja se agranda, sube al frente y aparece una tarjeta con la acción
+  function tipMapa(gb) {
+    var tip = q$('.mz-tip'), mp = q$('.mz-map'); if (!tip || !mp) return;
+    if (!gb) { tip.hidden = true; return; }
+    var a = D.filter(function (z) { return z.t === gb.dataset.t; })[0]; if (!a) return;
+    gb.parentNode.appendChild(gb);
+    var pot = st.my === 'pot' && st.socio && st.pro;
+    tip.innerHTML = '<span class="lg">' + (a.logo ? '<img src="' + esc(a.logo) + '" alt="">' : '<i>' + esc(a.t.charAt(0)) + '</i>') + '</span><div><b>' + esc(a.t) + '</b><em>' + esc(a.n) + '</em>' +
+      '<span class="k"><span>' + (pot ? 'Potencial ' + sgn(a.pot) + '%' : 'P/E ' + fmt(a.pe, 1) + 'x') + '</span><span>ROIC ' + fmt(a.roic, 0) + '%</span></span><small>Tocá para ver el detalle</small></div>';
+    tip.hidden = false;
+    var rb = gb.querySelector('.bub').getBoundingClientRect(), rm = mp.getBoundingClientRect();
+    var x = rb.left + rb.width / 2 - rm.left + mp.scrollLeft, y = rb.top - rm.top;
+    var w = tip.offsetWidth, h = tip.offsetHeight, izq = Math.max(10, Math.min(x - w / 2, mp.scrollWidth - w - 10));
+    tip.style.left = izq + 'px'; tip.style.top = (y - h - 14 < 6 ? rb.bottom - rm.top + 14 : y - h - 14) + 'px';
+  }
+
 
   /* ---------- pintar ---------- */
   function filtrosPanel(r) {
@@ -380,12 +420,10 @@
         '<div class="mz-lenses"></div><div class="mz-fp" hidden></div><div class="mz-chips" hidden></div>' +
         '<div class="mz-body"><div class="mz-tw"><div class="mz-tool"><span>Tocá una fila para ver el detalle · tocá un título para ordenar</span><button type="button" class="mz-abrir" data-abrir hidden>Mostrar el detalle</button></div><div class="mz-tblw"><table class="mz-t" id="mzTbl"></table></div></div><aside class="mz-det" aria-live="polite"></aside></div>' +
       '</div>' +
-      '<section class="mz-sec"><div class="mz-sec-h"><div><h3>Calidad contra <em>precio</em></h3><p>Cuanto más a la derecha, más gana sobre su capital. Cuanto más arriba, más barata. El tamaño es el valor de mercado. Muestra las 60 más grandes de la tabla: filtrá o buscá para ver otras.</p></div>' +
+      '<section class="mz-sec"><div class="mz-sec-h"><div><h3>Calidad contra <em>precio</em></h3></div>' +
         '<div class="mz-seg" role="group" aria-label="Eje vertical"><button type="button" data-y="pe" aria-pressed="true">Contra su P/E</button><button type="button" data-y="pot" aria-pressed="false">Contra el fair value' + (st.socio ? '' : ' ' + LOCK) + '</button></div></div>' +
-        '<div class="mz-map"><svg viewBox="0 0 800 460" role="img" aria-label="Mapa de calidad contra precio"></svg></div></section>' +
-      '<p class="mz-pie">Fuentes: balances presentados en la SEC (10-K, 10-Q y 20-F, últimos 12 meses), precios de 5 años y en vivo, CEDEARs de BYMA, dólar CCL y riesgo país de argentinadatos. ' +
-        'El ratio de cada CEDEAR se calcula con el precio del último mes. Para las argentinas, los datos clave salen de cada informe. Las que reportan en otra moneda (euros, yenes, reales…) se pasan a dólares al tipo de cambio del día; su P/E sale del valor de mercado sobre la ganancia. ' +
-        'Información educativa, no es una recomendación de compra o venta.</p></div>';
+        '<div class="mz-map"><svg viewBox="0 0 800 460" role="img" aria-label="Mapa de calidad contra precio"></svg><div class="mz-tip" hidden></div></div></section>' +
+      '</div>';
   }
 
   /* ---------- eventos ---------- */
@@ -438,6 +476,10 @@
     }
     if (e.target.matches('.mz-search input')) { st.q = e.target.value; st.lim = 60; pintar(); }
   });
+  box.addEventListener('mouseover', function (e) { var gb = e.target.closest && e.target.closest('g.mz-b'); if (gb && gb !== st.hov) { st.hov = gb; tipMapa(gb); } });
+  box.addEventListener('mouseout', function (e) { var gb = e.target.closest && e.target.closest('g.mz-b'); if (gb && !(e.relatedTarget && gb.contains(e.relatedTarget))) { st.hov = null; tipMapa(null); } });
+  box.addEventListener('focusin', function (e) { if (e.target.matches && e.target.matches('g.mz-b')) tipMapa(e.target); });
+  box.addEventListener('focusout', function (e) { if (e.target.matches && e.target.matches('g.mz-b')) tipMapa(null); });
   box.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches && e.target.matches('tr[data-t],g.mz-b')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
 
   /* ---------- cartel de "próximamente" (sitio real) ---------- */
