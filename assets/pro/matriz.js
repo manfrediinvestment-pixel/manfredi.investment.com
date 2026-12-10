@@ -101,6 +101,7 @@
     });
     if (!st.sel || !D.some(function (a) { return a.t === st.sel; })) st.sel = D.some(function (a) { return a.t === 'NVDA'; }) ? 'NVDA' : (D[0] || {}).t;
   }
+  if (EN_MUESTRA) window.mzMuestra = { datos: function () { return D; } };   // la muestra lee las filas (assets/muestra/demo.js)
   function media(xs) { xs = xs.filter(function (z) { return z != null; }); return xs.length ? xs.reduce(function (s, z) { return s + z; }, 0) / xs.length : null; }
   function pct(k, v, inv) {
     if (v == null) return null;
@@ -204,7 +205,7 @@
     if (c.k === 't') return '<th scope="row"><div class="mz-tk">' + estrella(a.t) + '<span class="mz-lg">' + (a.logo ? '<img src="' + esc(a.logo) + '" alt="" width="46" height="46" loading="lazy">' : '<i class="mz-mono">' + esc(a.t.charAt(0)) + '</i>') + '</span><div><b>' + esc(a.t) +
       '<span class="mz-fl ' + (a.ar ? 'ar' : 'us') + '">' + (a.ar ? 'ADR AR' : a.ratio ? 'CEDEAR ' + a.ratio + ':1' : 'EE.UU.') + '</span>' + (a.sin ? '<span class="mz-fl sin">sin informe</span>' : '') + '</b><small>' + esc(a.n) + ' · ' + esc(a.s) + '</small></div></div></th>';
     if (c.mf && a.sin) return '<td class="mz-mfc">' + (c.k === 'fv' ? '<button type="button" class="mz-ped" data-ped="' + esc(a.t) + '">Pedí el informe</button>' : '<span class="mz-v nil">sin informe</span>') + '</td>';
-    if (c.mf && !st.socio) return '<td' + mfc + '>' + lockCell() + '</td>';
+    if (c.mf && (!st.socio || (EN_MUESTRA && a.t !== 'NVDA'))) return '<td' + mfc + '>' + lockCell() + '</td>';   // en la muestra, solo NVDA a la vista
     if (c.mf && !st.pro) return '<td' + mfc + '><span class="mz-v nil">…</span></td>';
     if (c.k === 'fv') return '<td' + mfc + '>' + (a.fv ? '<span class="mz-fvv"><b>' + usd(a.fv) + '</b><small>informe de la casa</small></span>' : '<span class="mz-v nil">—</span>') + '</td>';
     if (c.k === 'pot') return '<td' + mfc + '>' + (a.fv ? '<span class="mz-potc"><span class="mz-v ' + (a.pot >= 0 ? 'up' : 'dn') + '" style="' + heat({ k: 'pot', c: 1 }, a) + '">' + sgn(a.pot) + '%</span>' + rng(a) + '</span>' : '<span class="mz-v nil">—</span>') + '</td>';
@@ -272,9 +273,10 @@
   function vistaDet() { var b = q$('.mz-body'); if (!b) return; b.classList.toggle('sin-det', !st.det); q$('[data-abrir]').hidden = st.det; }
   function detalle() {
     var a = D.filter(function (z) { return z.t === st.sel; })[0], el = q$('.mz-det'); if (!a || !el) return;
+    var SOC = st.socio && (!EN_MUESTRA || a.t === 'NVDA');
     var mf = a.sin
       ? '<div class="mz-card mfk"><h4>Valuación Manfredi</h4><p class="mz-nodata">Todavía no tenemos informe de ' + esc(a.n) + ': por eso no hay fair value, potencial ni Score. Los números de abajo salen de su balance oficial.</p><button type="button" class="mz-btn-g" data-ped="' + esc(a.t) + '">Pedí el informe de ' + esc(a.t) + '</button></div>'
-      : !st.socio
+      : !SOC
       ? '<div class="mz-card mfk"><h4>Valuación Manfredi <span class="mz-soc">' + LOCK + 'Socio</span></h4><div class="mz-lockrow"><div><small>Fair value</small>' + LOCK + '</div><div><small>Potencial</small>' + LOCK + '</div><div><small>Score</small>' + LOCK + '</div></div><button type="button" class="mz-btn-g" data-pay>Ver el fair value de todos</button></div>'
       : a.fv ? '<div class="mz-card mfk"><h4>Valuación Manfredi</h4><div class="mz-k3"><div><small>Fair value</small><b>' + usd(a.fv) + '</b></div><div><small>Potencial</small><b class="' + (a.pot >= 0 ? 'up' : 'dn') + '">' + sgn(a.pot) + '%</b></div><div><small>Score</small><b>' + a.sc + '</b></div></div>' +
         '<div style="margin-top:12px">' + rng(a, true) + '</div><div class="mz-rngl"><span>precio ' + usd(a.p) + '</span><span>fair value ' + usd(a.fv) + '</span></div></div><div class="mz-card"><h4>Score por factor</h4>' + radar(a) + '</div>' : '';
@@ -287,10 +289,10 @@
       '<div class="mz-card"><h4>Lo esencial <small>' + esc(bal) + '</small></h4><div class="mz-es">' + es.map(function (e) { return '<div><small><i style="background:' + (a[e[1]] == null || !a[e[1]] ? 'var(--mz-ch)' : dot(e[1], a, e[3])) + '"></i>' + e[0] + '</small><b>' + e[2] + '</b></div>'; }).join('') + '</div></div>' +
       '<div class="mz-card"><h4>' + (a.x.peH && a.pe ? 'P/E de los últimos 5 años' : 'Precio de los últimos 5 años') + '</h4>' + peChart(a) + '</div>' +
       '<div class="mz-card"><h4>Contra sus pares</h4>' + pares(a) + '</div>' +
-      '<div class="mz-card mfk mz-wr"><div class="w"><i></i>Lectura de Warren' + (st.socio ? '' : ' <span class="mz-soc">' + LOCK + 'Socio</span>') + '</div>' +
-        (st.socio ? esc(lectura(a)) : 'Warren te explica si ' + esc(a.n) + ' está cara o barata contra su fair value y qué mirar. <a href="#" data-pay>Ver con la membresía</a>') + '</div>' +
+      '<div class="mz-card mfk mz-wr"><div class="w"><i></i>Lectura de Warren' + (SOC ? '' : ' <span class="mz-soc">' + LOCK + 'Socio</span>') + '</div>' +
+        (SOC ? esc(lectura(a)) : 'Warren te explica si ' + esc(a.n) + ' está cara o barata contra su fair value y qué mirar. <a href="#" data-pay>Ver con la membresía</a>') + '</div>' +
       '<div class="mz-dacts">' + (a.sin ? '<button type="button" class="mz-btn" data-ped="' + esc(a.t) + '"><span>Pedir este informe</span><i>' + IC.ir + '</i></button>' : '<a class="mz-btn" href="' + esc(a.href) + '" target="_blank" rel="noopener"><span>Abrir el informe completo</span><i>' + IC.ir + '</i></a>') +
-        (st.socio ? '<a class="mz-btn-o" href="#pro-warren">Preguntarle a Warren</a>' : '<button type="button" class="mz-btn-o" data-pay>Hacerme socio</button>') + '</div>';
+        (SOC ? '<a class="mz-btn-o" href="#pro-warren">Preguntarle a Warren</a>' : '<button type="button" class="mz-btn-o" data-pay>Hacerme socio</button>') + '</div>';
   }
 
   /* ---------- mapa: calidad contra precio ---------- */
@@ -585,7 +587,7 @@
   /* ---------- carga ---------- */
   function cargarPro() {
     if (st.pro || !st.socio) return;
-    fetch('informes/matriz-pro.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (j) { st.pro = j; armar(); pintar(); }).catch(function () {});
+    fetch(EN_MUESTRA ? 'informes/matriz-muestra.json' : 'informes/matriz-pro.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (j) { st.pro = j; armar(); pintar(); }).catch(function () {});
   }
   var cargado = false;
   function arrancar() {

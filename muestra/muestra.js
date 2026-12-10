@@ -255,28 +255,31 @@
   // Probar recorre la Matriz real: la tabla, Activos baratos, el análisis de una empresa, los fair values y el mapa.
   var M = Relato($('[data-m-side]'), 'Filtrando la Matriz');
   var NUM = function (n) { return String(n).replace('.', ','); };
+  var FILTROS = { pe: 'P/E ≤ 25x', roic: 'ROIC ≥ 25%', m: 'Margen neto ≥ 40%' }, NF = { pe: 1, roic: 2, m: 3 };
   function recorrerM() {
     var d = demo('matriz'); if (!d) return;
-    M.agregar('Filtro 1 · P/E contra su promedio de 5 años ≤ 0,9');
+    var vivo = function () { return M.estado === 'andando'; };
+    M.agregar('Filtro 1 · ' + FILTROS.pe);
     d.filtrar(function (k, n, total) {
-      if (M.estado !== 'andando') return;
-      if (k === 'rel') { M.agregar('Quedan ' + n + ' empresas que cotizan debajo de su propia historia'); setTimeout(function () { M.agregar('Filtro 2 · ROIC ≥ 20%'); }, 250); }
-      else M.agregar('Quedan ' + n + ' de ' + total + ': baratas y de alta calidad', 'filtrar');
+      if (!vivo()) return;
+      if (k === 'm') { M.agregar('Quedan ' + n + ' de ' + total + ': baratas, rentables y con márgenes altos', 'filtrar'); return; }
+      M.agregar('Quedan ' + n + ' empresas');
+      var sig = k === 'pe' ? 'roic' : 'm';
+      setTimeout(function () { if (vivo()) M.agregar('Filtro ' + NF[sig] + ' · ' + FILTROS[sig]); }, 200);
     }, function () {
-      if (M.estado !== 'andando') return;
-      setTimeout(function () {
-        var t = d.lado();
-        M.agregar('Al costado, el análisis completo de ' + (t || 'la empresa') + ': fair value, score por factor, P/E histórico y pares', 'lado');
-        setTimeout(function () {
-          if (M.estado !== 'andando') return;
-          d.mapa();
-          M.agregar('Abajo, el mapa: calidad contra potencial al fair value; las buenas y baratas, arriba a la derecha', 'mapa');
-          setTimeout(function () {
-            if (M.estado !== 'andando') return;
-            M.terminar('Listo: así se encuentra un activo barato', 'Dos métricas, una tabla más corta, el análisis al lado y el mapa. Tocá un paso para volver a verlo.');
-          }, 4200);
-        }, 4600);
-      }, 500);
+      if (!vivo()) return;
+      var pasos = [
+        [1600, function () { d.lado(); M.agregar('Al costado, el análisis completo de NVIDIA: fair value, score por factor, P/E histórico y pares', 'lado'); }],
+        [4200, function () { d.warren(); M.agregar('Debajo del análisis, le preguntás a Warren IA por esa empresa', 'warren'); }],
+        [3200, function () { d.baratos(); M.agregar('¿No sabés leer ratios? Tocá Activos baratos: las reglas ya vienen armadas', 'baratos'); }],
+        [5600, function () { d.mapa(); M.agregar('Y el mapa de activos: calidad contra potencial, de un vistazo', 'mapa'); }],
+        [4600, function () { M.terminar('Listo: así se encuentra un activo barato', 'Tres filtros, cinco empresas, el análisis al lado y Warren a mano. Tocá un paso para volver a verlo.'); }]
+      ], j = 0;
+      (function sig() {
+        if (!vivo() || j >= pasos.length) return;
+        var p = pasos[j++];
+        setTimeout(function () { if (vivo()) { p[1](); sig(); } }, p[0]);
+      })();
     });
   }
   M.probar.addEventListener('click', function () {

@@ -176,6 +176,62 @@
     document.querySelectorAll(sel).forEach(function (e) { e.classList.add('mi-demo-luz'); });
   }
 
+
+  /* ---------- Matriz: ejemplos con datos INVENTADOS (no mostrar la valuación real gratis) ---------- */
+  var INV = [   // empresas ficticias: [ticker, nombre, P/E vs 5 años, ROIC, potencial al fair value, barata?]
+    ['ALTR', 'Altara Robotics', 0.72, 31, 38, 1], ['BRNV', 'Brenvale Foods', 1.24, 14, -9, 0], ['CSTL', 'Castelo Energy', 0.81, 22, 27, 1],
+    ['DRMN', 'Dormant Media', 1.41, 6, -18, 0], ['ELVN', 'Elven Payments', 0.64, 44, 52, 1], ['FRGT', 'Freight Nine', 1.08, 11, 4, 0],
+    ['GLDR', 'Glider Health', 0.88, 19, 21, 1], ['HXON', 'Hexon Retail', 1.33, 9, -12, 0], ['IVRY', 'Ivory Cloud', 1.17, 26, 2, 0],
+    ['JNPR', 'Juniper Lane', 0.95, 8, 6, 0]
+  ];
+  function cerrarMock() { var m = document.querySelector('.mi-mock'); if (m) { m.classList.remove('on'); setTimeout(function () { m.remove(); }, 300); } }
+  function abrirMock(html) {
+    var v = document.querySelector('.mi-mock'); if (v) v.remove();
+    var m = document.createElement('div'); m.className = 'mi-mock'; m.innerHTML = '<div class="mi-mock__c">' + html + '</div>';
+    document.body.appendChild(m); void m.offsetWidth; m.classList.add('on');
+    return m;
+  }
+  var NUMF = function (n, d) { return n.toFixed(d || 0).replace('.', ','); };
+  function mockBaratos() {
+    resaltar('#proMatriz .mz-cheap');
+    var b = document.querySelector('#proMatriz .mz-cheap'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(function () {
+      var filas = INV.map(function (x) {
+        return '<tr data-b="' + x[5] + '"><th><i>' + x[0].charAt(0) + '</i><b>' + x[0] + '</b><small>' + x[1] + '</small></th>' +
+          '<td>' + NUMF(x[2], 2) + '</td><td>' + x[3] + '%</td><td class="' + (x[4] >= 0 ? 'up' : 'dn') + '">' + (x[4] > 0 ? '+' : '') + x[4] + '%</td></tr>';
+      }).join('');
+      var m = abrirMock(
+        '<p class="mi-mock__eye">Activos baratos</p><h3>Las reglas <em>ya vienen armadas</em></h3>' +
+        '<div class="mi-mock__reglas"><span>P/E debajo de su promedio de 5 años</span><span>ROIC ≥ 15%</span><span>Potencial al fair value ≥ 15%</span></div>' +
+        '<div class="mi-mock__n"><b data-n>10</b> empresas</div>' +
+        '<table class="mi-mock__t"><thead><tr><th>Empresa</th><th>P/E vs 5 años</th><th>ROIC</th><th>Potencial</th></tr></thead><tbody>' + filas + '</tbody></table>' +
+        '<p class="mi-mock__pie">Ejemplo ilustrativo con empresas y datos inventados.</p>');
+      setTimeout(function () {
+        var n = m.querySelector('[data-n]'), quedan = INV.filter(function (x) { return x[5]; }).length, act = INV.length;
+        m.querySelectorAll('tr[data-b="0"]').forEach(function (tr, i) {
+          setTimeout(function () { tr.classList.add('fuera'); n.textContent = --act; if (act === quedan) m.classList.add('filtrado'); }, 260 * i);
+        });
+      }, 1300);
+    }, 650);
+  }
+  function mockMapa() {
+    var pts = [['ALTR', 31, 38], ['CSTL', 22, 27], ['ELVN', 44, 52], ['GLDR', 19, 21], ['BRNV', 14, -9], ['DRMN', 6, -18], ['FRGT', 11, 4], ['HXON', 9, -12], ['IVRY', 26, 2], ['JNPR', 8, 6],
+      ['KOVA', 36, 12], ['LUMN', 17, 33], ['MRSH', 28, -6], ['NBLA', 39, 29], ['OKTN', 4, 14]];
+    var W = 640, H = 360, L = 44, R = 16, T = 18, B = 34, X = function (v) { return L + v / 50 * (W - L - R); }, Y = function (v) { return T + (60 - v) / 90 * (H - T - B); };
+    var ejes = [-30, 0, 30, 60].map(function (v) { return '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" class="g' + (v === 0 ? ' z' : '') + '"/><text x="' + (L - 8) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + (v > 0 ? '+' : '') + v + '%</text>'; }).join('') +
+      [0, 10, 20, 30, 40, 50].map(function (v) { return '<text x="' + X(v) + '" y="' + (H - 12) + '" text-anchor="middle">' + v + '%</text>'; }).join('');
+    var zona = '<rect class="zona" x="' + X(18) + '" y="' + Y(60) + '" width="' + (X(50) - X(18)) + '" height="' + (Y(15) - Y(60)) + '" rx="12"/><text class="zt" x="' + (X(18) + 12) + '" y="' + (Y(60) + 20) + '">Calidad con descuento</text>';
+    var bur = pts.map(function (p, i) {
+      var en = p[1] >= 18 && p[2] >= 15;
+      return '<g class="b' + (en ? ' en' : '') + '" style="transition-delay:' + (i * 60) + 'ms"><circle cx="' + X(p[1]) + '" cy="' + Y(p[2]) + '" r="' + (en ? 13 : 10) + '"/><text x="' + X(p[1]) + '" y="' + (Y(p[2]) + 3.5) + '" text-anchor="middle">' + p[0].charAt(0) + '</text><text class="tk" x="' + X(p[1]) + '" y="' + (Y(p[2]) + (en ? 27 : 23)) + '" text-anchor="middle">' + p[0] + '</text></g>';
+    }).join('');
+    var m = abrirMock('<p class="mi-mock__eye">Mapa de activos</p><h3>Calidad contra <em>precio</em>, de un vistazo</h3>' +
+      '<svg class="mi-mock__map" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Mapa de ejemplo: ROIC contra potencial">' + ejes + zona + bur +
+      '<text class="ax" x="' + L + '" y="' + (T - 4) + '">Potencial al fair value</text><text class="ax" x="' + (W - R) + '" y="' + (H - 1) + '" text-anchor="end">ROIC</text></svg>' +
+      '<p class="mi-mock__pie">Ejemplo ilustrativo con empresas y datos inventados. Las de arriba a la derecha: buenas y baratas.</p>');
+    setTimeout(function () { m.classList.add('filtrado'); }, 500);
+  }
+
   window.miDemo = {
     modo: MODO,
     preguntar: preguntar,
@@ -183,7 +239,7 @@
     abrirAnalisis: abrirAnalisis,
     reiniciar: reiniciar,
     tabla: function () {
-      resaltar('x');
+      cerrarMock(); resaltar('#proMatriz .mz-tblw');
       var b = document.querySelector('#proMatriz .mz-cheap[aria-pressed="true"]');
       if (b) b.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       scrollTo({ top: 0, behavior: 'smooth' });
@@ -214,51 +270,67 @@
       if (b && b.getAttribute('aria-pressed') !== 'true') b.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       setTimeout(function () { ir('#proMatriz .mz-map', 30); }, 120);
     },
-    // Probar: dos métricas reales con sus reglas; la tabla se achica en vivo y se cuenta cuántas quedan
+    // Probar: tres métricas reales; la tabla se achica en vivo hasta quedar 5
     filtrar: function (aviso, listo) {
-      var Q = function (s) { return document.querySelector('#proMatriz ' + s); };
+      var Q = function (sel) { return document.querySelector('#proMatriz ' + sel); };
       var clic = function (el) { if (el) el.dispatchEvent(new MouseEvent('click', { bubbles: true })); };
-      resaltar('x');
+      cerrarMock(); resaltar('x');
       if (Q('.mz-fbtn').getAttribute('aria-expanded') !== 'true') clic(Q('.mz-fbtn'));
       clic(Q('[data-clear]'));
       setTimeout(function () { ir('#proMatriz .mz-acts', 18); }, 80);
-      var total = 0;
-      var cuantos = function () { var n = Q('.mz-fp-h .r'); return n ? parseInt(n.textContent, 10) : 0; };
-      function mover(k, desde, hasta, ms, fin) {
+      var cuantos = function () { var n = Q('.mz-fp-h .r'); return n ? parseInt(n.textContent, 10) : 0; }, total = 0;
+      function mover(k, desde, hasta, fin) {
         var r = Q('[data-rk="' + k + '"]'); if (!r) return fin();
         var c = r.closest('.mz-fc'); resaltar('x'); if (c) c.classList.add('mi-demo-luz');
-        var n = 18, i = 0;
+        var n = 16, i = 0;
         (function paso() {
           r.value = desde + (hasta - desde) * (++i / n);
           r.dispatchEvent(new Event('input', { bubbles: true }));
-          if (i < n) setTimeout(paso, ms / n); else setTimeout(fin, 420);
+          if (i < n) setTimeout(paso, 70); else setTimeout(fin, 380);
         })();
       }
-      setTimeout(function () {
-        total = cuantos();
-        mover('rel', 1.6, 0.9, 1300, function () {
-          aviso('rel', cuantos());
-          setTimeout(function () {
-            mover('roic', 0, 20, 1300, function () {
-              aviso('roic', cuantos(), total);
-              setTimeout(function () { resaltar('x'); clic(Q('.mz-fbtn')); setTimeout(function () { ir('#proMatriz .mz-acts', 18); if (listo) listo(); }, 120); }, 900);
-            });
-          }, 700);
-        });
-      }, 700);
+      var PASOS = [['pe', 60, 25], ['roic', 0, 25], ['m', 0, 40]], j = 0;
+      setTimeout(function sig() {
+        if (!total) total = cuantos();
+        if (j >= PASOS.length) {
+          setTimeout(function () { resaltar('x'); clic(Q('.mz-fbtn')); setTimeout(function () { ir('#proMatriz .mz-acts', 18); resaltar('#proMatriz .mz-tblw'); if (listo) listo(); }, 140); }, 700);
+          return;
+        }
+        var p = PASOS[j++];
+        mover(p[0], p[1], p[2], function () { aviso(p[0], cuantos(), total); setTimeout(sig, 650); });
+      }, 650);
     },
-    // el análisis completo de la primera que quedó, abierto al costado de la tabla
+    // el análisis completo de NVIDIA, abierto al costado de la tabla
     lado: function () {
-      resaltar('x');
+      cerrarMock(); resaltar('x');
       var f = document.querySelector('#proMatriz #mzTbl tr[data-t="NVDA"]') || document.querySelector('#proMatriz #mzTbl tr[data-t]');
       if (f) f.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-      setTimeout(function () { ir('#proMatriz .mz-body', 14); var d = document.querySelector('#proMatriz .mz-det'); if (d) d.classList.add('mi-demo-luz'); }, 260);
+      setTimeout(function () {
+        ir('#proMatriz .mz-body', 14);
+        var d = document.querySelector('#proMatriz .mz-det'); if (d) { d.classList.add('mi-demo-luz'); d.scrollTop = 0; }
+      }, 260);
       return f ? f.dataset.t : '';
     },
+    // debajo del análisis: preguntarle a Warren por esa empresa
+    warren: function () {
+      cerrarMock(); resaltar('x');
+      var w = document.querySelector('#proMatriz .mz-det .mz-wr'), b = document.querySelector('#proMatriz .mz-det a[href="#pro-warren"]');
+      var el = b || w, det = document.querySelector('#proMatriz .mz-det'); if (!el || !det) return;
+      ir('#proMatriz .mz-body', 14);
+      // baja solo dentro del panel de la empresa hasta que se vea "Preguntarle a Warren"
+      setTimeout(function () {
+        var falta = el.getBoundingClientRect().bottom - Math.min(det.getBoundingClientRect().bottom, innerHeight) + 28;
+        if (det.scrollHeight > det.clientHeight + 4) det.scrollBy({ top: falta, behavior: 'smooth' });
+        else el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 200);
+      setTimeout(function () { if (w) w.classList.add('mi-demo-luz'); if (b) b.classList.add('mi-demo-luz'); }, 400);
+    },
+    baratos: function () { mockBaratos(); },
+    mapa: function () { mockMapa(); },
     limpiar: function () {
-      var Q = function (s) { return document.querySelector('#proMatriz ' + s); };
+      var Q = function (sel) { return document.querySelector('#proMatriz ' + sel); };
       var clic = function (el) { if (el) el.dispatchEvent(new MouseEvent('click', { bubbles: true })); };
-      resaltar('x');
+      cerrarMock(); resaltar('x');
       if (Q('.mz-fbtn').getAttribute('aria-expanded') !== 'true') clic(Q('.mz-fbtn'));
       clic(Q('[data-clear]')); clic(Q('.mz-fbtn'));
       scrollTo({ top: 0, behavior: 'smooth' });
