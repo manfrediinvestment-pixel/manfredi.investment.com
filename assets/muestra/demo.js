@@ -106,7 +106,8 @@
     if (card) c.insertBefore(box, card); else c.appendChild(box);
     try { WarrenUI.mountCharts(r.charts); } catch (e) {}
     var sc = document.getElementById('wvScroll');
-    if (sc) sc.scrollTo({ top: Math.max(0, ult.offsetTop - 20), behavior: 'smooth' });
+    // arriba de la respuesta, después de que el chat termine de bajar solo
+    [60, 400, 900].forEach(function (ms) { setTimeout(function () { if (sc) sc.scrollTop = Math.max(0, ult.offsetTop - 20); }, ms); });
   }
   function abrirAnalisis() {
     var a = document.querySelectorAll('#warrenMessages .wv-a');
