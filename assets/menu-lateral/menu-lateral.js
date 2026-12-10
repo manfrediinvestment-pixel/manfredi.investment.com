@@ -90,7 +90,15 @@
         { n: 'Warren IA', fn: function () { if (typeof window.toggleWarren === 'function') window.toggleWarren(); } },
         { n: 'Gastos del mes', finview: 'gastos', fn: function () { window.miOpenFinView && window.miOpenFinView('gastos'); } },
         { n: 'Calculadora de objetivos', finview: 'calculadora', fn: function () { window.miOpenFinView && window.miOpenFinView('calculadora'); } },
-        { n: 'University', hash: 'university' }, { n: 'Asesoría personalizada', hash: 'asesoria' }] }
+        { n: 'University', hash: 'university' }] }
+    ],
+    // Asesoría: bloque aparte, debajo de Herramientas y diferenciado (dorado). "Mensajes de tu asesor" solo lo ve
+    // un asesorado y "Mis asesorados" solo el creador (assets/asesorados/asesorados.js decide el rol).
+    [
+      { id: 'asesoria', n: 'Asesoría', ic: 'persona', hash: 'asesoria', ase: true, items: [
+        { n: 'Asesoría personalizada', hash: 'asesoria' },
+        { n: 'Mensajes de tu asesor', solo: 'cliente', fn: function () { window.MiAsesorados && window.MiAsesorados.abrir(); } },
+        { n: 'Carteras de asesorados', solo: 'creador', fn: function () { window.MiAsesorados && window.MiAsesorados.abrir(); } }] }
     ]
   ];
   var GRUPOS = [].concat.apply([], BLOQUES);
@@ -103,7 +111,8 @@
     if (h === 'datos' || h.indexOf('datos-') === 0) return 'datos';
     if (h === 'reportes' || h === 'analisis' || h.indexOf('analista-') === 0 || h.indexOf('nota-') === 0 || h === 'autor') return 'noticias';
     if (h === 'pro' || /^pro-/.test(h) || h === 'inversiones') return 'pro';
-    if (h === 'finanzas' || h === 'herramientas' || h === 'university' || h === 'asesoria' || h.indexOf('asesoria-') === 0) return 'herramientas';
+    if (h === 'asesoria' || h.indexOf('asesoria-') === 0) return 'asesoria';
+    if (h === 'finanzas' || h === 'herramientas' || h === 'university') return 'herramientas';
     var g = GRUPOS.filter(function (x) { return x.hash === h || x.tab === h; })[0];
     return g ? g.id : 'inicio';
   }
@@ -126,13 +135,15 @@
       }).filter(function (o) { return o.n; });
     }
     var h = hashActual(), act = grupoActivo() === g.id;
+    var rol = window.MiAsesorados ? window.MiAsesorados.rol() : '';
     return (g.items || []).map(function (it, i) {
+      if (it.solo && it.solo !== rol) return null;
       if (it.h) return { h: it.h, i: i };
       var on = false;
       if (act && it.hash) on = it.hash === h;
       if (act && it.finview) { var fb = document.querySelector('#finViewTabs [data-finview="' + it.finview + '"]'); on = !!(fb && prendido(fb)) && (h === 'herramientas' || h === 'finanzas'); }
-      return { n: it.n, i: i, on: on };
-    });
+      return { n: it.n, i: i, on: on, cant: it.solo && window.MiAsesorados ? window.MiAsesorados.pendientes() || '' : '' };
+    }).filter(Boolean);
   }
 
   function dibujar() {
@@ -145,7 +156,7 @@
       bl.forEach(function (g) {
         var esAct = act === g.id, tiene = !!(g.src || g.items), ab = tiene && !(mini && MQ.matches) && (abiertos[g.id] != null ? abiertos[g.id] : esAct);
         if (esAct && tiene && !(mini && MQ.matches) && abiertos[g.id] == null) ab = true;
-        h += '<div class="ml-g' + (esAct ? ' act' : '') + (ab ? ' open' : '') + '">' +
+        h += '<div class="ml-g' + (g.ase ? ' ml-g--ase' : '') + (esAct ? ' act' : '') + (ab ? ' open' : '') + '">' +
           '<div class="ml-gh"><button type="button" class="ml-gl" data-ml-go="' + g.id + '" title="' + g.n + '"' + (esAct ? ' aria-current="page"' : '') + '>' + svg(g.ic) +
           '<span class="ml-t">' + g.n + (g.pro ? '<b class="ml-pro">PRO</b>' : '') + '</span></button>' +
           (tiene ? '<button type="button" class="ml-chev" data-ml-tg="' + g.id + '" aria-label="' + (ab ? 'Cerrar ' : 'Abrir ') + g.n + '" aria-expanded="' + ab + '">' + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>' : '') +
@@ -185,6 +196,7 @@
     portfolio: 'Tus inversiones, cuánto rinden y cuánto riesgo tienen, en un solo lugar.',
     pro: 'Informes de research, el chat de socios y Warren IA.',
     herramientas: 'Warren IA, tus gastos y la calculadora de objetivos.',
+    asesoria: 'Tu cartera, uno a uno, con tu cuenta en Balanz.',
     university: 'Cursos para aprender a invertir desde cero.'
   };
   function cabecera() {
