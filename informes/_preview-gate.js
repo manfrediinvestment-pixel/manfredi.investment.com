@@ -28,7 +28,13 @@
 
   // La muestra de Manfredi Pro (muestra/) abre el informe de Microsoft completo con ?muestra.
   var MUESTRA = /[?&]muestra(?:=|&|$)/.test(location.search) && /\/msft(\.html)?$/i.test(location.pathname);
-  if (MUESTRA || isMember()) return;
+  if (MUESTRA) {   // dentro de la muestra, "Todos los informes" vuelve a la biblioteca de la muestra
+    document.addEventListener("DOMContentLoaded", function () {
+      document.querySelectorAll('a[href="/#inversiones"]').forEach(function (a) { a.href = "/?demo=informes"; });
+    });
+    return;
+  }
+  if (isMember()) return;
 
   function pad2(n) { return (n < 10 ? "0" : "") + n; }
 

@@ -241,3 +241,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .mu [hidden] { display: none !important; }
 .mu-hizo__l li { padding: 5px 0; font-size: 13.5px; }
 .mu-hizo:not([hidden]) ~ .mu-nota { display: none; }
+/* Informes: al terminar, cada paso lleva a su sección */
+.mu-hizo.fin .mu-hizo__l li[data-ir] { cursor: pointer; border-radius: 8px; margin: 0 -8px; padding-left: 8px; padding-right: 8px; transition: background .2s, color .2s; }
+.mu-hizo.fin .mu-hizo__l li[data-ir]:hover, .mu-hizo.fin .mu-hizo__l li.sel { background: rgba(230,207,156,.08); color: var(--ch2); }
+.mu-hizo.fin .mu-hizo__l li[data-ir] span::after { content: ' →'; color: var(--champ); opacity: 0; transition: opacity .2s; }
+.mu-hizo.fin .mu-hizo__l li[data-ir]:hover span::after, .mu-hizo.fin .mu-hizo__l li.sel span::after { opacity: 1; }

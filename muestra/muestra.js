@@ -28,7 +28,8 @@
       else if (!on) p.hidden = true;
     });
     moverLuz();
-    if (t === 'warren') setTimeout(presentar, 450);
+    if (t === 'warren') setTimeout(W.presentar, 450);
+    if (t === 'informes') setTimeout(I.presentar, 450);
     var f = $('[data-frame="' + t + '"]');
     if (f && !f.hasAttribute('data-manual')) cargar(t);
     escalar();
@@ -56,8 +57,8 @@
     frames[t] = ifr;
     escalar();
     ifr.addEventListener('load', function () {
-      if (t === 'informes') listo(t);
-      else setTimeout(function () { if (!v.classList.contains('lista')) listo(t); }, 9000);   // por si el aviso no llega
+      setTimeout(function () { if (!v.classList.contains('lista')) listo(t); }, 9000);   // por si el aviso no llega
+      if (t === 'informes' && informeAbierto()) { listo(t); if (I.estado === 'andando') setTimeout(recorrer, 600); }
     });
     return ifr;
   }
@@ -66,7 +67,8 @@
     if (!ifr) return;
     ifr.classList.add('on');
     ifr.parentNode.classList.add('lista');
-    if (t === 'warren') wListo = true, wHabilitar();
+    if (t === 'warren') { W.listo = true; W.habilitar(); }
+    if (t === 'informes') { I.listo = true; I.habilitar(); }
   }
   function escalar() {
     Object.keys(frames).forEach(function (t) {
@@ -82,12 +84,71 @@
   addEventListener('resize', function () { moverLuz(); escalar(); });
   function demo(t) { try { return frames[t].contentWindow.miDemo; } catch (e) { return null; } }
 
+  /* ---------- relato de la izquierda (Warren e Informes) ---------- */
+  // Qué es / qué hace / qué logra, escrito letra por letra; Probar; después, lo que va pasando; al final, "bajá".
+  function tipear(el, txt, vel) {
+    return new Promise(function (ok) {
+      var i = 0; el.textContent = ''; el.classList.add('tipeando');
+      (function letra() {
+        el.textContent = txt.slice(0, ++i);
+        if (i < txt.length) setTimeout(letra, vel || 14); else { el.classList.remove('tipeando'); ok(); }
+      })();
+    });
+  }
+  function Relato(side, titulo) {
+    var r = {
+      intro: $('[data-intro]', side), hizo: $('[data-hizo]', side), l: $('[data-hizo-l]', side), t: $('[data-hizo-t]', side),
+      baja: $('[data-baja]', side), bajaT: $('[data-baja-t]', side), probar: $('.mu-btn--probar', side), otra: $('[data-accion="otra"]', side),
+      listo: false, tipeado: false, estado: 'inicio', vistos: {}
+    };
+    r.habilitar = function () { r.probar.disabled = !(r.listo && r.tipeado); };
+    r.presentar = function () {
+      if (r.tipeado || side.dataset.tipeo) return;
+      side.dataset.tipeo = 1;
+      var ps = $$('[data-tipeo]', r.intro), k = 0;
+      (function sig() {
+        if (k >= ps.length) { r.tipeado = true; r.intro.classList.add('listo'); r.habilitar(); return; }
+        var p = ps[k++]; p.parentNode.classList.add('on');
+        setTimeout(function () { tipear(p, p.dataset.tipeo).then(function () { setTimeout(sig, 180); }); }, 220);
+      })();
+    };
+    r.empezar = function (primero) {
+      r.estado = 'andando';
+      r.intro.classList.add('fuera');
+      setTimeout(function () { r.intro.hidden = true; r.hizo.hidden = false; r.hizo.classList.add('entra'); if (primero) r.agregar(primero); }, 380);
+    };
+    r.agregar = function (txt, dato) {
+      if (r.vistos[txt]) {   // un paso que se repite pasa al final
+        var ya = $$('li', r.l).filter(function (x) { return x.dataset.t === txt; })[0];
+        if (ya && ya !== r.l.lastElementChild) { var p0 = $('li.ahora', r.l); if (p0) p0.className = 'hecho'; ya.className = 'ahora'; r.l.appendChild(ya); }
+        return;
+      }
+      r.vistos[txt] = 1;
+      var prev = $('li.ahora', r.l); if (prev) prev.className = 'hecho';
+      var li = document.createElement('li'); li.className = 'ahora'; li.dataset.t = txt;
+      if (dato) li.dataset.ir = dato;
+      li.innerHTML = '<i aria-hidden="true"></i><span></span>';
+      r.l.appendChild(li);
+      return tipear(li.lastChild, txt, 12);
+    };
+    r.terminar = function (tit, txt) {
+      r.estado = 'fin';
+      var prev = $('li.ahora', r.l); if (prev) prev.className = 'hecho';
+      r.hizo.classList.add('fin');
+      r.t.textContent = tit;
+      r.baja.hidden = false;
+      tipear(r.bajaT, txt, 12);
+      setTimeout(function () { r.otra.hidden = false; }, 900);
+    };
+    r.reiniciar = function () {
+      r.estado = 'inicio'; r.vistos = {}; r.l.innerHTML = ''; r.baja.hidden = true; r.otra.hidden = true; r.hizo.classList.remove('fin');
+      r.t.textContent = titulo; r.hizo.hidden = true; r.intro.hidden = false; r.intro.classList.remove('fuera');
+    };
+    return r;
+  }
+
   /* ---------- Warren ---------- */
-  // A la izquierda: qué es Warren, escrito letra por letra; Probar; después, lo que va haciendo, en pasado.
-  var wSide = $('[data-w-side]'), intro = $('[data-intro]'), hizo = $('[data-hizo]'), hizoL = $('[data-hizo-l]'), hizoT = $('[data-hizo-t]');
-  var baja = $('[data-baja]'), bajaT = $('[data-baja-t]');
-  var bP = $('[data-accion="preguntar"]'), bOtra = $('[data-accion="otra"]');
-  var wEstado = 'inicio', wListo = false, wTipeado = false, vistos = {};
+  var W = Relato($('[data-w-side]'), 'Warren está trabajando');
   var PASADO = [
     [/^Armando el plan/i, 'Armó el plan del análisis'],
     [/^Leyendo el informe de Manfredi/i, 'Leyó el informe de Manfredi de NVIDIA'],
@@ -100,100 +161,89 @@
     [/^Cruzando los datos/i, 'Cruzó todos los datos y escribió el análisis']
   ];
   function pasado(l) { for (var i = 0; i < PASADO.length; i++) if (PASADO[i][0].test(l)) return PASADO[i][1]; return null; }
-  function tipear(el, txt, vel) {
-    return new Promise(function (ok) {
-      var i = 0; el.textContent = ''; el.classList.add('tipeando');
-      (function letra() {
-        el.textContent = txt.slice(0, ++i);
-        if (i < txt.length) setTimeout(letra, vel || 14); else { el.classList.remove('tipeando'); ok(); }
-      })();
-    });
-  }
-  function wHabilitar() { bP.disabled = !(wListo && wTipeado); }
-  function presentar() {
-    if (wTipeado || wSide.dataset.tipeo) return;
-    wSide.dataset.tipeo = 1;
-    var ps = $$('[data-tipeo]', intro), k = 0;
-    (function sig() {
-      if (k >= ps.length) { wTipeado = true; intro.classList.add('listo'); wHabilitar(); return; }
-      var p = ps[k++]; p.parentNode.classList.add('on');
-      setTimeout(function () { tipear(p, p.dataset.tipeo).then(function () { setTimeout(sig, 180); }); }, 220);
-    })();
-  }
-  function agregar(txt) {
-    if (vistos[txt]) {   // un paso que se repite (cruzar los datos) pasa al final
-      var ya = $$('li', hizoL).filter(function (l) { return l.dataset.t === txt; })[0];
-      if (ya && ya !== hizoL.lastElementChild) { var p0 = $('li.ahora', hizoL); if (p0) p0.className = 'hecho'; ya.className = 'ahora'; hizoL.appendChild(ya); }
-      return;
-    }
-    vistos[txt] = 1;
-    var prev = $('li.ahora', hizoL); if (prev) prev.className = 'hecho';
-    var li = document.createElement('li'); li.className = 'ahora'; li.dataset.t = txt;
-    li.innerHTML = '<i aria-hidden="true"></i><span></span>';
-    hizoL.appendChild(li);
-    tipear(li.lastChild, txt, 12);
-  }
-  bP.addEventListener('click', function () {
+  W.probar.addEventListener('click', function () {
     var d = demo('warren');
-    if (!d || wEstado !== 'inicio') return;
-    wEstado = 'pregunta';
-    intro.classList.add('fuera');
-    setTimeout(function () { intro.hidden = true; hizo.hidden = false; hizo.classList.add('entra'); agregar('Le preguntaste: «Analizá la acción de NVDA y decime si debo comprarla»'); }, 380);
+    if (!d || W.estado !== 'inicio') return;
+    W.empezar('Le preguntaste: «Analizá la acción de NVDA y decime si debo comprarla»');
     d.preguntar();
   });
-  bOtra.addEventListener('click', function () {
-    var d = demo('warren');
-    if (d) d.reiniciar();
-    wEstado = 'inicio'; vistos = {}; hizoL.innerHTML = ''; baja.hidden = true; bOtra.hidden = true; hizo.classList.remove('fin');
-    hizoT.textContent = 'Warren está trabajando'; hizo.hidden = true; intro.hidden = false; intro.classList.remove('fuera');
+  W.otra.addEventListener('click', function () { var d = demo('warren'); if (d) d.reiniciar(); W.reiniciar(); });
+
+  /* ---------- Informes ---------- */
+  // La biblioteca real; Probar elige Microsoft y lo abre; el informe baja solo por sus secciones mientras la
+  // izquierda cuenta qué tiene cada una. Al final, cada paso de la lista lleva a su sección.
+  var I = Relato($('[data-i-side]'), 'Abriendo el informe');
+  var RECORRIDO = [
+    ['s01', 'Resumen ejecutivo: la tesis y el fair value en una página'],
+    ['s03', 'Modelo de negocio: de dónde sale cada dólar'],
+    ['s05', 'Estados financieros, línea por línea'],
+    ['s07', 'Flujo de caja y en qué usa la plata'],
+    ['s08', 'Comparables contra sus pares'],
+    ['s10', 'Riesgos y catalizadores'],
+    ['s13', 'Valuación con cuatro métodos y el fair value']
+  ];
+  var recorriendo = false;
+  function informeAbierto() { try { return /msft/i.test(frames.informes.contentWindow.location.pathname); } catch (e) { return false; } }
+  function irA(id, suave) {
+    try {
+      var w = frames.informes.contentWindow, el = w.document.getElementById(id);
+      if (id === 'top') { w.scrollTo({ top: 0, behavior: suave ? 'smooth' : 'auto' }); return; }
+      if (el) w.scrollTo({ top: el.getBoundingClientRect().top + w.scrollY - 24, behavior: suave ? 'smooth' : 'auto' });
+    } catch (e) {}
+  }
+  function recorrer() {
+    if (recorriendo) return; recorriendo = true;
+    I.agregar('Se abrió el informe de Microsoft: 14 secciones');
+    var k = 0;
+    setTimeout(function sig() {
+      if (I.estado !== 'andando') { recorriendo = false; return; }
+      if (k >= RECORRIDO.length) {
+        recorriendo = false;
+        irA('top', true);
+        I.terminar('Listo: esto es un informe', 'Del negocio a la valuación, con el método de los fondos. Tocá cualquier paso de la lista para ir a esa sección.');
+        return;
+      }
+      var p = RECORRIDO[k++];
+      irA(p[0], true);
+      I.agregar(p[1], p[0]);
+      setTimeout(sig, 2300);
+    }, 1400);
+  }
+  I.probar.addEventListener('click', function () {
+    var d = demo('informes');
+    if (!d || I.estado !== 'inicio') return;
+    I.empezar('Entraste a la biblioteca: más de 60 empresas, por sector');
+    d.elegirMicrosoft();
+  });
+  I.l.addEventListener('click', function (e) {
+    var li = e.target.closest('li[data-ir]');
+    if (!li || I.estado !== 'fin') return;
+    $$('li', I.l).forEach(function (x) { x.classList.toggle('sel', x === li); });
+    irA(li.dataset.ir, true);
+  });
+  I.otra.addEventListener('click', function () {
+    I.reiniciar(); recorriendo = false;
+    try { frames.informes.contentWindow.location.href = '/?demo=informes'; } catch (e) {}
   });
 
   addEventListener('message', function (e) {
     if (e.origin !== location.origin || !e.data || !e.data.miDemo) return;
     var m = e.data;
-    if (m.tipo === 'listo') listo(m.miDemo === 'warren' ? 'warren' : 'matriz');
+    if (m.tipo === 'listo') listo(m.miDemo);
+    if (m.miDemo === 'informes' && m.tipo === 'elegido' && I.estado === 'andando') I.agregar('Elegiste Microsoft, el informe destacado');
     if (m.miDemo !== 'warren') return;
-    if (m.tipo === 'pasos' && wEstado === 'pregunta') {
+    if (m.tipo === 'pasos' && W.estado === 'andando') {
       var t = pasado(((m.dato || {}).ultimo || '').replace(/\s+/g, ' ').trim());
-      if (t) agregar(t);
+      if (t) W.agregar(t);
     }
-    if (m.tipo === 'fin' && wEstado === 'pregunta') {
-      wEstado = 'fin';
-      var prev = $('li.ahora', hizoL); if (prev) prev.className = 'hecho';
-      hizo.classList.add('fin');
-      hizoT.textContent = 'Listo: así trabajó Warren';
-      baja.hidden = false;
-      tipear(bajaT, 'Te armó el análisis completo de NVIDIA, con tesis, números, valuación, escenarios y catalizadores.', 12);
-      setTimeout(function () { bOtra.hidden = false; }, 900);
-    }
+    if (m.tipo === 'fin' && W.estado === 'andando') W.terminar('Listo: así trabajó Warren', 'Te armó el análisis completo de NVIDIA, con tesis, números, valuación, escenarios y catalizadores.');
   });
 
-  /* ---------- Informes ---------- */
-  var tapa = $('[data-tapa]'), indice = $$('[data-ir]');
-  indice.forEach(function (b) { b.disabled = true; });
-  function abrirInforme() {
-    var ifr = cargar('informes');
-    tapa.classList.add('fuera');
-    var lado = $('.mu-side [data-accion="informe"]'); if (lado) lado.closest('.mu-acts').hidden = true;
-    indice.forEach(function (b) { b.disabled = false; });
-    return ifr;
+  /* ---------- pasos de la Matriz ---------- */
+  function paso(lista, n) {
+    lista.setAttribute('data-estado', n);
+    $$('li', lista).forEach(function (li) { var p = +li.dataset.p; li.classList.toggle('hecho', p < n); li.classList.toggle('ahora', p === n); });
   }
-  $$('[data-accion="informe"]').forEach(function (b) { b.addEventListener('click', abrirInforme); });
-  indice.forEach(function (b) {
-    b.addEventListener('click', function () {
-      var ifr = frames.informes || abrirInforme();
-      indice.forEach(function (x) { x.classList.toggle('on', x === b); });
-      var ir = function () {
-        try {
-          var w = ifr.contentWindow, doc = ifr.contentDocument;
-          if (b.dataset.ir === 'top') { w.scrollTo({ top: 0, behavior: 'smooth' }); return; }
-          var el = doc.getElementById(b.dataset.ir);
-          if (el) w.scrollTo({ top: el.getBoundingClientRect().top + w.scrollY - 24, behavior: 'smooth' });
-        } catch (e) {}
-      };
-      if (ifr.contentDocument && ifr.contentDocument.readyState === 'complete' && ifr.classList.contains('on')) ir(); else ifr.addEventListener('load', function () { setTimeout(ir, 300); }, { once: true });
-    });
-  });
 
   /* ---------- Matriz ---------- */
   var pm = $('[data-pasos="matriz"]');

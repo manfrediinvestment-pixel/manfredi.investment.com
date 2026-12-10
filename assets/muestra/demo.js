@@ -123,6 +123,35 @@
     document.querySelectorAll('.wu-reader, .wu-rd').forEach(function (r) { var x = r.querySelector('[class*="close"]'); if (x) x.click(); });
   }
 
+  /* ---------- Informes: la biblioteca real; el informe se abre dentro de la misma ventana ---------- */
+  function iniciarInformes() {
+    if (location.hash !== '#inversiones') location.hash = '#inversiones';
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href*="informes/"]');
+      if (!a || !/\.html|informes\/[a-z.]+$/i.test(a.getAttribute('href'))) return;
+      e.preventDefault(); e.stopPropagation();
+      var h = a.getAttribute('href').replace(/^\/?/, '/');
+      location.href = h + (/msft/i.test(h) ? '?muestra' : '');
+    }, true);
+    esperar(function () { return document.querySelector('#inversiones a[href*="msft"]'); }, 25000).then(function () {
+      var sec = document.getElementById('inversiones');
+      var esc = document.createElement('div');
+      esc.className = 'mi-demo-esc';
+      esc.appendChild(sec);
+      document.body.appendChild(esc);
+      D.classList.add('mi-demo-lista');
+      avisar('listo');
+    }).catch(function () { avisar('error'); });
+  }
+  function elegirMicrosoft() {
+    var b = document.querySelector('#inversiones .bd__btn[href*="msft"]') || document.querySelector('#inversiones a[href*="msft"]');
+    if (!b) return;
+    var card = b.closest('section, article, .bd, [class*="destac"]') || b;
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(function () { resaltar('x'); b.classList.add('mi-demo-luz'); avisar('elegido'); }, 700);
+    setTimeout(function () { b.click(); }, 2100);
+  }
+
   /* ---------- Matriz ---------- */
   function iniciarMatriz() {
     if (location.hash !== '#pro-matriz') location.hash = '#pro-matriz';
@@ -150,6 +179,7 @@
   window.miDemo = {
     modo: MODO,
     preguntar: preguntar,
+    elegirMicrosoft: elegirMicrosoft,
     abrirAnalisis: abrirAnalisis,
     reiniciar: reiniciar,
     tabla: function () { resaltar('x'); scrollTo({ top: 0, behavior: 'smooth' }); },
@@ -180,6 +210,7 @@
   function arrancar() {
     if (MODO === 'warren') iniciarWarren();
     else if (MODO === 'matriz') iniciarMatriz();
+    else if (MODO === 'informes') iniciarInformes();
   }
   if (document.readyState === 'complete') arrancar(); else addEventListener('load', function () { setTimeout(arrancar, 60); });
 })();
