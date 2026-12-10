@@ -8,7 +8,7 @@
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var Q = new URLSearchParams(location.search);
   var EMBED = Q.has('embed') && window.parent !== window;
-  var ANCHO = 1000;                       // por debajo de este ancho la herramienta se achica para entrar entera
+  var ANCHO = 1000, ANCHOS = { matriz: 1120 };   // la Matriz necesita más de 1100 para abrir el análisis al costado                       // por debajo de este ancho la herramienta se achica para entrar entera
   var CEL = function () { return innerWidth <= 900; };
   var frames = {};
 
@@ -77,7 +77,7 @@
       var ifr = frames[t], v = ifr.parentNode, w = v.clientWidth, h = v.clientHeight;
       if (!w) return;
       if (CEL()) { ifr.style.width = w + 'px'; ifr.style.height = h + 'px'; ifr.style.transform = 'none'; return; }
-      var s = Math.min(1, w / ANCHO);
+      var s = Math.min(1, w / (ANCHOS[t] || ANCHO));
       ifr.style.width = (w / s) + 'px';
       ifr.style.height = (h / s) + 'px';
       ifr.style.transform = 'scale(' + s + ')';
@@ -253,30 +253,31 @@
 
   /* ---------- Matriz ---------- */
   // Probar recorre la Matriz real: la tabla, Activos baratos, el análisis de una empresa, los fair values y el mapa.
-  var M = Relato($('[data-m-side]'), 'Recorriendo la Matriz');
-  var TOUR_M = [
-    ['tabla', 'La tabla: P/E, flujo de caja, ROIC, márgenes y deuda de cada empresa', 1900],
-    ['baratos', 'Activos baratos: las de calidad que cotizan debajo de su historia', 1900],
-    ['analisis', 'El análisis de NVIDIA: su P/E de 5 años, los pares y la lectura de Warren', 2200],
-    ['fairValue', 'Los fair values: el de cada informe y cuánto le falta al precio', 2200],
-    ['mapa', 'El mapa: calidad contra potencial; las buenas y baratas, arriba a la derecha', 3800]
-  ];
-  var girando = false;
+  var M = Relato($('[data-m-side]'), 'Filtrando la Matriz');
+  var NUM = function (n) { return String(n).replace('.', ','); };
   function recorrerM() {
-    if (girando) return; girando = true;
-    var d = demo('matriz'), k = 0;
-    (function sig() {
-      if (M.estado !== 'andando') { girando = false; return; }
-      if (k >= TOUR_M.length) {
-        girando = false;
-        M.terminar('Listo: esto es la Matriz', 'Una sola tabla para comparar todas las empresas y encontrar las buenas a buen precio. Tocá un paso de la lista para volver a verlo.');
-        return;
-      }
-      var p = TOUR_M[k++];
-      try { d[p[0]](); } catch (e) {}
-      M.agregar(p[1], p[0]);
-      setTimeout(sig, p[2]);
-    })();
+    var d = demo('matriz'); if (!d) return;
+    M.agregar('Filtro 1 · P/E contra su promedio de 5 años ≤ 0,9');
+    d.filtrar(function (k, n, total) {
+      if (M.estado !== 'andando') return;
+      if (k === 'rel') { M.agregar('Quedan ' + n + ' empresas que cotizan debajo de su propia historia'); setTimeout(function () { M.agregar('Filtro 2 · ROIC ≥ 20%'); }, 250); }
+      else M.agregar('Quedan ' + n + ' de ' + total + ': baratas y de alta calidad', 'filtrar');
+    }, function () {
+      if (M.estado !== 'andando') return;
+      setTimeout(function () {
+        var t = d.lado();
+        M.agregar('Al costado, el análisis completo de ' + (t || 'la empresa') + ': fair value, score por factor, P/E histórico y pares', 'lado');
+        setTimeout(function () {
+          if (M.estado !== 'andando') return;
+          d.mapa();
+          M.agregar('Abajo, el mapa: calidad contra potencial al fair value; las buenas y baratas, arriba a la derecha', 'mapa');
+          setTimeout(function () {
+            if (M.estado !== 'andando') return;
+            M.terminar('Listo: así se encuentra un activo barato', 'Dos métricas, una tabla más corta, el análisis al lado y el mapa. Tocá un paso para volver a verlo.');
+          }, 4200);
+        }, 4600);
+      }, 500);
+    });
   }
   M.probar.addEventListener('click', function () {
     if (!demo('matriz') || M.estado !== 'inicio') return;
@@ -287,9 +288,9 @@
     var li = e.target.closest('li[data-ir]'), d = demo('matriz');
     if (!li || M.estado !== 'fin' || !d) return;
     $$('li', M.l).forEach(function (x) { x.classList.toggle('sel', x === li); });
-    try { d[li.dataset.ir](); } catch (er) {}
+    try { if (li.dataset.ir === 'filtrar') d.tabla(); else d[li.dataset.ir](); } catch (er) {}
   });
-  M.otra.addEventListener('click', function () { var d = demo('matriz'); if (d) try { d.tabla(); } catch (e) {} M.reiniciar(); });
+  M.otra.addEventListener('click', function () { var d = demo('matriz'); if (d) try { d.limpiar(); } catch (e) {} M.reiniciar(); });
 
   /* ---------- sumarse / cerrar ---------- */
   var promo = null;

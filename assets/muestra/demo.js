@@ -214,6 +214,55 @@
       if (b && b.getAttribute('aria-pressed') !== 'true') b.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       setTimeout(function () { ir('#proMatriz .mz-map', 30); }, 120);
     },
+    // Probar: dos métricas reales con sus reglas; la tabla se achica en vivo y se cuenta cuántas quedan
+    filtrar: function (aviso, listo) {
+      var Q = function (s) { return document.querySelector('#proMatriz ' + s); };
+      var clic = function (el) { if (el) el.dispatchEvent(new MouseEvent('click', { bubbles: true })); };
+      resaltar('x');
+      if (Q('.mz-fbtn').getAttribute('aria-expanded') !== 'true') clic(Q('.mz-fbtn'));
+      clic(Q('[data-clear]'));
+      setTimeout(function () { ir('#proMatriz .mz-acts', 18); }, 80);
+      var total = 0;
+      var cuantos = function () { var n = Q('.mz-fp-h .r'); return n ? parseInt(n.textContent, 10) : 0; };
+      function mover(k, desde, hasta, ms, fin) {
+        var r = Q('[data-rk="' + k + '"]'); if (!r) return fin();
+        var c = r.closest('.mz-fc'); resaltar('x'); if (c) c.classList.add('mi-demo-luz');
+        var n = 18, i = 0;
+        (function paso() {
+          r.value = desde + (hasta - desde) * (++i / n);
+          r.dispatchEvent(new Event('input', { bubbles: true }));
+          if (i < n) setTimeout(paso, ms / n); else setTimeout(fin, 420);
+        })();
+      }
+      setTimeout(function () {
+        total = cuantos();
+        mover('rel', 1.6, 0.9, 1300, function () {
+          aviso('rel', cuantos());
+          setTimeout(function () {
+            mover('roic', 0, 20, 1300, function () {
+              aviso('roic', cuantos(), total);
+              setTimeout(function () { resaltar('x'); clic(Q('.mz-fbtn')); setTimeout(function () { ir('#proMatriz .mz-acts', 18); if (listo) listo(); }, 120); }, 900);
+            });
+          }, 700);
+        });
+      }, 700);
+    },
+    // el análisis completo de la primera que quedó, abierto al costado de la tabla
+    lado: function () {
+      resaltar('x');
+      var f = document.querySelector('#proMatriz #mzTbl tr[data-t="NVDA"]') || document.querySelector('#proMatriz #mzTbl tr[data-t]');
+      if (f) f.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      setTimeout(function () { ir('#proMatriz .mz-body', 14); var d = document.querySelector('#proMatriz .mz-det'); if (d) d.classList.add('mi-demo-luz'); }, 260);
+      return f ? f.dataset.t : '';
+    },
+    limpiar: function () {
+      var Q = function (s) { return document.querySelector('#proMatriz ' + s); };
+      var clic = function (el) { if (el) el.dispatchEvent(new MouseEvent('click', { bubbles: true })); };
+      resaltar('x');
+      if (Q('.mz-fbtn').getAttribute('aria-expanded') !== 'true') clic(Q('.mz-fbtn'));
+      clic(Q('[data-clear]')); clic(Q('.mz-fbtn'));
+      scrollTo({ top: 0, behavior: 'smooth' });
+    },
     velocidad: function (v) { VEL = v; }
   };
 
