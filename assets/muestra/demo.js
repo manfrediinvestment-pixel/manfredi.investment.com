@@ -89,7 +89,24 @@
         input.value = '';
         return window.warrenSend({ text: j.pregunta });
       });
-    }).then(function () { preguntando = false; avisar('fin'); });
+    }).then(function () { preguntando = false; completo(); avisar('fin'); });
+  }
+  // En la muestra la respuesta trae el análisis entero: debajo del resumen van todas las secciones,
+  // para bajar y leerlo dentro del chat (en el sitio, el resto se abre con "Abrir informe completo").
+  function completo() {
+    var a = document.querySelectorAll('#warrenMessages .wv-a'), ult = a[a.length - 1];
+    if (!ult || !ult._wvText || ult.querySelector('.mi-demo-full')) return;
+    var p = WarrenUI.parse(ult._wvText), partes = (p.body || '').split(/^##\s+/m).slice(1);
+    var resto = partes.filter(function (x) { return !/^resumen/i.test(x); }).map(function (x) { return '## ' + x; }).join('\n');
+    var r = WarrenUI.render(resto);
+    var c = ult.querySelector('.wv-c'), card = c.querySelector('.wv-doc');
+    var box = document.createElement('div');
+    box.className = 'mi-demo-full wu-md';
+    box.innerHTML = r.html;
+    if (card) c.insertBefore(box, card); else c.appendChild(box);
+    try { WarrenUI.mountCharts(r.charts); } catch (e) {}
+    var sc = document.getElementById('wvScroll');
+    if (sc) sc.scrollTo({ top: Math.max(0, ult.offsetTop - 20), behavior: 'smooth' });
   }
   function abrirAnalisis() {
     var a = document.querySelectorAll('#warrenMessages .wv-a');

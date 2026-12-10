@@ -8,7 +8,7 @@
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var Q = new URLSearchParams(location.search);
   var EMBED = Q.has('embed') && window.parent !== window;
-  var ANCHO = 1180;                       // ancho al que se dibuja el sitio dentro de la ventana
+  var ANCHO = 1000;                       // por debajo de este ancho la herramienta se achica para entrar entera
   var CEL = function () { return innerWidth <= 900; };
   var frames = {};
 
@@ -28,6 +28,7 @@
       else if (!on) p.hidden = true;
     });
     moverLuz();
+    if (t === 'warren') setTimeout(presentar, 450);
     var f = $('[data-frame="' + t + '"]');
     if (f && !f.hasAttribute('data-manual')) cargar(t);
     escalar();
@@ -44,7 +45,6 @@
   });
 
   /* ---------- ventanas ---------- */
-  $$('.mu-frame').forEach(function (f) { $('.mu-url', f).textContent = f.dataset.url; });
   function cargar(t) {
     if (frames[t]) return frames[t];
     var f = $('[data-frame="' + t + '"]'), v = $('.mu-view', f);
@@ -66,7 +66,7 @@
     if (!ifr) return;
     ifr.classList.add('on');
     ifr.parentNode.classList.add('lista');
-    if (t === 'warren') $('[data-accion="preguntar"]').disabled = false;
+    if (t === 'warren') wListo = true, wHabilitar();
   }
   function escalar() {
     Object.keys(frames).forEach(function (t) {
@@ -83,33 +83,69 @@
   function demo(t) { try { return frames[t].contentWindow.miDemo; } catch (e) { return null; } }
 
   /* ---------- Warren ---------- */
-  var pw = $('[data-pasos="warren"]'), vivo = $('[data-vivo]', pw), vivo0 = vivo.textContent;
-  var bP = $('[data-accion="preguntar"]'), bOtra = $('[data-accion="otra"]'), wEstado = 'inicio';
-  function paso(lista, n) {
-    lista.setAttribute('data-estado', n);
-    $$('li', lista).forEach(function (li) {
-      var p = +li.dataset.p;
-      li.classList.toggle('hecho', p < n);
-      li.classList.toggle('ahora', p === n);
+  // A la izquierda: qué es Warren, escrito letra por letra; Probar; después, lo que va haciendo, en pasado.
+  var wSide = $('[data-w-side]'), intro = $('[data-intro]'), hizo = $('[data-hizo]'), hizoL = $('[data-hizo-l]'), hizoT = $('[data-hizo-t]');
+  var baja = $('[data-baja]'), bajaT = $('[data-baja-t]');
+  var bP = $('[data-accion="preguntar"]'), bOtra = $('[data-accion="otra"]');
+  var wEstado = 'inicio', wListo = false, wTipeado = false, vistos = {};
+  var PASADO = [
+    [/^Armando el plan/i, 'Armó el plan del análisis'],
+    [/^Leyendo el informe de Manfredi/i, 'Leyó el informe de Manfredi de NVIDIA'],
+    [/^Trayendo precio/i, 'Trajo el precio y las métricas en vivo'],
+    [/^Bajando el hist/i, 'Bajó el histórico de precios'],
+    [/^Revisando la agenda/i, 'Revisó la agenda de la semana'],
+    [/^Leyendo noticias sobre/i, 'Leyó las noticias sobre NVIDIA'],
+    [/^Buscando:.*(treasury|tesoro|yield)/i, 'Buscó la tasa del Tesoro a 10 años'],
+    [/^Buscando:/i, 'Buscó en la web lo último de la empresa'],
+    [/^Cruzando los datos/i, 'Cruzó todos los datos y escribió el análisis']
+  ];
+  function pasado(l) { for (var i = 0; i < PASADO.length; i++) if (PASADO[i][0].test(l)) return PASADO[i][1]; return null; }
+  function tipear(el, txt, vel) {
+    return new Promise(function (ok) {
+      var i = 0; el.textContent = ''; el.classList.add('tipeando');
+      (function letra() {
+        el.textContent = txt.slice(0, ++i);
+        if (i < txt.length) setTimeout(letra, vel || 14); else { el.classList.remove('tipeando'); ok(); }
+      })();
     });
   }
-  function btn(b, txt) { $('span', b).textContent = txt; }
+  function wHabilitar() { bP.disabled = !(wListo && wTipeado); }
+  function presentar() {
+    if (wTipeado || wSide.dataset.tipeo) return;
+    wSide.dataset.tipeo = 1;
+    var ps = $$('[data-tipeo]', intro), k = 0;
+    (function sig() {
+      if (k >= ps.length) { wTipeado = true; intro.classList.add('listo'); wHabilitar(); return; }
+      var p = ps[k++]; p.parentNode.classList.add('on');
+      setTimeout(function () { tipear(p, p.dataset.tipeo).then(function () { setTimeout(sig, 180); }); }, 220);
+    })();
+  }
+  function agregar(txt) {
+    if (vistos[txt]) {   // un paso que se repite (cruzar los datos) pasa al final
+      var ya = $$('li', hizoL).filter(function (l) { return l.dataset.t === txt; })[0];
+      if (ya && ya !== hizoL.lastElementChild) { var p0 = $('li.ahora', hizoL); if (p0) p0.className = 'hecho'; ya.className = 'ahora'; hizoL.appendChild(ya); }
+      return;
+    }
+    vistos[txt] = 1;
+    var prev = $('li.ahora', hizoL); if (prev) prev.className = 'hecho';
+    var li = document.createElement('li'); li.className = 'ahora'; li.dataset.t = txt;
+    li.innerHTML = '<i aria-hidden="true"></i><span></span>';
+    hizoL.appendChild(li);
+    tipear(li.lastChild, txt, 12);
+  }
   bP.addEventListener('click', function () {
     var d = demo('warren');
-    if (!d) return;
-    if (wEstado === 'inicio') {
-      wEstado = 'pregunta'; bP.disabled = true; btn(bP, 'Warren está trabajando…');
-      paso(pw, 1);
-      d.preguntar();
-    } else if (wEstado === 'fin') {
-      d.abrirAnalisis(); paso(pw, 5);
-    }
+    if (!d || wEstado !== 'inicio') return;
+    wEstado = 'pregunta';
+    intro.classList.add('fuera');
+    setTimeout(function () { intro.hidden = true; hizo.hidden = false; hizo.classList.add('entra'); agregar('Le preguntaste: «Analizá la acción de NVDA y decime si debo comprarla»'); }, 380);
+    d.preguntar();
   });
   bOtra.addEventListener('click', function () {
     var d = demo('warren');
     if (d) d.reiniciar();
-    wEstado = 'inicio'; pw.removeAttribute('data-estado'); $$('li', pw).forEach(function (li) { li.className = ''; });
-    vivo.textContent = vivo0; btn(bP, 'Hacerle la pregunta'); bP.disabled = false; bOtra.hidden = true;
+    wEstado = 'inicio'; vistos = {}; hizoL.innerHTML = ''; baja.hidden = true; bOtra.hidden = true; hizo.classList.remove('fin');
+    hizoT.textContent = 'Warren está trabajando'; hizo.hidden = true; intro.hidden = false; intro.classList.remove('fuera');
   });
 
   addEventListener('message', function (e) {
@@ -118,13 +154,17 @@
     if (m.tipo === 'listo') listo(m.miDemo === 'warren' ? 'warren' : 'matriz');
     if (m.miDemo !== 'warren') return;
     if (m.tipo === 'pasos' && wEstado === 'pregunta') {
-      var l = m.dato || {};
-      if (l.ultimo) vivo.textContent = l.ultimo.replace(/\s+/g, ' ').trim();
-      paso(pw, /escribiendo/i.test(l.ultimo || '') ? 3 : 2);
+      var t = pasado(((m.dato || {}).ultimo || '').replace(/\s+/g, ' ').trim());
+      if (t) agregar(t);
     }
-    if (m.tipo === 'fin') {
-      wEstado = 'fin'; vivo.textContent = vivo0;
-      paso(pw, 4); bP.disabled = false; btn(bP, 'Leer el análisis completo'); bOtra.hidden = false;
+    if (m.tipo === 'fin' && wEstado === 'pregunta') {
+      wEstado = 'fin';
+      var prev = $('li.ahora', hizoL); if (prev) prev.className = 'hecho';
+      hizo.classList.add('fin');
+      hizoT.textContent = 'Listo: así trabajó Warren';
+      baja.hidden = false;
+      tipear(bajaT, 'Te armó el análisis completo de NVIDIA, con tesis, números, valuación, escenarios y catalizadores.', 12);
+      setTimeout(function () { bOtra.hidden = false; }, 900);
     }
   });
 
