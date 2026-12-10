@@ -12,9 +12,8 @@
   if (!box) return;
   var MERC = 'https://manfredi-mercados.nachito2502.workers.dev/mercados';
   // host de demostración para mostrar la vista de socio (solo previews de Cloudflare)
-  // la Matriz todavía no se publica: en el sitio real muestra el cartel de "próximamente";
-  // funciona completa solo en los hosts de prueba de Cloudflare (*.manfredinvestment-com.pages.dev) y en local
-  var PRUEBA = /\.manfredinvestment-com\.pages\.dev$/.test(location.hostname) || /^(127\.0\.0\.1|localhost)$/.test(location.hostname); if (/[?&]pendiente/.test(location.search)) PRUEBA = false;
+  // la Matriz está publicada (10-dic-2026). ?pendiente vuelve a mostrar el cartel de "próximamente".
+  var PRUEBA = !/[?&]pendiente/.test(location.search);
   // la muestra de Manfredi Pro (index.html?demo=matriz, assets/muestra/demo.js) la abre como socio, con el fair value difuminado
   var EN_MUESTRA = window.MI_DEMO === 'matriz';
   if (EN_MUESTRA) PRUEBA = true;
