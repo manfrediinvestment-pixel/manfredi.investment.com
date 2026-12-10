@@ -182,7 +182,17 @@
     elegirMicrosoft: elegirMicrosoft,
     abrirAnalisis: abrirAnalisis,
     reiniciar: reiniciar,
-    tabla: function () { resaltar('x'); scrollTo({ top: 0, behavior: 'smooth' }); },
+    tabla: function () {
+      resaltar('x');
+      var b = document.querySelector('#proMatriz .mz-cheap[aria-pressed="true"]');
+      if (b) b.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    baratos: function () {
+      var b = document.querySelector('#proMatriz .mz-cheap');
+      if (b && b.getAttribute('aria-pressed') !== 'true') b.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      setTimeout(function () { var c = document.querySelector('#proMatriz .mz-cheap'); resaltar('#proMatriz .mz-cheap'); if (c) ir('#proMatriz .mz-cheap', 140); }, 150);
+    },
     fairValue: function () {
       var th = document.querySelector('#proMatriz .mz-t thead');
       resaltar('#proMatriz .mz-fvv, #proMatriz .mz-potc');
