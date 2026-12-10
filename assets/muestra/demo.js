@@ -214,6 +214,53 @@
       }, 1300);
     }, 650);
   }
+  function limpiarFiltros() {
+    var Q = function (sel) { return document.querySelector('#proMatriz ' + sel); };
+    var clic = function (el) { if (el) el.dispatchEvent(new MouseEvent('click', { bubbles: true })); };
+    if (Q('.mz-fbtn').getAttribute('aria-expanded') !== 'true') clic(Q('.mz-fbtn'));
+    clic(Q('[data-clear]')); clic(Q('.mz-fbtn'));
+  }
+  // logos inventados: marcas geométricas con color propio, como las de empresas reales
+  function logo(c1, c2, forma, letra) {
+    var f = {
+      tri: '<path d="M32 10 56 52H8z" fill="url(#g)"/>',
+      rombo: '<path d="M32 6 58 32 32 58 6 32z" fill="url(#g)"/>',
+      anillo: '<circle cx="32" cy="32" r="20" fill="none" stroke="url(#g)" stroke-width="10"/>',
+      cuad: '<rect x="10" y="10" width="44" height="44" rx="12" fill="url(#g)"/>',
+      hoja: '<path d="M12 52C12 24 30 10 54 10c0 26-16 42-42 42z" fill="url(#g)"/>',
+      barras: '<rect x="10" y="30" width="10" height="24" rx="3" fill="url(#g)"/><rect x="27" y="18" width="10" height="36" rx="3" fill="url(#g)"/><rect x="44" y="8" width="10" height="46" rx="3" fill="url(#g)"/>',
+      ola: '<path d="M6 40c8-14 18-14 26 0s18 14 26 0v16H6z" fill="url(#g)"/><circle cx="44" cy="20" r="9" fill="' + c1 + '"/>',
+      letra: '<circle cx="32" cy="32" r="26" fill="url(#g)"/><text x="32" y="42" text-anchor="middle" font-family="Georgia,serif" font-size="30" font-weight="700" fill="#fff">' + letra + '</text>'
+    }[forma];
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + c1 + '"/><stop offset="1" stop-color="' + c2 + '"/></linearGradient></defs>' + f + '</svg>';
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+  var EJEMPLO = [   // [ticker, nombre, ROIC, potencial al fair value, tamaño, colores, forma] — todo inventado
+    ['ELVN', 'Elven Payments', 58, 62, 900, '#6d4aff', '#a98bff', 'cuad'], ['ALTR', 'Altara Robotics', 44, 41, 700, '#0a84ff', '#5ac8fa', 'tri'],
+    ['NBLA', 'Nebula Chips', 66, 28, 1600, '#00b386', '#6ee7b7', 'rombo'], ['CSTL', 'Castelo Energy', 27, 34, 500, '#ff7a00', '#ffb347', 'barras'],
+    ['GLDR', 'Glider Health', 31, 19, 420, '#e5484d', '#ff8f8f', 'anillo'], ['LUMN', 'Lumen Grid', 24, 52, 260, '#f5b700', '#ffe066', 'ola'],
+    ['KOVA', 'Kova Software', 49, 11, 1100, '#1f6feb', '#79c0ff', 'letra', 'K'], ['MRSH', 'Marsh Logistics', 18, -8, 380, '#8b5cf6', '#c4b5fd', 'hoja'],
+    ['BRNV', 'Brenvale Foods', 14, -14, 520, '#16a34a', '#86efac', 'hoja'], ['DRMN', 'Dormant Media', 7, -27, 300, '#db2777', '#f9a8d4', 'letra', 'D'],
+    ['FRGT', 'Freight Nine', 11, 6, 240, '#0891b2', '#67e8f9', 'barras'], ['HXON', 'Hexon Retail', 9, -19, 610, '#ea580c', '#fdba74', 'rombo'],
+    ['IVRY', 'Ivory Cloud', 36, -4, 1300, '#475569', '#cbd5e1', 'anillo'], ['JNPR', 'Juniper Lane', 5, 9, 180, '#65a30d', '#bef264', 'tri'],
+    ['OKTN', 'Okton Mining', 13, 23, 340, '#b45309', '#fcd34d', 'cuad'], ['PRSM', 'Prism Optics', 41, -12, 820, '#7c3aed', '#f0abfc', 'rombo'],
+    ['QNTA', 'Quanta Bio', 22, 71, 230, '#059669', '#5eead4', 'letra', 'Q'], ['RVLT', 'Revolt Motors', 3, -38, 450, '#dc2626', '#fca5a5', 'tri'],
+    ['SLTE', 'Slate Banking', 17, 14, 690, '#0f766e', '#99f6e4', 'letra', 'S'], ['TRVA', 'Terava Telecom', 9, 31, 560, '#2563eb', '#93c5fd', 'ola']
+  ].map(function (x) { return { t: x[0], n: x[1], roic: x[2], pot: x[3], cap: x[4], logo: logo(x[5], x[6], x[7], x[8]) }; });
+  function cerrarMapa() {
+    D.classList.remove('mi-demo-mapa');
+    if (window.mzMuestra && window.mzMuestra.ejemplo) { window.mzMuestra.ejemplo = null; window.mzMuestra.mapa(); }
+  }
+  function mapaEjemplo() {
+    cerrarMock(); resaltar('x');
+    if (!window.mzMuestra) return;
+    window.mzMuestra.ejemplo = EJEMPLO;
+    D.classList.add('mi-demo-mapa');
+    window.mzMuestra.mapa();
+    var sec = document.querySelector('#proMatriz .mz-sec'), h = sec && sec.querySelector('.mz-sec-h > div');
+    if (h && !h.querySelector('.mi-demo-ej')) h.insertAdjacentHTML('beforeend', '<p class="mi-demo-ej">Ejemplo ilustrativo: empresas y datos inventados.</p>');
+    setTimeout(function () { ir('#proMatriz .mz-sec', 20); }, 120);
+  }
   function mockMapa() {
     var pts = [['ALTR', 31, 38], ['CSTL', 22, 27], ['ELVN', 44, 52], ['GLDR', 19, 21], ['BRNV', 14, -9], ['DRMN', 6, -18], ['FRGT', 11, 4], ['HXON', 9, -12], ['IVRY', 26, 2], ['JNPR', 8, 6],
       ['KOVA', 36, 12], ['LUMN', 17, 33], ['MRSH', 28, -6], ['NBLA', 39, 29], ['OKTN', 4, 14]];
@@ -293,7 +340,13 @@
       setTimeout(function sig() {
         if (!total) total = cuantos();
         if (j >= PASOS.length) {
-          setTimeout(function () { resaltar('x'); clic(Q('.mz-fbtn')); setTimeout(function () { ir('#proMatriz .mz-acts', 18); resaltar('#proMatriz .mz-tblw'); if (listo) listo(); }, 140); }, 700);
+          setTimeout(function () {
+            resaltar('x'); clic(Q('.mz-fbtn'));
+            // ordenadas de la más barata contra su propia historia a la más cara (dos toques: ascendente)
+            setTimeout(function () { clic(Q('th[data-k="rel"]')); }, 120);
+            setTimeout(function () { clic(Q('th[data-k="rel"]')); }, 200);
+            setTimeout(function () { ir('#proMatriz .mz-acts', 18); resaltar('#proMatriz .mz-tblw'); if (listo) listo(); }, 300);
+          }, 700);
           return;
         }
         var p = PASOS[j++];
@@ -303,10 +356,10 @@
     // el análisis completo de NVIDIA, abierto al costado de la tabla
     lado: function () {
       cerrarMock(); resaltar('x');
-      var f = document.querySelector('#proMatriz #mzTbl tr[data-t="NVDA"]') || document.querySelector('#proMatriz #mzTbl tr[data-t]');
+      var f = document.querySelector('#proMatriz #mzTbl tr[data-t]');
       if (f) f.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       setTimeout(function () {
-        ir('#proMatriz .mz-body', 14);
+        ir('#proMatriz .mz-acts', 18);
         var d = document.querySelector('#proMatriz .mz-det'); if (d) { d.classList.add('mi-demo-luz'); d.scrollTop = 0; }
       }, 260);
       return f ? f.dataset.t : '';
@@ -325,14 +378,12 @@
       }, 200);
       setTimeout(function () { if (w) w.classList.add('mi-demo-luz'); if (b) b.classList.add('mi-demo-luz'); }, 400);
     },
-    baratos: function () { mockBaratos(); },
-    mapa: function () { mockMapa(); },
+    baratos: function () { cerrarMapa(); limpiarFiltros(); scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(mockBaratos, 500); },
+    mapa: function () { mapaEjemplo(); },
     limpiar: function () {
       var Q = function (sel) { return document.querySelector('#proMatriz ' + sel); };
       var clic = function (el) { if (el) el.dispatchEvent(new MouseEvent('click', { bubbles: true })); };
-      cerrarMock(); resaltar('x');
-      if (Q('.mz-fbtn').getAttribute('aria-expanded') !== 'true') clic(Q('.mz-fbtn'));
-      clic(Q('[data-clear]')); clic(Q('.mz-fbtn'));
+      cerrarMock(); cerrarMapa(); resaltar('x'); limpiarFiltros();
       scrollTo({ top: 0, behavior: 'smooth' });
     },
     velocidad: function (v) { VEL = v; }

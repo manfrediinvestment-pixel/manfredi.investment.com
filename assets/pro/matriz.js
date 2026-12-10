@@ -101,7 +101,7 @@
     });
     if (!st.sel || !D.some(function (a) { return a.t === st.sel; })) st.sel = D.some(function (a) { return a.t === 'NVDA'; }) ? 'NVDA' : (D[0] || {}).t;
   }
-  if (EN_MUESTRA) window.mzMuestra = { datos: function () { return D; } };   // la muestra lee las filas (assets/muestra/demo.js)
+  if (EN_MUESTRA) window.mzMuestra = { datos: function () { return D; }, ejemplo: null, mapa: function () { mapa(); } };   // la muestra lee las filas (assets/muestra/demo.js)
   function media(xs) { xs = xs.filter(function (z) { return z != null; }); return xs.length ? xs.reduce(function (s, z) { return s + z; }, 0) / xs.length : null; }
   function pct(k, v, inv) {
     if (v == null) return null;
@@ -298,7 +298,8 @@
   /* ---------- mapa: calidad contra precio ---------- */
   function mapa() {
     var el = q$('.mz-map svg'); if (!el) return;
-    var pot = st.my === 'pot' && st.socio && st.pro, W = 800, H = 460, L = 54, R = 22, T = 30, B = 40;
+    var EJ = EN_MUESTRA && window.mzMuestra && window.mzMuestra.ejemplo;   // la muestra dibuja empresas inventadas
+    var pot = EJ || (st.my === 'pot' && st.socio && st.pro), W = 800, H = 460, L = 54, R = 22, T = 30, B = 40;
     var sx = function (v) { return L + Math.max(0, Math.min(v, 80)) / 80 * (W - L - R); }, yl, yh, sy;
     if (pot) { yl = -50; yh = 100; sy = function (v) { return T + (yh - Math.max(yl, Math.min(v, yh))) / (yh - yl) * (H - T - B); }; }
     else { yl = 0; yh = 70; sy = function (v) { return T + (Math.max(yl, Math.min(v, yh)) - yl) / (yh - yl) * (H - T - B); }; }
@@ -335,7 +336,7 @@
       var choca = cajas.some(function (c) { return c[4] !== t && b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1]; });
       if (choca && !forzar) return false; cajas.push(b); return true;
     }
-    var BB = D.filter(function (a) { return a.roic != null && (pot ? a.pot != null : a.pe != null); }).sort(function (a, b) { return (b.cap || 0) - (a.cap || 0); }).filter(function (a) {
+    var BB = EJ ? EJ.map(function (a) { return { a: a, r: Math.min(7 + Math.sqrt(a.cap || 50) / 9, 16), cx: sx(a.roic), cy: sy(a.pot) }; }) : D.filter(function (a) { return a.roic != null && (pot ? a.pot != null : a.pe != null); }).sort(function (a, b) { return (b.cap || 0) - (a.cap || 0); }).filter(function (a) {
       if (a.t === st.sel) return true; if (vis.indexOf(a.t) < 0 || nB >= MAXB) return false; nB++; return true;
     }).map(function (a) { return { a: a, r: Math.min(7 + Math.sqrt(a.cap || 50) / 9, 16), cx: sx(a.roic), cy: sy(pot ? a.pot : a.pe) }; });
     BB.forEach(function (b) { cajas.push([b.cx - b.r - 2, b.cy - b.r - 2, b.cx + b.r + 2, b.cy + b.r + 2, b.a.t]); });

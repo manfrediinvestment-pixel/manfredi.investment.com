@@ -255,37 +255,58 @@
   // Probar recorre la Matriz real: la tabla, Activos baratos, el análisis de una empresa, los fair values y el mapa.
   var M = Relato($('[data-m-side]'), 'Filtrando la Matriz');
   var NUM = function (n) { return String(n).replace('.', ','); };
+  // Tres tramos con pausa: (1) filtros → 5 activos y el análisis del primero; (2) Activos baratos (ejemplo);
+  // (3) el mapa de activos (ejemplo). Entre tramo y tramo la persona mira tranquila y sigue con el botón.
   var FILTROS = { pe: 'P/E ≤ 25x', roic: 'ROIC ≥ 25%', m: 'Margen neto ≥ 40%' }, NF = { pe: 1, roic: 2, m: 3 };
-  function recorrerM() {
+  var mSide = $('[data-m-side]'), mPausa = $('[data-pausa]', mSide), mSig = $('[data-accion="sig"]', mSide), mSigT = $('[data-sig-t]', mSide), tramo = 0;
+  var vivoM = function () { return M.estado === 'andando'; };
+  function pausa(txt, boton) {
+    var prev = $('li.ahora', M.l); if (prev) prev.className = 'hecho';
+    mPausa.hidden = false; tipear(mPausa, txt, 12);
+    mSigT.textContent = boton;
+    setTimeout(function () { if (vivoM()) { mSig.hidden = false; mSig.classList.remove('entra'); void mSig.offsetWidth; mSig.classList.add('entra'); } }, 700);
+  }
+  function sinPausa() { mPausa.hidden = true; mSig.hidden = true; }
+  function tramo1() {
     var d = demo('matriz'); if (!d) return;
-    var vivo = function () { return M.estado === 'andando'; };
+    tramo = 1; M.t.textContent = 'Filtrando la Matriz';
     M.agregar('Filtro 1 · ' + FILTROS.pe);
     d.filtrar(function (k, n, total) {
-      if (!vivo()) return;
+      if (!vivoM()) return;
       if (k === 'm') { M.agregar('Quedan ' + n + ' de ' + total + ': baratas, rentables y con márgenes altos', 'filtrar'); return; }
       M.agregar('Quedan ' + n + ' empresas');
       var sig = k === 'pe' ? 'roic' : 'm';
-      setTimeout(function () { if (vivo()) M.agregar('Filtro ' + NF[sig] + ' · ' + FILTROS[sig]); }, 200);
+      setTimeout(function () { if (vivoM()) M.agregar('Filtro ' + NF[sig] + ' · ' + FILTROS[sig]); }, 200);
     }, function () {
-      if (!vivo()) return;
-      var pasos = [
-        [1600, function () { d.lado(); M.agregar('Al costado, el análisis completo de NVIDIA: fair value, score por factor, P/E histórico y pares', 'lado'); }],
-        [4200, function () { d.warren(); M.agregar('Debajo del análisis, le preguntás a Warren IA por esa empresa', 'warren'); }],
-        [3200, function () { d.baratos(); M.agregar('¿No sabés leer ratios? Tocá Activos baratos: las reglas ya vienen armadas', 'baratos'); }],
-        [5600, function () { d.mapa(); M.agregar('Y el mapa de activos: calidad contra potencial, de un vistazo', 'mapa'); }],
-        [4600, function () { M.terminar('Listo: así se encuentra un activo barato', 'Tres filtros, cinco empresas, el análisis al lado y Warren a mano. Tocá un paso para volver a verlo.'); }]
-      ], j = 0;
-      (function sig() {
-        if (!vivo() || j >= pasos.length) return;
-        var p = pasos[j++];
-        setTimeout(function () { if (vivo()) { p[1](); sig(); } }, p[0]);
-      })();
+      if (!vivoM()) return;
+      setTimeout(function () {
+        if (!vivoM()) return;
+        var t = d.lado();
+        M.agregar('Ordenadas por P/E contra su historia: la más barata, primera');
+        M.agregar('Al costado, el análisis completo de ' + (t === 'NVDA' ? 'NVIDIA' : t) + ': fair value, score por factor, P/E histórico, pares y Warren IA', 'lado');
+        setTimeout(function () { if (vivoM()) { M.t.textContent = 'Tu turno'; pausa('Recorré las cinco empresas y el análisis de la derecha. Cuando quieras, seguimos.', 'Más herramientas'); } }, 1800);
+      }, 900);
     });
   }
+  function tramo2() {
+    var d = demo('matriz'); if (!d) return;
+    tramo = 2; sinPausa(); M.t.textContent = 'Activos baratos';
+    M.agregar('¿No sabés filtrar y querés activos baratos? Tocá Activos baratos: las reglas ya vienen armadas', 'baratos');
+    d.baratos();
+    setTimeout(function () { if (vivoM()) { M.t.textContent = 'Tu turno'; pausa('Así se ve la lista de oportunidades, con un ejemplo de empresas inventadas.', 'Mapa de activos'); } }, 5200);
+  }
+  function tramo3() {
+    var d = demo('matriz'); if (!d) return;
+    tramo = 3; sinPausa();
+    M.agregar('El mapa de activos: calidad contra potencial al fair value; las buenas y baratas, arriba a la derecha', 'mapa');
+    d.mapa();
+    setTimeout(function () { if (vivoM()) M.terminar('Listo: así se encuentra un activo barato', 'Filtros propios, oportunidades ya armadas y el mapa. Tocá un paso de la lista para volver a verlo.'); }, 3200);
+  }
+  mSig.addEventListener('click', function () { if (!vivoM()) return; if (tramo === 1) tramo2(); else if (tramo === 2) tramo3(); });
   M.probar.addEventListener('click', function () {
     if (!demo('matriz') || M.estado !== 'inicio') return;
     M.empezar();
-    setTimeout(recorrerM, 420);
+    setTimeout(tramo1, 420);
   });
   M.l.addEventListener('click', function (e) {
     var li = e.target.closest('li[data-ir]'), d = demo('matriz');
@@ -293,7 +314,7 @@
     $$('li', M.l).forEach(function (x) { x.classList.toggle('sel', x === li); });
     try { if (li.dataset.ir === 'filtrar') d.tabla(); else d[li.dataset.ir](); } catch (er) {}
   });
-  M.otra.addEventListener('click', function () { var d = demo('matriz'); if (d) try { d.limpiar(); } catch (e) {} M.reiniciar(); });
+  M.otra.addEventListener('click', function () { var d = demo('matriz'); if (d) try { d.limpiar(); } catch (e) {} sinPausa(); tramo = 0; M.reiniciar(); });
 
   /* ---------- sumarse / cerrar ---------- */
   var promo = null;
