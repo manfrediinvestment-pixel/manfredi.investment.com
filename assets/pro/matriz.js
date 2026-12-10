@@ -135,7 +135,9 @@
     { id: 'pais', l: 'Descuento país', f: { pot: 15 }, u: 'AR' }
   ];
   var NL = [[/dividend|renta|cobrar/i, 'div'], [/argentin|pa[ií]s|merval/i, 'pais'], [/crec/i, 'garp'], [/deuda|balance|s[oó]lid/i, 'hierro'], [/calidad|barat|historia|precio/i, 'cal']];
-  function pasa(a, k, v) { var z = a[k]; if (z == null) return false; return FBY[k].op === '≤' ? z <= v : z >= v; }
+  // en la muestra, "Activos baratos" usa una lista fija de tickers (sin bajar los fair values de todos)
+  function listaMuestra() { return EN_MUESTRA && window.mzMuestra && window.mzMuestra.baratos; }
+  function pasa(a, k, v) { if (k === 'pot' && listaMuestra()) return listaMuestra().indexOf(a.t) >= 0; var z = a[k]; if (z == null) return false; return FBY[k].op === '≤' ? z <= v : z >= v; }
   function filas() {
     var q = st.q.trim().toLowerCase();
     var r = D.filter(function (a) {
@@ -148,6 +150,7 @@
     });
     var k = st.sort, dir = st.dir;
     r.sort(function (x, y) {
+      if (st.f.pot != null && listaMuestra()) return listaMuestra().indexOf(x.t) - listaMuestra().indexOf(y.t);
       var a = k === 'ced' ? (x.gap != null ? x.gap : x.rpi) : x[k], b = k === 'ced' ? (y.gap != null ? y.gap : y.rpi) : y[k];
       if (a == null && b == null) return 0; if (a == null) return 1; if (b == null) return -1;
       return (typeof a === 'string' ? a.localeCompare(b) : a - b) * dir;

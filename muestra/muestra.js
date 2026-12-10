@@ -267,6 +267,7 @@
     setTimeout(function () { if (vivoM()) { mSig.hidden = false; mSig.classList.remove('entra'); void mSig.offsetWidth; mSig.classList.add('entra'); } }, 700);
   }
   function sinPausa() { mPausa.hidden = true; mSig.hidden = true; }
+  function limpiarLado() { M.l.innerHTML = ''; M.vistos = {}; M.l.classList.remove('entra'); void M.l.offsetWidth; M.l.classList.add('entra'); }
   function tramo1() {
     var d = demo('matriz'); if (!d) return;
     tramo = 1; M.t.textContent = 'Filtrando la Matriz';
@@ -290,17 +291,19 @@
   }
   function tramo2() {
     var d = demo('matriz'); if (!d) return;
-    tramo = 2; sinPausa(); M.t.textContent = 'Activos baratos';
-    M.agregar('¿No sabés filtrar y querés activos baratos? Tocá Activos baratos: las reglas ya vienen armadas', 'baratos');
-    d.baratos();
-    setTimeout(function () { if (vivoM()) { M.t.textContent = 'Tu turno'; pausa('Así se ve la lista de oportunidades, con un ejemplo de empresas inventadas.', 'Mapa de activos'); } }, 5200);
+    tramo = 2; sinPausa(); limpiarLado(); M.t.textContent = 'Activos baratos';
+    M.agregar('¿No sabés cómo filtrar?');
+    setTimeout(function () { if (vivoM()) M.agregar('Nosotros ya tenemos el filtro armado para encontrar activos baratos: tocás Activos baratos y listo', 'baratos'); }, 900);
+    setTimeout(function () { if (vivoM()) d.baratos(); }, 1200);
+    setTimeout(function () { if (vivoM()) { M.t.textContent = 'Tu turno'; pausa('Estas son las primeras cinco oportunidades. Las demás, con la membresía.', 'Mapa de activos'); } }, 5200);
   }
   function tramo3() {
     var d = demo('matriz'); if (!d) return;
-    tramo = 3; sinPausa();
-    M.agregar('El mapa de activos: calidad contra potencial al fair value; las buenas y baratas, arriba a la derecha', 'mapa');
+    tramo = 3; sinPausa(); limpiarLado(); M.t.textContent = 'Mapa de activos';
+    M.agregar('Además, tenemos un mapa para que veas dónde está tu activo según su potencial y sus números', 'mapa');
+    setTimeout(function () { if (vivoM()) M.agregar('A la derecha, más calidad; arriba, más potencial al fair value. Las buenas y baratas quedan en la zona dorada'); }, 1400);
     d.mapa();
-    setTimeout(function () { if (vivoM()) M.terminar('Listo: así se encuentra un activo barato', 'Filtros propios, oportunidades ya armadas y el mapa. Tocá un paso de la lista para volver a verlo.'); }, 3200);
+    setTimeout(function () { if (vivoM()) M.terminar('Listo: así se encuentra un activo barato', 'Filtros propios, oportunidades ya armadas y el mapa para ubicar cada empresa.'); }, 4200);
   }
   mSig.addEventListener('click', function () { if (!vivoM()) return; if (tramo === 1) tramo2(); else if (tramo === 2) tramo3(); });
   M.probar.addEventListener('click', function () {

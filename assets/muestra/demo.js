@@ -162,6 +162,8 @@
       esc.appendChild(box);
       document.body.appendChild(esc);
       D.classList.add('mi-demo-lista');
+      if (window.mzMuestra) window.mzMuestra.baratos = BARATOS;
+      setTimeout(function () { ir('#proMatriz .mz-app', 10); }, 250);   // arranca donde empiezan los activos
       avisar('listo');
     }).catch(function () { avisar('error'); });
   }
@@ -215,6 +217,7 @@
     }, 650);
   }
   function limpiarFiltros() {
+    D.classList.remove('mi-demo-baratos'); var mm = document.querySelector('.mi-demo-mas'); if (mm) mm.remove();
     var Q = function (sel) { return document.querySelector('#proMatriz ' + sel); };
     var clic = function (el) { if (el) el.dispatchEvent(new MouseEvent('click', { bubbles: true })); };
     if (Q('.mz-fbtn').getAttribute('aria-expanded') !== 'true') clic(Q('.mz-fbtn'));
@@ -235,18 +238,35 @@
     var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + c1 + '"/><stop offset="1" stop-color="' + c2 + '"/></linearGradient></defs>' + f + '</svg>';
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
-  var EJEMPLO = [   // [ticker, nombre, ROIC, potencial al fair value, tamaño, colores, forma] — todo inventado
-    ['ELVN', 'Elven Payments', 58, 62, 900, '#6d4aff', '#a98bff', 'cuad'], ['ALTR', 'Altara Robotics', 44, 41, 700, '#0a84ff', '#5ac8fa', 'tri'],
-    ['NBLA', 'Nebula Chips', 66, 28, 1600, '#00b386', '#6ee7b7', 'rombo'], ['CSTL', 'Castelo Energy', 27, 34, 500, '#ff7a00', '#ffb347', 'barras'],
-    ['GLDR', 'Glider Health', 31, 19, 420, '#e5484d', '#ff8f8f', 'anillo'], ['LUMN', 'Lumen Grid', 24, 52, 260, '#f5b700', '#ffe066', 'ola'],
-    ['KOVA', 'Kova Software', 49, 11, 1100, '#1f6feb', '#79c0ff', 'letra', 'K'], ['MRSH', 'Marsh Logistics', 18, -8, 380, '#8b5cf6', '#c4b5fd', 'hoja'],
-    ['BRNV', 'Brenvale Foods', 14, -14, 520, '#16a34a', '#86efac', 'hoja'], ['DRMN', 'Dormant Media', 7, -27, 300, '#db2777', '#f9a8d4', 'letra', 'D'],
-    ['FRGT', 'Freight Nine', 11, 6, 240, '#0891b2', '#67e8f9', 'barras'], ['HXON', 'Hexon Retail', 9, -19, 610, '#ea580c', '#fdba74', 'rombo'],
-    ['IVRY', 'Ivory Cloud', 36, -4, 1300, '#475569', '#cbd5e1', 'anillo'], ['JNPR', 'Juniper Lane', 5, 9, 180, '#65a30d', '#bef264', 'tri'],
-    ['OKTN', 'Okton Mining', 13, 23, 340, '#b45309', '#fcd34d', 'cuad'], ['PRSM', 'Prism Optics', 41, -12, 820, '#7c3aed', '#f0abfc', 'rombo'],
-    ['QNTA', 'Quanta Bio', 22, 71, 230, '#059669', '#5eead4', 'letra', 'Q'], ['RVLT', 'Revolt Motors', 3, -38, 450, '#dc2626', '#fca5a5', 'tri'],
-    ['SLTE', 'Slate Banking', 17, 14, 690, '#0f766e', '#99f6e4', 'letra', 'S'], ['TRVA', 'Terava Telecom', 9, 31, 560, '#2563eb', '#93c5fd', 'ola']
-  ].map(function (x) { return { t: x[0], n: x[1], roic: x[2], pot: x[3], cap: x[4], logo: logo(x[5], x[6], x[7], x[8]) }; });
+  // el mapa de la muestra: 20 empresas conocidas con su logo real, pero en posiciones INVENTADAS (no son sus números)
+  var EJEMPLO_POS = [['AAPL', 52, 18], ['MSFT', 38, 34], ['NVDA', 71, 47], ['GOOGL', 33, 58], ['AMZN', 21, 41], ['META', 46, 63], ['TSLA', 9, -31],
+    ['NFLX', 29, 12], ['KO', 41, -6], ['PEP', 27, -14], ['JPM', 17, 22], ['V', 63, 8], ['MA', 58, 27], ['DIS', 7, 16], ['WMT', 15, -22],
+    ['COST', 24, -38], ['MCD', 35, -19], ['AVGO', 44, 3], ['AMD', 12, 36], ['BRK.B', 11, 4]];
+  function ejemplo() {
+    var datos = window.mzMuestra ? window.mzMuestra.datos() : [];
+    return EJEMPLO_POS.map(function (p) {
+      var a = datos.filter(function (z) { return z.t === p[0]; })[0] || {};
+      return { t: p[0] + ' ', n: a.n || p[0], logo: a.logo || '', roic: p[1], pot: p[2], cap: a.cap ? Math.min(a.cap / 1e9, 3000) : 400 };   // el espacio evita que se confunda con la fila real
+    });
+  }
+  // Activos baratos: el botón real. Se ven las 5 primeras; el resto queda borroso, para socios.
+  var BARATOS = ['CEPU', 'NVDA', 'SUPV', 'GGAL', 'YPF', 'BMA', 'ADBE', 'PAM', 'INTU', 'VIST', 'CRESY', 'NFLX', 'GOOGL', 'MSFT', 'AMZN', 'META', 'JPM', 'V', 'MA', 'COST', 'KO'];
+  function baratosReal() {
+    cerrarMock(); cerrarMapa(); resaltar('x'); limpiarFiltros();
+    if (window.mzMuestra) window.mzMuestra.baratos = BARATOS;
+    var b = document.querySelector('#proMatriz .mz-cheap');
+    setTimeout(function () { ir('#proMatriz .mz-acts', 18); b = document.querySelector('#proMatriz .mz-cheap'); if (b) b.classList.add('mi-demo-luz'); }, 150);
+    setTimeout(function () {
+      b = document.querySelector('#proMatriz .mz-cheap');
+      if (b && b.getAttribute('aria-pressed') !== 'true') b.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      D.classList.add('mi-demo-baratos');
+      setTimeout(function () {
+        resaltar('#proMatriz .mz-cheap');
+        var tw = document.querySelector('#proMatriz .mz-tblw');
+        if (tw && !document.querySelector('.mi-demo-mas')) tw.insertAdjacentHTML('afterend', '<p class="mi-demo-mas">Y ' + (BARATOS.length - 5) + ' oportunidades más, con la membresía</p>');
+      }, 200);
+    }, 1500);
+  }
   function cerrarMapa() {
     D.classList.remove('mi-demo-mapa');
     if (window.mzMuestra && window.mzMuestra.ejemplo) { window.mzMuestra.ejemplo = null; window.mzMuestra.mapa(); }
@@ -254,11 +274,11 @@
   function mapaEjemplo() {
     cerrarMock(); resaltar('x');
     if (!window.mzMuestra) return;
-    window.mzMuestra.ejemplo = EJEMPLO;
+    window.mzMuestra.ejemplo = ejemplo();
     D.classList.add('mi-demo-mapa');
     window.mzMuestra.mapa();
     var sec = document.querySelector('#proMatriz .mz-sec'), h = sec && sec.querySelector('.mz-sec-h > div');
-    if (h && !h.querySelector('.mi-demo-ej')) h.insertAdjacentHTML('beforeend', '<p class="mi-demo-ej">Ejemplo ilustrativo: empresas y datos inventados.</p>');
+    if (h && !h.querySelector('.mi-demo-ej')) h.insertAdjacentHTML('beforeend', '<p class="mi-demo-ej">Ejemplo ilustrativo: las posiciones son inventadas, no son los números reales de cada empresa.</p>');
     setTimeout(function () { ir('#proMatriz .mz-sec', 20); }, 120);
   }
   function mockMapa() {
@@ -378,7 +398,7 @@
       }, 200);
       setTimeout(function () { if (w) w.classList.add('mi-demo-luz'); if (b) b.classList.add('mi-demo-luz'); }, 400);
     },
-    baratos: function () { cerrarMapa(); limpiarFiltros(); scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(mockBaratos, 500); },
+    baratos: function () { baratosReal(); },
     mapa: function () { mapaEjemplo(); },
     limpiar: function () {
       var Q = function (sel) { return document.querySelector('#proMatriz ' + sel); };
