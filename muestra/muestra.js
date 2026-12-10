@@ -206,8 +206,8 @@
       var p = RECORRIDO[k++];
       irA(p[0], true);
       I.agregar(p[1], p[0]);
-      setTimeout(sig, 2300);
-    }, 1400);
+      setTimeout(sig, p[0] === 's13' ? 3300 : 1300);   // en la valuación se queda 2 s más
+    }, 900);
   }
   I.probar.addEventListener('click', function () {
     var d = demo('informes');
