@@ -11,7 +11,7 @@
   /* Primera pintura ya con el diseño nuevo (fix/carga-movil-bienvenida):
      1) el menú lateral se marca antes de pintar (en celular, como cajón);
      2) solo se ve la sección pedida: el resto queda oculto hasta que la navegación arranca;
-     3) quien entra por primera vez sin cuenta va directo a la bienvenida, sin ver la home un segundo. */
+     (la bienvenida para quien entraba por primera vez se sacó en fix/sin-bienvenida). */
   (function () {
     var d = document.documentElement, h = (location.hash || '').replace('#', ''), q = location.search;
     d.classList.add('ml-on');
@@ -27,27 +27,8 @@
     d.setAttribute('data-tab-ini', t);
     st.textContent = 'html:not(.tabs-listos) [data-tab]:not([data-tab="' + t + '"]),html:not(.tabs-listos) footer{display:none!important}';
     document.head.appendChild(st);
-    // bienvenida: misma regla que assets/bienvenida/bienvenida.js, pero antes de pintar
-    try {
-      if (/[?&](registro|ingresar|membresia|warren)\b/.test(q)) return;
-      var forz = /[?&]bienvenida\b/.test(q);
-      if (!forz) {
-        if (localStorage.getItem('mi_bienvenida_vista') || localStorage.getItem('mi_member_token')) return;
-        if (h && h !== 'inicio') return;
-        if (/bot|crawl|spider|slurp|lighthouse|headless|preview/i.test(navigator.userAgent) || navigator.webdriver) return;
-      }
-      var ir = function () { try { localStorage.setItem('mi_bienvenida_vista', 'redirigida'); } catch (e) {} location.replace('/bienvenida.html'); };
-      if (forz || !window.indexedDB || !indexedDB.databases) { if (forz) ir(); return; }
-      d.classList.add('bv-chk');
-      var fin = setTimeout(function () { d.classList.remove('bv-chk'); }, 900);
-      indexedDB.databases().then(function (dbs) {
-        if (!dbs.some(function (x) { return x && /firebase/i.test(x.name || ''); })) return ir();
-        clearTimeout(fin); d.classList.remove('bv-chk');
-      }).catch(function () { clearTimeout(fin); d.classList.remove('bv-chk'); });
-    } catch (e) {}
   })();
   </script>
-  <style>html.bv-chk body{visibility:hidden}html.bv-chk{background:#070e1b}</style>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Manfredi Investment | Informes de acciones, CEDEARs y mercados</title>
   <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg" />
@@ -4295,7 +4276,7 @@
   <script src="assets/promo/wall.js?v=20261206h" defer></script>
   <!-- ayuda: preguntas frecuentes + consulta al equipo (assets/ayuda/ayuda.js, Shadow DOM) -->
   <script src="assets/ayuda/ayuda.js" defer></script>
-  <!-- bienvenida: presentación de la página para quien entra por primera vez sin cuenta (assets/bienvenida/bienvenida.js, Shadow DOM) -->
+  <!-- bienvenida.js: solo atiende ?registro / ?ingresar / ?membresia / ?warren de links externos (la pantalla de bienvenida se sacó) -->
   <script src="assets/bienvenida/bienvenida.js" defer></script>
   <!-- Pulso del día + gráfico del S&P 500 del hero -->
   <script src="assets/pulso/pulso.js?v=20261120a" defer></script>
