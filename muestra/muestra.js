@@ -180,7 +180,7 @@
     ['s07', 'Flujo de caja y en qué usa la plata'],
     ['s08', 'Comparables contra sus pares'],
     ['s10', 'Riesgos y catalizadores'],
-    ['s13', 'Valuación con cuatro métodos y el fair value']
+    ['footballChart', 'Valuación: el precio que da cada método y el fair value']
   ];
   var recorriendo = false;
   function informeAbierto() { try { return /msft/i.test(frames.informes.contentWindow.location.pathname); } catch (e) { return false; } }
@@ -188,7 +188,11 @@
     try {
       var w = frames.informes.contentWindow, el = w.document.getElementById(id);
       if (id === 'top') { w.scrollTo({ top: 0, behavior: suave ? 'smooth' : 'auto' }); return; }
-      if (el) w.scrollTo({ top: el.getBoundingClientRect().top + w.scrollY - 24, behavior: suave ? 'smooth' : 'auto' });
+      if (!el) return;
+      var caja = el.closest('.chartbox') || el, b = caja.getBoundingClientRect();
+      // los gráficos quedan centrados en la ventana; las secciones, desde su título
+      var y = caja !== el || el.tagName === 'CANVAS' ? b.top + w.scrollY - Math.max(24, (w.innerHeight - b.height) / 2) : b.top + w.scrollY - 24;
+      w.scrollTo({ top: y, behavior: suave ? 'smooth' : 'auto' });
     } catch (e) {}
   }
   function recorrer() {
@@ -206,7 +210,7 @@
       var p = RECORRIDO[k++];
       irA(p[0], true);
       I.agregar(p[1], p[0]);
-      setTimeout(sig, p[0] === 's13' ? 3300 : 1300);   // en la valuación se queda 2 s más
+      setTimeout(sig, p[0] === 'footballChart' ? 3300 : 1300);   // en la valuación se queda 2 s más
     }, 900);
   }
   I.probar.addEventListener('click', function () {
