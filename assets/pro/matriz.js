@@ -467,7 +467,7 @@
       '<h4>El mapa de las <em>oportunidades</em></h4>' +
       '<p>Cada empresa ubicada por su calidad y su precio, para ver de un vistazo cuáles valen más de lo que cuestan.</p>' +
       '<button type="button" class="mz-mlk-b" data-pay>Desbloquear el mapa<i>' + IC.ir + '</i></button>' +
-      '<button type="button" class="mi-muestra-b mz-mlk-ms" data-muestra><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></i>Ver la muestra</button>' +
+      '<button type="button" class="mi-muestra-b mz-mlk-ms" data-muestra><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></i>Cómo funciona</button>' +
       (P ? '<small><b>' + P.off + '% OFF</b> hasta el ' + P.hasta + '</small>' : '') + '</div></div>';
   }
   function flechas() {

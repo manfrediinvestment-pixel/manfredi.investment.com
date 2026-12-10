@@ -75,7 +75,7 @@
       '<span class="pp-cartel__t">Encontr&aacute; oportunidades de inversi&oacute;n <i>y us&aacute; un agente de IA</i></span>' +
       '<span class="pp-cartel__m">Oportunidades<span class="pp-cartel__mx"> de inversi&oacute;n</span> <i>+ IA</i></span>' +
       '<span class="pp-cartel__der">' +
-        '<span class="pp-cartel__ms" data-muestra role="button" tabindex="0" aria-label="Ver la muestra de Manfredi Pro"><i>' + IC.play + '</i><span>Muestra</span></span>' +
+        '<span class="pp-cartel__ms" data-muestra role="button" tabindex="0" aria-label="Cómo funciona Manfredi Pro"><i>' + IC.play + '</i><span>Cómo funciona</span></span>' +
         (p ? '<span class="pp-cartel__off">50% OFF</span>' : '') +
         '<span class="pp-cartel__go" data-pp-cartel-pagar>Sumarme ' + IC.flecha + '</span>' +
       '</span></a>';
@@ -234,7 +234,7 @@
         '<span class="pp-plan__precio">' + (p ? '<s>USD ' + p.fmt(p.antes) + '</s>' : '') + '<b>' + esc(precioTxt()) + '</b><small>por mes</small></span>' +
         (p ? '<span class="pp-plan__promo"><span class="pp-sello">−' + p.off + '%</span>hasta el ' + esc(p.hasta) + '</span>' : '') +
         '<button type="button" class="pp-cta" data-pp-pagar><span>Sumarme a Pro</span><i>' + IC.flecha + '</i></button>' +
-        '<button type="button" class="mi-muestra-b" data-muestra><i>' + IC.play + '</i>Ver la muestra</button>' +
+        '<button type="button" class="mi-muestra-b" data-muestra><i>' + IC.play + '</i>Cómo funciona</button>' +
         '<small class="pp-plan__mp">Mercado Pago · cancelás cuando quieras</small>' +
       '</div></section>';
   }

@@ -1,4 +1,4 @@
-/* "Ver la muestra" en todo el sitio: abre la muestra de Manfredi Pro (muestra/index.html) a pantalla completa.
+/* "Cómo funciona" en todo el sitio: abre la muestra de Manfredi Pro (muestra/index.html) a pantalla completa.
    - [data-muestra] o [data-muestra="warren|informes|matriz"] en cualquier botón la abre (en esa pestaña).
    - [data-muestra-inline] (sección Membresía del inicio): las tres herramientas, cada una abre su pestaña.
    - ?muestra en la URL la abre sola. window.miMuestra = { abrir(tab), cerrar() }. */
@@ -13,8 +13,8 @@
     modal.className = 'mi-ms';
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
-    modal.setAttribute('aria-label', 'La muestra de Manfredi Pro');
-    modal.innerHTML = '<div class="mi-ms__fondo" data-ms-cerrar></div><div class="mi-ms__caja"><iframe title="La muestra de Manfredi Pro"></iframe></div>';
+    modal.setAttribute('aria-label', 'Cómo funciona Manfredi Pro');
+    modal.innerHTML = '<div class="mi-ms__fondo" data-ms-cerrar></div><div class="mi-ms__caja"><iframe title="Cómo funciona Manfredi Pro"></iframe></div>';
     modal.querySelector('[data-ms-cerrar]').addEventListener('click', cerrar);
     document.body.appendChild(modal);
     return modal;
@@ -50,21 +50,20 @@
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-muestra][role="button"]')) { e.preventDefault(); abrir(e.target.getAttribute('data-muestra')); }
   });
 
-  // sección Membresía del inicio: las tres herramientas
+  // sección Membresía del inicio (donde estaba el video): cómo funciona, con las tres herramientas
   var HERR = [
-    ['warren', 'Warren IA', 'Le preguntás por una acción y te escribe el análisis.', 'assets/muestra/warren.webp'],
-    ['informes', 'Informes', 'Más de 60 empresas, leídas de punta a punta.', 'assets/muestra/informes.webp'],
-    ['matriz', 'Matriz Manfredi', 'Todas las empresas en una tabla, con su fair value.', 'assets/muestra/matriz.webp']
+    ['warren', 'Warren IA', 'Le preguntás por una acción y te arma el análisis completo.'],
+    ['informes', 'Informes', 'Más de 60 empresas leídas de punta a punta, con su fair value.'],
+    ['matriz', 'Matriz', 'Todas las empresas en una tabla, para encontrar las baratas.']
   ];
+  var FLECHA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>';
   function inline(el) {
     el.className = 'mi-ms-in';
-    el.innerHTML = '<div class="mi-ms-in__h"><p>La muestra</p><h3>Probá las herramientas <em>de Manfredi Pro</em></h3></div>' +
-      '<div class="mi-ms-in__g">' + HERR.map(function (h, i) {
-        return '<button type="button" class="mi-ms-in__c" data-muestra="' + h[0] + '">' +
-          '<span class="mi-ms-in__img"><img src="' + h[3] + '" alt="" loading="lazy" decoding="async" /></span>' +
-          '<span class="mi-ms-in__t"><small>0' + (i + 1) + '</small><b>' + h[1] + (h[0] === 'matriz' ? ' <em>Muy pronto</em>' : '') + '</b><span>' + h[2] + '</span></span>' +
-          '<span class="mi-ms-in__go"><i>' + PLAY + '</i>Probar</span></button>';
-      }).join('') + '</div>';
+    el.innerHTML = '<div class="mi-ms-in__h"><h3>Cómo funciona <em>Manfredi Pro</em></h3><p>Probá las tres herramientas como las ve un socio, antes de sumarte.</p></div>' +
+      '<div class="mi-ms-in__g">' + HERR.map(function (h) {
+        return '<button type="button" class="mi-ms-in__c" data-muestra="' + h[0] + '"><b>' + h[1] + '</b><span>' + h[2] + '</span><i>' + FLECHA + '</i></button>';
+      }).join('') + '</div>' +
+      '<button type="button" class="mi-ms-in__cta" data-muestra="warren">Ver cómo funciona<i>' + PLAY + '</i></button>';
   }
   function iniciar() {
     document.querySelectorAll('[data-muestra-inline]').forEach(inline);
