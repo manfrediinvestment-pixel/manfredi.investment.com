@@ -133,14 +133,21 @@
       r.l.appendChild(li);
       return tipear(li.lastChild, txt, 12);
     };
+    r.cambiar = function (txt, dato) {   // reescribe el paso en curso (p. ej. "P/E ≤ 25x" → "P/E ≤ 25x · quedan 129")
+      var li = $('li.ahora', r.l) || r.l.lastElementChild; if (!li) return;
+      li.dataset.t = txt; if (dato) li.dataset.ir = dato; r.vistos[txt] = 1;
+      tipear(li.lastChild, txt, 10);
+    };
+    r.verFinal = function (el) { setTimeout(function () { try { (el || r.baja).scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {} }, 250); };
     r.terminar = function (tit, txt) {
       r.estado = 'fin';
       var prev = $('li.ahora', r.l); if (prev) prev.className = 'hecho';
       r.hizo.classList.add('fin');
       r.t.textContent = tit;
       r.baja.hidden = false;
-      tipear(r.bajaT, txt, 12);
-      setTimeout(function () { r.otra.hidden = false; }, 900);
+      tipear(r.bajaT, txt, 12).then(function () { r.verFinal(r.otra); });
+      setTimeout(function () { r.otra.hidden = false; r.verFinal(r.otra); }, 900);
+      r.verFinal();
     };
     r.reiniciar = function () {
       r.estado = 'inicio'; r.vistos = {}; r.l.innerHTML = ''; r.baja.hidden = true; r.otra.hidden = true; r.hizo.classList.remove('fin');
@@ -264,27 +271,26 @@
     var prev = $('li.ahora', M.l); if (prev) prev.className = 'hecho';
     mPausa.hidden = false; tipear(mPausa, txt, 12);
     mSigT.textContent = boton;
-    setTimeout(function () { if (vivoM()) { mSig.hidden = false; mSig.classList.remove('entra'); void mSig.offsetWidth; mSig.classList.add('entra'); } }, 700);
+    setTimeout(function () { if (vivoM()) { mSig.hidden = false; mSig.classList.remove('entra'); void mSig.offsetWidth; mSig.classList.add('entra'); M.verFinal(mSig); } }, 700);
   }
   function sinPausa() { mPausa.hidden = true; mSig.hidden = true; }
   function limpiarLado() { M.l.innerHTML = ''; M.vistos = {}; M.l.classList.remove('entra'); void M.l.offsetWidth; M.l.classList.add('entra'); }
   function tramo1() {
     var d = demo('matriz'); if (!d) return;
     tramo = 1; M.t.textContent = 'Filtrando la Matriz';
-    M.agregar('Filtro 1 · ' + FILTROS.pe);
+    M.agregar(FILTROS.pe);
     d.filtrar(function (k, n, total) {
       if (!vivoM()) return;
-      if (k === 'm') { M.agregar('Quedan ' + n + ' de ' + total + ': baratas, rentables y con márgenes altos', 'filtrar'); return; }
-      M.agregar('Quedan ' + n + ' empresas');
+      if (k === 'm') { M.cambiar(FILTROS.m + ' · quedan ' + n + ' de ' + total, 'filtrar'); return; }
+      M.cambiar(FILTROS[k] + ' · quedan ' + n);
       var sig = k === 'pe' ? 'roic' : 'm';
-      setTimeout(function () { if (vivoM()) M.agregar('Filtro ' + NF[sig] + ' · ' + FILTROS[sig]); }, 200);
+      setTimeout(function () { if (vivoM()) M.agregar(FILTROS[sig]); }, 500);
     }, function () {
       if (!vivoM()) return;
       setTimeout(function () {
         if (!vivoM()) return;
         var t = d.lado();
-        M.agregar('Ordenadas por P/E contra su historia: la más barata, primera');
-        M.agregar('Al costado, el análisis completo de ' + (t === 'NVDA' ? 'NVIDIA' : t) + ': fair value, score por factor, P/E histórico, pares y Warren IA', 'lado');
+        M.agregar('La más barata contra su historia, ' + (t === 'NVDA' ? 'NVIDIA' : t) + ', abre su análisis al costado', 'lado');
         setTimeout(function () { if (vivoM()) { M.t.textContent = 'Tu turno'; pausa('Recorré las cinco empresas y el análisis de la derecha. Cuando quieras, seguimos.', 'Más herramientas'); } }, 1800);
       }, 900);
     });
