@@ -97,6 +97,7 @@
     else if (ruta === '/asesoria/mensajes') r = h;
     else if (ruta === '/asesoria/mensaje') { var m = { id: Date.now().toString(36), de: cr ? 'asesor' : 'cliente', texto: b.texto, ticker: (b.ticker || '').toUpperCase(), propuesta: cr && !!b.propuesta, ts: Date.now() }; h.msgs.push(m); if (cr) h.leidoA = m.ts; else h.leidoC = m.ts; r = { ok: true, hilo: h }; }
     else if (ruta === '/asesoria/responder') { var mm = h.msgs.filter(function (x) { return x.id === b.id; })[0]; if (mm && !mm.resp) { mm.resp = b.resp; mm.respTs = Date.now(); h.leidoC = Date.now(); } r = { ok: true, hilo: h }; }
+    else if (ruta === '/asesoria/perfil') { var ci = db.clientes.findIndex(function (c) { return c.email === me; }); if (ci > -1) { db.clientes[ci].test = { nivel: b.nivel, nombre: b.nombre, tol: b.tol, cap: b.cap, topes: b.topes || [], ts: Date.now() }; db.clientes[ci].perfil = b.nombre; } r = { ok: true }; }
     else if (ruta === '/asesoria/leido') { if (cr) h.leidoA = Date.now(); else h.leidoC = Date.now(); r = { ok: true }; }
     demoGuardar(db);
     return Promise.resolve(JSON.parse(JSON.stringify(r)));
@@ -116,13 +117,16 @@
   function clienteSel() { return st.clientes.filter(function (c) { return c.email === st.viendo; })[0]; }
   async function ver(email) {
     if (email === st.viendo) return;
-    if (!st.viendo) st.propia = (window._pfPositions || []).slice();
+    if (!st.viendo) { st.propia = (window._pfPositions || []).slice(); st.perfilPropio = window._qzLastProfile || null; }
     st.viendo = email; window._aspViendo = email || null; st.hilo = null;
     if (!email) {
       window._pfPositions = norm(st.propia || []); st.propia = null;
+      window._qzLastProfile = st.perfilPropio; st.perfilPropio = null; perfilCambio();
       tituloPf(''); render(); pintar(); return;
     }
     var c = clienteSel();
+    // mientras mirás su cartera, "Composición vs. su perfil" usa SU test, no el tuyo
+    window._qzLastProfile = (c && c.test && window.MiPerfil) ? window.MiPerfil.desdeCuenta(c.test) : null; perfilCambio();
     tituloPf('Cartera de ' + (c ? c.nombre : email));
     window._pfPositions = []; render(); pintar();
     try {
@@ -131,6 +135,20 @@
       window._pfPositions = norm(pf.positions || []); render(); pintarChat(false);
     } catch (e) { aviso('No se pudo traer la cartera: ' + e.message); }
     await traerHilo(true);
+  }
+  function perfilCambio() {
+    // mismo aviso que al terminar el test: Portfolio, Ratios y Pro se vuelven a pintar con el perfil que corresponde
+    window.dispatchEvent(new CustomEvent('mi:quiz-completed', { detail: window._qzLastProfile }));
+  }
+  function testTxt(c) {
+    if (!c || !c.test) return c && c.perfil ? esc(c.perfil) + ' (cargado a mano)' : 'Falta el test';
+    return esc(c.test.nombre) + ' &middot; test del ' + (window.MiPerfil ? window.MiPerfil.fecha(c.test.ts) : '');
+  }
+  // el asesorado terminó el test: queda en su cuenta con fecha
+  function guardarPerfil(r) {
+    if (st.rol !== 'cliente' || !r) return Promise.resolve(false);
+    return api('POST', '/asesoria/perfil', { nivel: r.nivel, nombre: r.name, tol: r.tol && r.tol.nivel, cap: r.cap && r.cap.nivel, topes: r.topes || [] })
+      .then(function () { if (st.cliente) st.cliente.perfil = r.name; return true; }).catch(function () { return false; });
   }
   var tGuardar = null;
   // lo llama el Portfolio en cada cambio (pfPersist / Guardar)
@@ -174,7 +192,7 @@
     var c = st.rol === 'creador' ? clienteSel() : null, h = st.hilo || hiloVacio();
     var quienSoy = st.rol === 'creador' ? 'asesor' : 'cliente';
     var cab = st.rol === 'creador'
-      ? '<span class="asp-ch__av">' + esc(ini(c && c.nombre)) + '</span><div><b>' + esc(c ? c.nombre : '') + '</b><span>' + esc(c && c.perfil ? c.perfil : 'Falta el test') + ' &middot; Comitente ' + esc((c && c.comitente) || '—') + '</span></div>'
+      ? '<span class="asp-ch__av">' + esc(ini(c && c.nombre)) + '</span><div><b>' + esc(c ? c.nombre : '') + '</b><span>' + testTxt(c) + ' &middot; Comitente ' + esc((c && c.comitente) || '—') + '</span></div>'
       : '<img class="asp-ch__av" src="assets/asesoria/ignacio.webp" alt="" width="40" height="40"><div><b>Ignacio Manfredi</b><span>Tu asesor &middot; Agente coproductor Balanz</span></div>';
     var tickers = (window._pfPositions || []).filter(function (p) { return !p.isCash; }).map(function (p) { return p.ticker; })
       .filter(function (t, i, a) { return a.indexOf(t) === i; });
@@ -226,7 +244,7 @@
   function gestion() {
     return '<div class="asp-ges"><p class="asp-ges__n">Solo estos mails pueden compartir su cartera y hablar con vos. Usá el mismo mail con el que entran a la página.</p>' +
       '<ul>' + st.clientes.map(function (c) {
-        return '<li><div><b>' + esc(c.nombre) + '</b><span>' + esc(c.email) + ' &middot; ' + esc(c.perfil || 'Falta el test') + (c.comitente ? ' &middot; Comitente ' + esc(c.comitente) : '') + '</span></div><button type="button" class="asp-ges__x" data-asp-baja="' + esc(c.email) + '">Dar de baja</button></li>';
+        return '<li><div><b>' + esc(c.nombre) + '</b><span>' + esc(c.email) + ' &middot; ' + testTxt(c) + (c.comitente ? ' &middot; Comitente ' + esc(c.comitente) : '') + '</span></div><button type="button" class="asp-ges__x" data-asp-baja="' + esc(c.email) + '">Dar de baja</button></li>';
       }).join('') + '</ul>' +
       '<form class="asp-ges__f" data-asp-alta><input name="nombre" placeholder="Nombre y apellido" required maxlength="60"><input name="email" type="email" placeholder="Mail" required>' +
       '<input name="comitente" placeholder="Comitente" inputmode="numeric" maxlength="12"><select name="perfil"><option value="">Perfil: falta el test</option>' + PERFILES.map(function (p) { return '<option>' + p + '</option>'; }).join('') + '</select>' +
@@ -333,6 +351,7 @@
     viendo: function () { return st.viendo; },
     pendientes: function () { return st.rol === 'creador' ? st.clientes.reduce(function (s, c) { return s + (c.sinLeer || 0); }, 0) : sinLeerHilo(st.hilo); },
     guardarCartera: guardarCartera,
+    guardarPerfil: guardarPerfil,
     abrir: function () {
       if (location.hash !== '#portfolio') location.hash = 'portfolio';
       setTimeout(function () { var el = st.rol === 'creador' ? slot : chat; if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120);

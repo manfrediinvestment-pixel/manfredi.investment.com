@@ -948,6 +948,7 @@ async function creadorExcluir(request, env) {
 //   ase:clientes        -> [{ email, nombre, comitente, perfil, desde }]
 //   ase:pf:<email>      -> { positions, ts, por }   cartera real del asesorado
 //   ase:msg:<email>     -> { msgs: [...], leidoA, leidoC }   charla asesor <-> asesorado
+//   ase:test:<email>    -> [{ nivel, nombre, tol, cap, topes, ts }]   historial del test de perfil (constancia)
 // La identidad sale del ID token de Firebase; el cliente solo puede tocar lo suyo.
 const ASE_MAX_MSGS = 500, ASE_MAX_POS = 200;
 async function aseClientes(env) { try { return JSON.parse((await env.MEMBERS.get('ase:clientes')) || '[]'); } catch (e) { return []; } }
@@ -1021,6 +1022,20 @@ async function asesoria(request, env, path, url) {
         m.resp = body.resp === 'ok' ? 'ok' : 'hablar'; m.respTs = Date.now(); h.leidoC = Date.now();
         await env.MEMBERS.put('ase:msg:' + quien, JSON.stringify(h));
         return json({ ok: true, hilo: h });
+    }
+    if (path === '/asesoria/perfil' && request.method === 'POST') {
+        if (creador) return json({ error: 'El test lo hace el asesorado' }, 403);
+        const nivel = Number(body.nivel);
+        if (![0, 1, 2].includes(nivel)) return json({ error: 'Perfil inválido' }, 400);
+        const nv = n => [0, 1, 2].includes(Number(n)) ? Number(n) : null;
+        const test = { nivel, nombre: ['Conservador', 'Moderado', 'Agresivo'][nivel], tol: nv(body.tol), cap: nv(body.cap),
+            topes: (Array.isArray(body.topes) ? body.topes : []).slice(0, 8).map(x => aseTxt(x, 200)), ts: Date.now() };
+        const i = clientes.findIndex(c => c.email === quien);
+        clientes[i] = { ...clientes[i], perfil: test.nombre, test };
+        await env.MEMBERS.put('ase:clientes', JSON.stringify(clientes));
+        let hist = []; try { hist = JSON.parse((await env.MEMBERS.get('ase:test:' + quien)) || '[]'); } catch (e) {}
+        hist.push(test); await env.MEMBERS.put('ase:test:' + quien, JSON.stringify(hist.slice(-20)));
+        return json({ ok: true, test });
     }
     if (path === '/asesoria/leido' && request.method === 'POST') {
         const h = await aseHilo(env, quien);
