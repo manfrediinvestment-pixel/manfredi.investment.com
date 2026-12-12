@@ -15,7 +15,7 @@
   var NS = 'http://www.w3.org/2000/svg';
   // WhatsApp de Ignacio en formato internacional sin "+" ni espacios (ej. 5493411234567).
   // Vacío = los botones de WhatsApp quedan ocultos.
-  var WA_NUM = '5493416547126';
+  var WA_NUM = '5493413365233';
   // Link de Balanz de Ignacio para abrir una cuenta nueva con él como asesor (vacío = lleva al formulario).
   // Para asignarlo en una cuenta existente se usa el formulario corto de la tarjeta (mail + comitente).
   var BZ_ABRIR = 'https://balanz.com/abrir-cuenta-2.aspx?reference=ifa6596@balanz.work';
