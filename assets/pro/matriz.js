@@ -480,7 +480,7 @@
   function cnt(n) { q$('.mz-cnt').innerHTML = '<b>' + n + '</b><span>' + (n === D.length ? 'activos' : 'de ' + D.length + ' activos') + '</span>'; }
   function esqueleto() {
     box.innerHTML = '<div class="mz">' +
-      '<header class="mz-hero"><div><h2 class="mz-title">Matriz <em>Manfredi</em></h2><p class="mz-lead">' + D.length + ' empresas, en dólares y en una sola tabla.</p></div>' +
+      '<header class="mz-hero"><div><h2 class="mz-title">Matriz Manfredi</h2><p class="mz-lead">' + D.length + ' empresas, en dólares y en una sola tabla.</p></div>' +
         '<div class="mz-ref"><span>CCL <b>' + fmt(st.ccl || st.d.ccl, 0) + '</b></span><span>Riesgo país <b>' + fmt(st.d.rp, 0) + ' pb</b></span><span>Balances al <b>' + fecha(st.d.act) + '</b></span></div></header>' +
       '<div class="mz-app">' +
         '<div class="mz-bar">' +
@@ -579,7 +579,7 @@
   /* ---------- cartel de "próximamente" (sitio real) ---------- */
   function pendiente() {
     var filas = [['AAPL', '31,2x', '92%', '+15%'], ['MSFT', '24,9x', '29%', '+16%'], ['NVDA', '16,5x', '81%', '+83%'], ['GOOGL', '14,9x', '23%', '+22%'], ['META', '22,6x', '23%', '+26%'], ['KO', '24,1x', '41%', '+3%']];
-    box.innerHTML = '<div class="mz mz-pend"><header class="mz-hero"><div><h2 class="mz-title">Matriz <em>Manfredi</em></h2>' +
+    box.innerHTML = '<div class="mz mz-pend"><header class="mz-hero"><div><h2 class="mz-title">Matriz Manfredi</h2>' +
       '<p class="mz-lead">Las empresas que analizamos, con todos sus números en una sola tabla y en dólares.</p></div></header>' +
       '<div class="mz-app mz-wall"><div class="mz-wall-fondo" aria-hidden="true"><table class="mz-t"><tbody>' +
         filas.map(function (f) { return '<tr><th><div class="mz-tk"><span class="mz-lg"></span><div><b>' + f[0] + '</b><small>Big Tech</small></div></div></th><td><span class="mz-v">' + f[1] + '</span></td><td><span class="mz-v">' + f[2] + '</span></td><td><span class="mz-v">' + f[3] + '</span></td><td><span class="mz-v">—</span></td><td><span class="mz-v">—</span></td></tr>'; }).join('') +
