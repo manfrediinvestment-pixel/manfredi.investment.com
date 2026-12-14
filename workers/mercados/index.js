@@ -536,8 +536,95 @@ async function fetchCripto() {
   }));
 }
 
-// ─── Merval: ArgentinaDatos → Finnhub → Yahoo ─────────────────────────────
-async function fetchMerval(finnhubKey) {
+// ─── Índices de BYMA (MSCI Merval y MSCI BYMA General) ───────────────────
+// Desde fines de 2026 BYMA publica los índices MSCI (el Merval clásico dejó de
+// salir en ArgentinaDatos y Yahoo ^MERV quedó congelado). "price" es el valor
+// en vivo y "variation" la variación contra el cierre anterior (fracción).
+async function fetchBymaIndices() {
+  try {
+    const resp = await fetch('https://open.bymadata.com.ar/vanoms-be-core/rest/api/bymadata/free/index-price', {
+      method: 'POST',
+      headers: { 'User-Agent': 'Mozilla/5.0', 'Content-Type': 'application/json' },
+      body: '{}',
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!resp.ok) return {};
+    const j = await resp.json();
+    const out = {};
+    for (const r of (j?.data || [])) {
+      const price = r.price || r.trade || null;
+      const prev = r.previousClosingPrice || null;
+      const change = typeof r.variation === 'number' ? r.variation * 100 : (price && prev ? (price / prev - 1) * 100 : null);
+      if (price) out[r.symbol] = { price, change };
+    }
+    return out;
+  } catch (e) {
+    console.error('[mercados] BYMA índices:', e.message);
+    return {};
+  }
+}
+
+// ─── Índices del mundo (pestaña "Índices" de Mercados) ────────────────────
+// Un solo pedido a Yahoo /v8/finance/spark trae todos (sin crumb), así no se
+// suman ~20 subrequests al build. Los de Argentina salen de BYMA.
+const INDICES_MUNDO = [
+  // [símbolo propio, nombre, grupo, símbolo Yahoo, bandera (flagcdn)]
+  ['SP500',     'S&P 500',              'EE.UU.',          '^GSPC',     'us'],
+  ['NASDAQ',    'Nasdaq 100',           'EE.UU.',          '^NDX',      'us'],
+  ['NASDAQCOMP','Nasdaq Composite',     'EE.UU.',          '^IXIC',     'us'],
+  ['DOW',       'Dow Jones',            'EE.UU.',          '^DJI',      'us'],
+  ['RUSSELL',   'Russell 2000',         'EE.UU.',          '^RUT',      'us'],
+  ['VIX',       'VIX (volatilidad)',    'EE.UU.',          '^VIX',      'us'],
+  ['DXY',       'Índice dólar (DXY)',   'EE.UU.',          'DX-Y.NYB',  'us'],
+  ['BOVESPA',   'Bovespa',              'Latinoamérica',   '^BVSP',     'br'],
+  ['IPC',       'S&P/BMV IPC',          'Latinoamérica',   '^MXX',      'mx'],
+  ['STOXX50',   'Euro Stoxx 50',        'Europa',          '^STOXX50E', 'eu'],
+  ['DAX',       'DAX',                  'Europa',          '^GDAXI',    'de'],
+  ['FTSE',      'FTSE 100',             'Europa',          '^FTSE',     'gb'],
+  ['CAC',       'CAC 40',               'Europa',          '^FCHI',     'fr'],
+  ['IBEX',      'IBEX 35',              'Europa',          '^IBEX',     'es'],
+  ['NIKKEI',    'Nikkei 225',           'Asia',            '^N225',     'jp'],
+  ['HANGSENG',  'Hang Seng',            'Asia',            '^HSI',      'hk'],
+  ['SHANGHAI',  'Shanghai Composite',   'Asia',            '000001.SS', 'cn'],
+  ['NIFTY',     'Nifty 50',             'Asia',            '^NSEI',     'in'],
+];
+const INDICES_YAHOO = Object.fromEntries(INDICES_MUNDO.map(r => [r[0], r[3]]));
+const flagUrl = (cc) => `https://flagcdn.com/w80/${cc}.png`;
+
+async function fetchIndices(bymaIdx) {
+  let spark = {};
+  try {
+    const syms = INDICES_MUNDO.map(r => encodeURIComponent(r[3])).join(',');
+    const resp = await fetch(`https://query1.finance.yahoo.com/v8/finance/spark?symbols=${syms}&range=5d&interval=1d`, {
+      headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(10000),
+    });
+    if (resp.ok) spark = await resp.json();
+  } catch (e) { console.error('[mercados] índices/Yahoo spark:', e.message); }
+
+  const ar = [
+    ['MMSCI', 'MSCI Merval'],
+    ['GMSCI', 'MSCI BYMA General'],
+  ].map(([sym, name]) => ({
+    symbol: sym, name, grupo: 'Argentina', logo: flagUrl('ar'),
+    price: bymaIdx[sym]?.price ?? null, change: bymaIdx[sym]?.change ?? null, volume: 0,
+  }));
+
+  const mundo = INDICES_MUNDO.map(([sym, name, grupo, ySym, cc]) => {
+    const s = spark?.[ySym];
+    const closes = (s?.close || []).filter(v => v != null);
+    const price = closes.length ? closes[closes.length - 1] : (s?.fulldayPrice ?? null);
+    let change = null;
+    if (closes.length >= 2) change = (closes[closes.length - 1] / closes[closes.length - 2] - 1) * 100;
+    else if (typeof s?.fulldayChangePercent === 'number') change = s.fulldayChangePercent;
+    return { symbol: sym, name, grupo, logo: flagUrl(cc), price, change, volume: 0 };
+  }).filter(i => i.price != null); // si Yahoo no trae uno, no se muestra vacío
+
+  return [...ar.filter(i => i.price != null), ...mundo];
+}
+
+// ─── Merval: BYMA (MSCI Merval) → ArgentinaDatos → Finnhub → Yahoo ────────
+async function fetchMerval(finnhubKey, bymaIdx) {
+  if (bymaIdx?.MMSCI?.price) return { price: bymaIdx.MMSCI.price, change: bymaIdx.MMSCI.change, spark: [] };
   try {
     const res = await fetch('https://api.argentinadatos.com/v1/cotizaciones/indices/merval', { signal: AbortSignal.timeout(8000) });
     if (res.ok) {
@@ -668,6 +755,7 @@ async function fetchHistoricalPoints(category, symbol, n = 30) {
     return fetchYahooPoints(ySymbol, n);
   }
   if (category === 'cripto') return fetchKrakenPoints(symbol, n);
+  if (category === 'indices' && INDICES_YAHOO[symbol]) return fetchYahooPoints(INDICES_YAHOO[symbol], n);
   if (category === 'dolares') return fetchDolarPoints(symbol.toLowerCase(), n);
   throw new Error('Categoría desconocida');
 }
@@ -696,7 +784,7 @@ async function buildPayload(env) {
   const [
     argStocksRaw, argCedearsRaw, usaStocksRaw, usaAdrsRaw, argBondsRaw,
     cripto, commodities, dolares, divisas,
-    oro, spx, ndx, merval, sparks,
+    oro, spx, ndx, mervalEIndices, sparks,
   ] = await Promise.all([
     fetchD912('arg_stocks'),
     fetchD912('arg_cedears'),
@@ -710,9 +798,10 @@ async function buildPayload(env) {
     fetchTwelveData('XAU/USD', twelveDataKey),
     fetchFinnhub('SPY', finnhubKey),
     fetchFinnhub('QQQ', finnhubKey),
-    fetchMerval(finnhubKey),
+    fetchBymaIndices().then(async (bymaIdx) => [await fetchMerval(finnhubKey, bymaIdx), await fetchIndices(bymaIdx)]),
     fetchFeaturedSparks(),
   ]);
+  const [merval, indices] = mervalEIndices;
 
   const wti = commodities.find(c => c.symbol === 'WTI');
   const btc = cripto.find(r => r.symbol === 'BTC') || null;
@@ -783,6 +872,7 @@ async function buildPayload(env) {
     cripto:      { currency: 'USD', total: cripto.length,        items: cripto },
     commodities: { currency: 'USD', total: commodities.length,   items: commodities },
     dolares:     { currency: 'ARS', total: dolares.length + divisas.length, items: [...dolares, ...divisas] },
+    indices:     { currency: 'PTS', total: indices.length,       items: indices },
   };
 
   return { updated: new Date().toISOString(), featured, categorias };
@@ -986,7 +1076,8 @@ async function fetchSerie(category, symbol, tf) {
   if (category === 'cripto') return serieKraken(symbol, tf);
   // índices (para los carteles de arriba de Mercados)
   if (category === 'indices') {
-    const y = { MERVAL: '^MERV', SP500: '^GSPC', NASDAQ: '^NDX', DOW: '^DJI' }[symbol];
+    if (symbol === 'MMSCI' || symbol === 'GMSCI') throw new Error('Todavía no hay histórico público de los índices MSCI de BYMA');
+    const y = { MERVAL: '^MERV', ...INDICES_YAHOO }[symbol];
     if (!y) throw new Error('Índice desconocido');
     return serieYahoo(y, tf);
   }

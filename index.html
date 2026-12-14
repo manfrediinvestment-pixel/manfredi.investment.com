@@ -63,7 +63,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
   <!-- Mercados · diseño Terminal: gráfico con TradingView Lightweight Charts (v5) -->
-  <link rel="stylesheet" href="assets/mercados/terminal.css?v=20261206h" />
+  <link rel="stylesheet" href="assets/mercados/terminal.css?v=20261214a" />
 <link rel="stylesheet" href="assets/pulso/pulso.css?v=20261206h" />
 <link rel="stylesheet" href="assets/comunidad/wa.css?v=20261206h" />
 <link rel="stylesheet" href="assets/home/lo-ultimo.css?v=20261206h" />
@@ -130,7 +130,7 @@
   <script defer src="assets/tema/tema.js?v=20261209g2"></script>
   <!-- Acabado: gráficos, letra y movimiento con la terminación de la bienvenida (assets/acabado) -->
   <script defer src="assets/acabado/acabado.js?v=20261127c"></script>
-  <script src="assets/mercados/terminal.js?v=20261206h"></script>
+  <script src="assets/mercados/terminal.js?v=20261214a"></script>
   <style>
     /* âââ RESET & BASE âââââââââââââââââââââââââââââââââââââââââââ */ 
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -11990,6 +11990,9 @@
     }
   }
 
+  // US$ para dólares, $ para pesos y nada para los índices (van en puntos)
+  function mktUnit(currency) { return currency === 'USD' ? 'US$ ' : currency === 'PTS' ? '' : '$ '; }
+
   function mktFmtPrice(price, unit) {
     if (price == null) return '&mdash;';
     const n = Number(price);
@@ -12131,7 +12134,7 @@
       `<div class="mt-card mt-card--dolar"><div class="mt-c-top"><span>Dólar</span><a class="mt-c-src mt-c-link" href="/dolar-hoy">Dólar hoy y brechas</a></div><div class="mt-dls">${dolar('BOLSA', 'MEP')}${dolar('CONTADOCONLIQUI', 'CCL')}${dolar('BLUE', 'Blue')}${dolar('OFICIAL', 'Oficial')}</div></div>` +
       // Merval: si el dato en vivo no llega, el último cierre de su serie; si tampoco hay serie, el cuadro no se muestra (nunca un "—")
       (fe.merval && fe.merval.price != null
-        ? card('', 'Merval', Math.round(fe.merval.price).toLocaleString('es-AR'), fe.merval.change, mktSpark(merv, fe.merval.change))
+        ? card('', 'MSCI Merval', Math.round(fe.merval.price).toLocaleString('es-AR'), fe.merval.change, mktSpark(merv, fe.merval.change))
         : (merv && merv.length ? card('', 'Merval', Math.round(merv[merv.length - 1]).toLocaleString('es-AR'), mktVarSerie(merv), mktSpark(merv, mktVarSerie(merv))) : '')) +
       // el riesgo país baja = bueno: la línea y la píldora usan el signo invertido
       card('mt-card--rp', 'Riesgo país', rpVal != null ? Math.round(rpVal).toLocaleString('es-AR') + ' pb' : '—', rpChg == null ? null : -rpChg, mktSpark(rp && rp.map(v => -v), rpChg == null ? null : -rpChg), rpChg == null ? '' : (rpChg > 0 ? '+' : '−') + Math.abs(Math.round(rpChg)) + ' pb') +
@@ -12141,6 +12144,7 @@
   }
 
   const MKT_CATEGORIES = [
+    { key: 'indices',     label: 'Índices' },
     { key: 'arg_stocks',  label: 'Acciones AR' },
     { key: 'arg_cedears', label: 'CEDEARs' },
     { key: 'usa_stocks',  label: 'Acciones USA' },
@@ -12260,14 +12264,16 @@
   }
   function mktRowHTML(item, currency, category, opts) {
     const { text, cls } = mktFmtChange(item.change);
-    const unit = currency === 'USD' ? 'US$ ' : '$ ';
+    const unit = mktUnit(currency);
     const name = (item.name && item.name !== item.symbol) ? item.name : '';
     const isFav = mktIsFavorite(item.symbol);
     const badge = (opts && opts.showBadge) ? `<span class="mr-fav-badge">${mktCategoryLabel(category)}</span>` : '';
     return `
       <div class="mkt-row" data-symbol="${item.symbol}" data-category="${category}" data-currency="${currency}">
         <button type="button" class="mkt-star-btn${isFav ? ' on' : ''}" data-symbol="${item.symbol}" data-category="${category}" aria-label="${isFav ? 'Quitar de favoritos' : 'Agregar a favoritos'}">${mktStarIcon(isFav)}</button>
-        <div class="mr-name-wrap">${mktLogoHTML(item)}<span class="mr-tx"><span class="mr-ticker">${item.symbol}</span>${name || badge ? `<span class="mr-name">${name}${badge}</span>` : ''}</span></div>
+        <div class="mr-name-wrap">${mktLogoHTML(item)}<span class="mr-tx">${category === 'indices'
+          ? `<span class="mr-ticker">${pfEsc(item.name || item.symbol)}</span>${badge ? `<span class="mr-name">${badge}</span>` : ''}`
+          : `<span class="mr-ticker">${item.symbol}</span>${name || badge ? `<span class="mr-name">${name}${badge}</span>` : ''}`}</span></div>
         <div class="mr-price">${mktFmtPrice(item.price, unit)}</div>
         <div class="mr-chg ${cls}"><i class="mt-chip ${cls === 'pos' ? 'up' : cls === 'neg' ? 'dn' : ''}">${text.replace('&#9650; ', '').replace('&#9660; ', '−').replace('.', ',')}</i></div>
         <div class="mr-vol mt-hide-s">${item.volume ? mktFmtVol(item.volume) : '&mdash;'}</div>
@@ -12554,14 +12560,21 @@
       const vistos = new Set(lista.map(i => i.symbol));
       lista = lista.concat(MERCADOS.categorias.usa_adrs.items.filter(i => !vistos.has(i.symbol)).map(i => Object.assign({}, i, { _cat: 'usa_adrs' })));
     }
-    const items = mktShowingAll ? lista : lista.slice(0, 10);
-    body.innerHTML = items.map(item => mktRowHTML(item, cat.currency, item._cat || mktActiveCategory)).join('');
+    // Índices: son pocos, van todos y agrupados por región (Argentina, EE.UU., …)
+    const esIndices = mktActiveCategory === 'indices';
+    const items = (mktShowingAll || esIndices) ? lista : lista.slice(0, 10);
+    let grupoPrev = null;
+    body.innerHTML = items.map(item => {
+      let h = '';
+      if (esIndices && item.grupo && item.grupo !== grupoPrev) { grupoPrev = item.grupo; h = `<div class="mkt-grp">${pfEsc(item.grupo)}</div>`; }
+      return h + mktRowHTML(item, cat.currency, item._cat || mktActiveCategory);
+    }).join('');
     if (window.mktDetail && !window.mktDetail.current() && items[0] && window.matchMedia('(min-width: 1001px)').matches) {
       openAssetModal._auto = true;
-      openAssetModal(items.find(i => i.symbol === 'GGAL') || items[0], mktActiveCategory, cat.currency);
+      openAssetModal(items.find(i => i.symbol === 'GGAL' || i.symbol === 'SP500') || items[0], mktActiveCategory, cat.currency);
       openAssetModal._auto = false;
     } else if (window.mktDetail) window.mktDetail.mark();
-    const remaining = lista.length - 10;
+    const remaining = esIndices ? 0 : lista.length - 10;
     if (btn) {
       if (!mktShowingAll && remaining > 0) {
         btn.hidden = false;
@@ -12668,7 +12681,7 @@
         item, category, currency,
         logoHTML: mktLogoHTML(item, 'mt-d-logo'),
         label: mktCategoryLabel(category),
-        priceHTML: mktFmtPrice(item.price, currency === 'USD' ? 'US$ ' : '$ '),
+        priceHTML: mktFmtPrice(item.price, mktUnit(currency)),
         change: item.change,
         volume: item.volume,
         traer: !openAssetModal._auto,
@@ -12678,7 +12691,7 @@
     const overlay = document.getElementById('mktModalOverlay');
     if (!overlay || !item) return;
     const { text, cls } = mktFmtChange(item.change);
-    const unit = currency === 'USD' ? 'US$ ' : '$ ';
+    const unit = mktUnit(currency);
     document.getElementById('mktModalLogoWrap').innerHTML = mktLogoHTML(item, 'mkt-modal-logo');
     document.getElementById('mktModalTicker').textContent = item.symbol + ' · ' + mktCategoryLabel(category);
     document.getElementById('mktModalName').textContent = (item.name && item.name !== item.symbol) ? item.name : item.symbol;
@@ -12689,7 +12702,7 @@
     document.getElementById('mktModalRange').textContent = '';
     document.getElementById('mktModalVol').textContent = item.volume ? Number(item.volume).toLocaleString('es-AR', { maximumFractionDigits: 0 }) : '—';
     document.getElementById('mktModalCat').textContent = mktCategoryLabel(category);
-    document.getElementById('mktModalCurrency').textContent = currency === 'USD' ? 'USD' : 'ARS';
+    document.getElementById('mktModalCurrency').textContent = currency === 'USD' ? 'USD' : currency === 'PTS' ? 'Puntos' : 'ARS';
     document.getElementById('mktModalChart').innerHTML = '<div class="mkt-modal-loading">Cargando gráfico&hellip;</div>';
     overlay.classList.add('open');
     document.body.style.overflow = 'hidden';

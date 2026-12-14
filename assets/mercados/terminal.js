@@ -24,7 +24,7 @@
   function num(v, d) { return Number(v).toLocaleString('es-AR', { minimumFractionDigits: d, maximumFractionDigits: d }); }
   function pct(v, d) { if (v == null || isNaN(v)) return '—'; d = d == null ? 2 : d; return (v > 0 ? '+' : v < 0 ? '−' : '') + num(Math.abs(v), d) + '%'; }
   function cls(v) { return v > 0 ? 'up' : v < 0 ? 'dn' : ''; }
-  function precio(v, usd) { if (v == null || isNaN(v)) return '—'; var d = Math.abs(v) >= 1000 ? 0 : 2; return (usd ? 'US$ ' : '$ ') + num(v, d); }
+  function precio(v, usd) { if (v == null || isNaN(v)) return '—'; var d = Math.abs(v) >= 1000 ? 0 : 2; return (usd === 'pts' ? '' : usd ? 'US$ ' : '$ ') + num(v, d); }
   function vol(n) { n = Number(n) || 0; if (!n) return '—'; if (n >= 1e12) return (n / 1e12).toFixed(1).replace('.', ',') + ' billones'; if (n >= 1e9) return (n / 1e9).toFixed(1).replace('.', ',') + ' mil M'; if (n >= 1e6) return (n / 1e6).toFixed(1).replace('.', ',') + ' M'; if (n >= 1e3) return (n / 1e3).toFixed(1).replace('.', ',') + ' mil'; return Math.round(n).toLocaleString('es-AR'); }
   function esCel() { return window.matchMedia('(max-width: 1000px)').matches; }
   function sinMov() { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
@@ -72,7 +72,7 @@
       });
   }
   function kpis(pts, o) {
-    var usd = o.currency === 'USD';
+    var usd = o.currency === 'PTS' ? 'pts' : o.currency === 'USD'; // índices: en puntos
     var hi = Math.max.apply(null, pts.map(function (x) { return x.h; })), lo = Math.min.apply(null, pts.map(function (x) { return x.l; }));
     var k = [['Máximo', precio(hi, usd)], ['Mínimo', precio(lo, usd)]];
     if (pts.some(function (p) { return p.v > 0; })) k.push(['Volumen promedio', vol(pts.reduce(function (t, x) { return t + x.v; }, 0) / pts.length)], ['Volumen hoy', vol(o.volume)]);
@@ -97,7 +97,7 @@
       handleScale: { mouseWheel: !!grande, pinch: true, axisPressedMouseMove: true },
       handleScroll: { mouseWheel: !!grande, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false }
     });
-    var fmtP = function (p) { return (usd ? 'US$ ' : '$ ') + Number(p).toLocaleString('es-AR', { maximumFractionDigits: Math.abs(p) >= 1000 ? 0 : 2 }); };
+    var fmtP = function (p) { return (usd === 'pts' ? '' : usd ? 'US$ ' : '$ ') + Number(p).toLocaleString('es-AR', { maximumFractionDigits: Math.abs(p) >= 1000 ? 0 : 2 }); };
     var fmt = { type: 'custom', minMove: 0.01, formatter: fmtP };
     // la línea toma verde o rojo según cómo le fue al activo en el período elegido (se pinta en datos())
     var area = ch.addSeries(LC.AreaSeries, { priceFormat: fmt, lineWidth: 1.6, crosshairMarkerBorderColor: '#060d19', crosshairMarkerRadius: 4 }, 0);
@@ -403,7 +403,7 @@
     if (!panel) return;
     st.cur = o;
     if (SIN_INTRADIARIO[o.category] && st.tf === '1D') st.tf = '1M';
-    var usd = o.currency === 'USD';
+    var usd = o.currency === 'PTS' ? 'pts' : o.currency === 'USD'; // índices: en puntos
     panel.innerHTML =
       '<button type="button" class="mt-d-close" aria-label="Cerrar">&times;</button>' +
       '<div class="mt-d-top"><div class="mt-d-id">' + cabecera(o, 'mtVar') + '</div>' +
@@ -516,7 +516,7 @@
         setTimeout(function () { if (Date.now() - X.borrarArmado >= 3000) { b.textContent = 'Todo'; b.classList.remove('arm'); } }, 3100);
       });
 
-      X.g = crearGrafico($('mtxChart'), o.currency === 'USD', true);
+      X.g = crearGrafico($('mtxChart'), o.currency === 'PTS' ? 'pts' : o.currency === 'USD', true);
       X.g.modo(X.modo); X.g.volumen(X.vol); X.g.cuadricula(X.grid);
       MM.forEach(function (m) { X.g.media(m[0], !!X.mm[m[0]]); });
       X.dib = Dibujos($('mtxBox'), X.g, true, estado);
