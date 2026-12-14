@@ -630,3 +630,51 @@
 .mz .mz-fl.us { background:rgba(244,241,234,.1); color:var(--mz-w); }
 .mz .mz-fl.sin { border-color:var(--mz-wl); color:var(--mz-w); }
 .mz .mz-sc[data-sec=""][aria-pressed="true"] span, .mz .mz-sc[aria-pressed="true"]:not([data-sec=""]) span { color:#0b0b0d; opacity:.55; }
+
+/* ---------- 14-dic (3): terminaciones — vidrio suave en los botones; Activos baratos y Armar filtro en perla con brillo ---------- */
+.mz .mz-lens, .mz .mz-sc, .mz .mz-fbtn, .mz .mz-favb {
+  background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.02));
+  border-color:rgba(244,241,234,.16);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09), 0 1px 2px rgba(0,0,0,.35);
+  transition:border-color .18s, background .18s, transform .18s, box-shadow .18s; }
+.mz .mz-lens:hover, .mz .mz-sc:hover, .mz .mz-fbtn:hover, .mz .mz-favb:hover {
+  background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.035)); border-color:rgba(244,241,234,.34); transform:translateY(-1px); }
+.mz .mz-lens:active, .mz .mz-sc:active, .mz .mz-fbtn:active, .mz .mz-favb:active { transform:translateY(0); }
+/* elegido: blanco con volumen */
+.mz .mz-lens[aria-pressed="true"], .mz .mz-sc[aria-pressed="true"], .mz .mz-sc[data-sec=""][aria-pressed="true"],
+.mz .mz-sc[aria-pressed="true"]:not([data-sec=""]), .mz .mz-fbtn[aria-expanded="true"], .mz .mz-favb[aria-pressed="true"] {
+  background:linear-gradient(180deg,#ffffff,#e4e1da); border-color:#fff; color:#0b0b0d;
+  box-shadow:inset 0 1px 0 #fff, inset 0 -1px 0 rgba(0,0,0,.12), 0 6px 16px -6px rgba(255,255,255,.28); }
+.mz .mz-seg button[aria-pressed="true"] { background:linear-gradient(180deg,#ffffff,#e4e1da); box-shadow:inset 0 1px 0 #fff, 0 4px 12px -6px rgba(255,255,255,.3); }
+
+/* Activos baratos y Armar filtro: perla con un brillo que pasa, para que se distingan del resto */
+.mz .mz-cheap, .mz .mz-warren button {
+  position:relative; overflow:hidden; border:0; color:#0b0b0d; font-weight:600;
+  background:linear-gradient(135deg,#ffffff 0%,#ecebe8 40%,#cfcdc8 62%,#ffffff 100%);
+  box-shadow:inset 0 1px 0 #fff, inset 0 -1px 0 rgba(30,40,60,.18), 0 0 0 1px rgba(255,255,255,.35), 0 8px 26px -6px rgba(255,255,255,.35);
+  transition:transform .18s, box-shadow .18s; }
+.mz .mz-cheap::after, .mz .mz-warren button::after {
+  content:''; display:block; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.95) 50%,transparent 65%);
+  transform:translateX(-120%); animation:mz-perla 4.2s ease-in-out infinite; }
+@keyframes mz-perla { 0%,55% { transform:translateX(-120%); } 85%,100% { transform:translateX(120%); } }
+.mz .mz-cheap:hover, .mz .mz-warren button:hover { transform:translateY(-1px); box-shadow:inset 0 1px 0 #fff, inset 0 -1px 0 rgba(30,40,60,.18), 0 0 0 1px rgba(255,255,255,.55), 0 12px 30px -8px rgba(190,210,240,.6); }
+.mz .mz-cheap[aria-pressed="true"] { box-shadow:inset 0 1px 0 #fff, 0 0 0 2px #0b0b0d, 0 0 0 3.5px #fff, 0 10px 28px -8px rgba(190,210,240,.6); }
+.mz .mz-cheap svg, .mz .mz-cheap .mz-lk, .mz .mz-warren button .mz-lk { stroke:#0b0b0d; }
+.mz .mz-cheap .mz-soc, .mz .mz-warren button .mz-soc { border-color:rgba(11,11,13,.35); color:#0b0b0d; opacity:.8; }
+.mz .mz-cheap .n { color:#0b0b0d; opacity:.6; }
+@media (prefers-reduced-motion:reduce) { .mz .mz-cheap::after, .mz .mz-warren button::after { animation:none; display:none; } }
+.mz .mz-warren input::placeholder { color:rgba(244,241,234,.75); }
+/* el blanco lleno queda SOLO para Activos baratos y Armar filtro: lo elegido pasa a contorno blanco marcado */
+.mz .mz-lens[aria-pressed="true"], .mz .mz-sc[aria-pressed="true"], .mz .mz-sc[data-sec=""][aria-pressed="true"],
+.mz .mz-sc[aria-pressed="true"]:not([data-sec=""]), .mz .mz-fbtn[aria-expanded="true"], .mz .mz-favb[aria-pressed="true"] {
+  background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.08)); border-color:#fff; color:#fff;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25), 0 0 0 1px rgba(255,255,255,.25), 0 4px 14px -6px rgba(255,255,255,.3); }
+.mz .mz-sc[data-sec=""][aria-pressed="true"] span, .mz .mz-sc[aria-pressed="true"]:not([data-sec=""]) span { color:#fff; opacity:.7; }
+.mz .mz-seg button[aria-pressed="true"] { background:rgba(255,255,255,.16); color:#fff; box-shadow:inset 0 1px 0 rgba(255,255,255,.2), 0 0 0 1px rgba(255,255,255,.5); }
+/* aro con brillo que gira alrededor de los dos botones destacados */
+.mz .mz-cheap, .mz .mz-warren button { isolation:isolate; }
+.mz .mz-cheap::before, .mz .mz-warren button::before { content:''; position:absolute; inset:-2px; z-index:-1; border-radius:inherit;
+  background:conic-gradient(from var(--mz-ang,0deg),rgba(255,255,255,.1),#fff 12%,rgba(255,255,255,.1) 28%,rgba(255,255,255,.1)); animation:mz-aro 5s linear infinite; }
+@property --mz-ang { syntax:'<angle>'; initial-value:0deg; inherits:false; }
+@keyframes mz-aro { to { --mz-ang:360deg; } }
