@@ -579,30 +579,54 @@
 }
 @keyframes mz-det-in { from { transform:translateX(24px); opacity:0; } to { transform:none; opacity:1; } }
 
-/* ---------- 14-dic (2): título, bajada, lentes y sectores más finos ---------- */
-/* título de un solo color, sin brillo; bajada en letra de texto; datos del día como una línea tranquila */
-.mz .mz-hero { align-items:flex-end; padding-bottom:26px; border-bottom:1px solid var(--mz-line2); margin-bottom:22px; }
-.mz .mz-title { font:400 clamp(34px,3.3vw,44px)/1.05 var(--mz-serif); letter-spacing:-.025em; color:var(--mz-cream); }
-.mz .mz-lead { margin-top:10px; font:400 15px/1.5 var(--mz-sans); color:var(--mz-soft); letter-spacing:.005em; }
-.mz .mz-ref { gap:0; font:400 13px var(--mz-sans); color:var(--mz-soft); }
-.mz .mz-ref span + span::before { content:''; display:inline-block; width:3px; height:3px; border-radius:50%; background:var(--mz-ch); opacity:.6; vertical-align:middle; margin:0 12px 2px; }
-.mz .mz-ref b { font-weight:500; color:var(--mz-cream); font-variant-numeric:tabular-nums; }
+/* ---------- 14-dic (2): blanco y simple — sin dorado ni cursivas arriba, botones con contorno claro ---------- */
+.mz { --mz-w:#f4f1ea; --mz-wl:rgba(244,241,234,.22); --mz-wh:rgba(244,241,234,.55); }
+.mz .mz-hero { padding-bottom:20px; }
+.mz .mz-title { font:400 clamp(34px,3.3vw,44px)/1.05 var(--mz-serif); letter-spacing:-.025em; color:var(--mz-w); }
 
-/* lentes: texto en cursiva fina, sin caja; la elegida lleva un subrayado dorado */
-.mz .mz-lenses { gap:22px; }
-.mz .mz-lens { padding:6px 0; border:0; border-radius:0; background:none; font:italic 400 16.5px var(--mz-serif); color:var(--mz-soft);
-  box-shadow:inset 0 -1px 0 transparent; transition:color .2s, box-shadow .2s; }
-.mz .mz-lens:hover { color:var(--mz-cream); box-shadow:inset 0 -1px 0 rgba(233,211,160,.35); }
-.mz .mz-lens[aria-pressed="true"] { background:none; color:var(--mz-cream); box-shadow:inset 0 -1.5px 0 var(--mz-ch); }
-.mz .mz-lens .mz-lk { width:11px; height:11px; opacity:.7; }
-.mz .mz-lens[aria-pressed="true"] .mz-lk { stroke:var(--mz-ch); }
-
-/* sectores: pastillas chicas sin borde; el número va suave al lado; la elegida, crema llena */
-.mz .mz-secs { gap:6px; }
-.mz .mz-sc { padding:5px 11px; border:0; background:rgba(255,255,255,.035); font:500 12.5px var(--mz-sans); color:var(--mz-soft); transition:background .2s,color .2s; }
-.mz .mz-sc:hover { background:rgba(255,255,255,.07); color:var(--mz-cream); }
-.mz .mz-sc span { font:500 11px var(--mz-sans); color:var(--mz-ch); opacity:.75; font-variant-numeric:tabular-nums; }
-.mz .mz-sc[aria-pressed="true"]:not([data-sec=""]), .mz .mz-sc[data-sec=""][aria-pressed="true"] { background:var(--mz-cream); color:#0b0b0d; box-shadow:none; border:0; }
-.mz .mz-sc[aria-pressed="true"] span, .mz .mz-sc[data-sec=""][aria-pressed="true"] span { color:rgba(11,11,13,.6); opacity:1; }
+/* un solo estilo de botón: contorno blanco suave, letra blanca; el elegido, blanco lleno con letra oscura */
+.mz .mz-lens, .mz .mz-sc, .mz .mz-fbtn, .mz .mz-cheap, .mz .mz-favb {
+  all:unset; box-sizing:border-box; cursor:pointer; flex:none; display:inline-flex; align-items:center; gap:7px;
+  padding:8px 15px; border-radius:999px; border:1px solid var(--mz-wl); background:transparent;
+  font:500 14px var(--mz-sans); color:var(--mz-w); box-shadow:none; transition:border-color .15s, background .15s, color .15s; }
+.mz .mz-lens:hover, .mz .mz-sc:hover, .mz .mz-fbtn:hover, .mz .mz-cheap:hover, .mz .mz-favb:hover { border-color:var(--mz-wh); }
+.mz .mz-lens[aria-pressed="true"], .mz .mz-sc[aria-pressed="true"], .mz .mz-sc[data-sec=""][aria-pressed="true"],
+.mz .mz-sc[aria-pressed="true"]:not([data-sec=""]), .mz .mz-cheap[aria-pressed="true"], .mz .mz-fbtn[aria-expanded="true"], .mz .mz-favb[aria-pressed="true"] {
+  background:var(--mz-w); border-color:var(--mz-w); color:#0b0b0d; box-shadow:none; }
+.mz .mz-lens:focus-visible, .mz .mz-sc:focus-visible, .mz .mz-fbtn:focus-visible, .mz .mz-cheap:focus-visible, .mz .mz-favb:focus-visible { outline:2px solid var(--mz-w); outline-offset:2px; }
+.mz .mz-cheap::after { display:none; }
+.mz .mz-lens svg, .mz .mz-cheap svg, .mz .mz-fbtn svg, .mz .mz-favb svg, .mz .mz-lk { stroke:currentColor; fill:none; width:14px; height:14px; }
+.mz .mz-favb[aria-pressed="true"] svg { fill:currentColor; }
+.mz .mz-sc span, .mz .mz-cheap .n, .mz .mz-fbtn .n, .mz .mz-favb .n { font:500 12px var(--mz-sans); background:none; padding:0; color:inherit; opacity:.6; }
+.mz .mz-sc { padding:6px 13px; font-size:13.5px; }
+.mz .mz-lenses, .mz .mz-secs { gap:8px; }
 .mz .mz-rows { margin-top:14px; }
-.mz .mz-row + .mz-row { margin-top:6px; }
+.mz .mz-row + .mz-row { margin-top:8px; }
+
+/* "Socio": etiqueta blanca chica, sin dorado */
+.mz .mz-soc, .mz .mz-cheap .mz-soc, .mz .mz-warren button .mz-soc { border-color:currentColor; color:inherit; opacity:.75; }
+
+/* Warren, buscador y universo en blanco, sin cursiva */
+.mz .mz-warren { border-color:var(--mz-wl); }
+.mz .mz-warren .wv { background:conic-gradient(from 0deg,#f4f1ea,rgba(244,241,234,.25),#f4f1ea); }
+.mz .mz-warren input { font:400 16px var(--mz-sans); color:var(--mz-w); }
+.mz .mz-warren button { background:var(--mz-w); color:#0b0b0d; }
+.mz .mz-search { border-color:var(--mz-wl); }
+.mz .mz-search:focus-within { border-color:var(--mz-wh); box-shadow:none; }
+.mz .mz-search svg { stroke:var(--mz-w); }
+.mz .mz-seg { border-color:var(--mz-wl); }
+.mz .mz-seg button { color:var(--mz-w); }
+.mz .mz-seg button[aria-pressed="true"] { background:var(--mz-w); color:#0b0b0d; box-shadow:none; }
+
+/* contador y nombres de la tabla sin cursiva */
+.mz .mz-cnt, .mz .mz-cnt b, .mz .mz-cnt span { font-family:var(--mz-sans); font-style:normal; color:var(--mz-w); }
+.mz .mz-cnt b { font-size:18px; font-weight:500; } .mz .mz-cnt span { font-size:13px; opacity:.7; margin-left:5px; }
+.mz .mz-tk small { font:400 13px var(--mz-sans); color:var(--mz-soft); }
+.mz .mz-arr { border-color:var(--mz-wl); }
+.mz .mz-arr svg { stroke:var(--mz-w); }
+/* rótulos de grupo y etiqueta CEDEAR en blanco */
+.mz .mz-t thead tr.g th, .mz .mz-t thead tr.g th.mf span { color:var(--mz-w); }
+.mz .mz-t thead tr.g th span, .mz .mz-t thead tr.g th.mf span { border-bottom-color:var(--mz-wl); }
+.mz .mz-fl.us { background:rgba(244,241,234,.1); color:var(--mz-w); }
+.mz .mz-fl.sin { border-color:var(--mz-wl); color:var(--mz-w); }
+.mz .mz-sc[data-sec=""][aria-pressed="true"] span, .mz .mz-sc[aria-pressed="true"]:not([data-sec=""]) span { color:#0b0b0d; opacity:.55; }
