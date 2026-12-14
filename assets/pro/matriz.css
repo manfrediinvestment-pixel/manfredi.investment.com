@@ -560,3 +560,21 @@
 .mz .mz-mlk .mz-lk { width:11px; height:11px; }
 .mz .mz-mlk-b i svg { width:14px; height:14px; }
 .mz .mz-mlk-ms { display:flex; width:max-content; margin:10px auto 0; }
+
+/* ---------- 14-dic: más limpia (menos texto, menos cajas) ---------- */
+.mz .mz-rows { border:0; background:none; margin:10px 20px 0; }
+.mz .mz-row { grid-template-columns:minmax(0,1fr); padding:4px 0; }
+.mz .mz-row + .mz-row { border-top:0; }
+.mz .mz-warren { background:none; }
+.mz .mz-warren input::placeholder { color:var(--mz-soft); }
+.mz .mz-favb { gap:6px; }
+.mz .mz-tool { display:none; }   /* el detalle se abre tocando una fila */
+.mz-t thead tr.c th { padding-top:12px; padding-bottom:12px; }
+/* el detalle se abre ENCIMA de la tabla (no la achica); se cierra con la X o con Esc */
+@media (min-width:1101px) {
+  .mz .mz-body { grid-template-columns:minmax(0,1fr); position:relative; }
+  .mz .mz-tw .mz-tblw { flex:none; min-height:0; max-height:calc(100vh - 150px); }
+  .mz .mz-det { position:absolute; top:0; right:0; bottom:0; width:clamp(380px,32vw,460px); overflow-y:auto; z-index:4;
+    background:#0d0e12; box-shadow:-24px 0 48px rgba(0,0,0,.45); animation:mz-det-in .22s cubic-bezier(.2,.8,.2,1); }
+}
+@keyframes mz-det-in { from { transform:translateX(24px); opacity:0; } to { transform:none; opacity:1; } }

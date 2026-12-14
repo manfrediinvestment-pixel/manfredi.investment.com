@@ -31,7 +31,7 @@
     ir: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
     star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>'
   };
-  var st = { det: true, d: null, cat: {}, vivo: {}, logo: {}, ced: {}, ccl: null, pro: null, socio: false, u: 'all', q: '', f: {}, secs: [], sort: 'cap', dir: -1, lim: 60, sel: null, open: false, lens: null, my: 'pe', favs: leerFavs(), soloFav: false, sug: [], sugI: -1 };
+  var st = { det: false, d: null, cat: {}, vivo: {}, logo: {}, ced: {}, ccl: null, pro: null, socio: false, u: 'all', q: '', f: {}, secs: [], sort: 'cap', dir: -1, lim: 60, sel: null, open: false, lens: null, my: 'pe', favs: leerFavs(), soloFav: false, sug: [], sugI: -1 };
   function leerFavs() { try { return JSON.parse(localStorage.getItem('mz_favs') || '[]') || []; } catch (e) { return []; } }
   function guardarFavs() { try { localStorage.setItem('mz_favs', JSON.stringify(st.favs)); } catch (e) {} }
   function esFav(t) { return st.favs.indexOf(t) >= 0; }
@@ -219,7 +219,7 @@
     }
     if (c.k === 'mo') return '<td><div class="mz-mo"><span class="' + (a.mo >= 0 ? 'up' : 'dn') + '">' + (a.mo == null ? '—' : sgn(a.mo, 0) + '%') + '</span>' + spark(a) + '</div></td>';
     var v = c.f(a);
-    if (v == null) return '<td><span class="mz-v nil">' + c.nil(a) + '</span></td>';
+    if (v == null) { var por = c.nil(a); return '<td><span class="mz-v nil"' + (por !== '—' ? ' title="' + esc(por) + '"' : '') + '>—</span></td>'; }
     return '<td><span class="mz-v" style="' + heat(c, a) + '">' + v + '</span></td>';
   }
 
@@ -429,7 +429,7 @@
   }
   function tabla(r) {
     var head = '<thead><tr class="g">' + GRP.map(function (g) { return '<th colspan="' + g[1] + '" class="' + (g[2] || '') + '">' + (g[0] ? '<span>' + g[0] + (g[2] && !st.socio ? ' · socio' : '') + '</span>' : '') + '</th>'; }).join('') +
-      '</tr><tr class="c">' + COLS.map(function (c) { return '<th scope="col" data-k="' + c.k + '" class="' + (st.sort === c.k ? 'on' : '') + (c.mf ? ' mf' : '') + '" data-dir="' + (st.dir < 0 ? '↓' : '↑') + '">' + c.l + '<small>' + (c.h || '&nbsp;') + '</small></th>'; }).join('') + '</tr></thead>';
+      '</tr><tr class="c">' + COLS.map(function (c) { return '<th scope="col" data-k="' + c.k + '" class="' + (st.sort === c.k ? 'on' : '') + (c.mf ? ' mf' : '') + '" data-dir="' + (st.dir < 0 ? '↓' : '↑') + '"' + (c.h ? ' title="' + c.l + ' · ' + c.h + '"' : '') + '>' + c.l + '</th>'; }).join('') + '</tr></thead>';
     var resto = r.length - st.lim; r = r.slice(0, st.lim);
     var body = r.length ? r.map(function (a) { return '<tr data-t="' + esc(a.t) + '" tabindex="0" class="' + (a.t === st.sel ? 'sel' : '') + '">' + COLS.map(function (c) { return cell(c, a); }).join('') + '</tr>'; }).join('') + (resto > 0 ? '<tr class="mz-mas"><td colspan="' + COLS.length + '"><button type="button" class="mz-masb" data-mas>Ver ' + Math.min(resto, 60) + ' más <small>quedan ' + resto + '</small></button></td></tr>' : '')
       : '<tr class="mz-empty"><td colspan="' + COLS.length + '">' + (st.soloFav && !st.favs.length ? 'Todavía no guardaste favoritos. Tocá la estrella de cualquier activo y va a quedar acá.' : 'Ningún activo cumple estos filtros. Aflojá alguno o tocá “Limpiar”.') + '</td></tr>';
@@ -480,23 +480,23 @@
   function cnt(n) { q$('.mz-cnt').innerHTML = '<b>' + n + '</b><span>' + (n === D.length ? 'activos' : 'de ' + D.length + ' activos') + '</span>'; }
   function esqueleto() {
     box.innerHTML = '<div class="mz">' +
-      '<header class="mz-hero"><div><h2 class="mz-title">Matriz <em>Manfredi</em></h2><p class="mz-lead">' + (AMPLIA ? 'Las ' + D.filter(function (a) { return !a.sin; }).length + ' empresas que analizamos y ' + D.filter(function (a) { return a.sin; }).length + ' CEDEARs más,' : 'Las ' + D.length + ' empresas que analizamos, de EE.UU. y Argentina,') + ' con sus números en una sola tabla y en dólares. Los balances salen de los reportes oficiales; los precios, en vivo.</p></div>' +
+      '<header class="mz-hero"><div><h2 class="mz-title">Matriz <em>Manfredi</em></h2><p class="mz-lead">' + D.length + ' empresas, en dólares y en una sola tabla.</p></div>' +
         '<div class="mz-ref"><span>CCL <b>' + fmt(st.ccl || st.d.ccl, 0) + '</b></span><span>Riesgo país <b>' + fmt(st.d.rp, 0) + ' pb</b></span><span>Balances al <b>' + fecha(st.d.act) + '</b></span></div></header>' +
       '<div class="mz-app">' +
-        '<div class="mz-bar"><div class="mz-brand"><span class="mk">M</span><div><b>Matriz</b><small>FUNDAMENTALES</small></div></div>' +
+        '<div class="mz-bar">' +
           '<div class="mz-seg" role="group" aria-label="Universo"><button type="button" data-u="all" aria-pressed="true">Todo</button><button type="button" data-u="US" aria-pressed="false">EE.UU. y CEDEARs</button><button type="button" data-u="AR" aria-pressed="false">Argentina</button></div>' +
           '<div class="mz-search">' + IC.lupa + '<input type="search" placeholder="Buscá un ticker o una empresa" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mzSug" aria-label="Buscar ticker o empresa"><ul class="mz-sug" id="mzSug" role="listbox" hidden></ul></div>' +
-          '<button type="button" class="mz-favb" aria-pressed="false" title="Ver solo tus favoritos">' + IC.star + 'Favoritos<span class="n">0</span></button>' +
-          (st.socio ? '<span class="mz-socio-on">Vista de socio</span>' : '') + '</div>' +
-        '<form class="mz-warren"><span class="wv" aria-hidden="true"></span><input autocomplete="off" aria-label="Preguntale a Warren qué buscar" value="Quiero empresas de calidad que estén baratas contra su historia"><button type="submit" data-prem>Armar filtro<span class="mz-soc mz-soc-x">' + LOCK + 'Socio</span></button></form>' +
+          '<button type="button" class="mz-favb" aria-pressed="false" title="Ver solo tus favoritos" aria-label="Favoritos">' + IC.star + '<span class="n">0</span></button>' +
+          '</div>' +
+        '<form class="mz-warren"><span class="wv" aria-hidden="true"></span><input autocomplete="off" aria-label="Preguntale a Warren qué buscar" placeholder="Pedile a Warren lo que buscás"><button type="submit" data-prem>Armar filtro<span class="mz-soc mz-soc-x">' + LOCK + 'Socio</span></button></form>' +
         '<div class="mz-rows">' +
-          '<div class="mz-row"><span class="lbl">Lentes</span><div class="mz-scr"><button type="button" class="mz-arr izq" data-scr="-1" aria-label="Ver los anteriores" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><div class="mz-lenses"></div><button type="button" class="mz-arr der" data-scr="1" aria-label="Ver más" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div></div>' +
-          '<div class="mz-row"><span class="lbl">Sectores</span><div class="mz-scr"><button type="button" class="mz-arr izq" data-scr="-1" aria-label="Ver los anteriores" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><div class="mz-secs"></div><button type="button" class="mz-arr der" data-scr="1" aria-label="Ver más" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div></div>' +
+          '<div class="mz-row"><div class="mz-scr"><button type="button" class="mz-arr izq" data-scr="-1" aria-label="Ver los anteriores" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><div class="mz-lenses"></div><button type="button" class="mz-arr der" data-scr="1" aria-label="Ver más" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div></div>' +
+          '<div class="mz-row"><div class="mz-scr"><button type="button" class="mz-arr izq" data-scr="-1" aria-label="Ver los anteriores" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><div class="mz-secs"></div><button type="button" class="mz-arr der" data-scr="1" aria-label="Ver más" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div></div>' +
         '</div>' +
         '<div class="mz-acts"><button type="button" class="mz-cheap" data-prem aria-pressed="false">' + IC.tag + 'Activos baratos<span class="n" hidden></span><span class="mz-soc mz-soc-x">' + LOCK + 'Socio</span></button>' +
           '<button type="button" class="mz-fbtn" data-prem aria-expanded="false">' + IC.fil + 'Filtros<span class="n" hidden></span><span class="mz-soc mz-soc-x">' + LOCK + 'Socio</span></button><div class="mz-chips" hidden></div><span class="sp"></span><span class="mz-cnt"></span></div>' +
         '<div class="mz-fp" hidden></div>' +
-        '<div class="mz-body"><div class="mz-tw"><div class="mz-tool"><span>Tocá una fila para ver el detalle · tocá un título para ordenar</span><button type="button" class="mz-abrir" data-abrir hidden>Mostrar el detalle</button></div><div class="mz-tblw"><table class="mz-t" id="mzTbl"></table></div></div><aside class="mz-det" aria-live="polite"></aside></div>' +
+        '<div class="mz-body"><div class="mz-tw"><div class="mz-tool"><button type="button" class="mz-abrir" data-abrir hidden>Mostrar el detalle</button></div><div class="mz-tblw"><table class="mz-t" id="mzTbl"></table></div></div><aside class="mz-det" aria-live="polite"></aside></div>' +
       '</div>' +
       '<section class="mz-sec"><div class="mz-sec-h"><div><h3>Calidad contra <em>precio</em></h3></div>' +
         '<div class="mz-seg" role="group" aria-label="Eje vertical"><button type="button" data-y="pe" aria-pressed="true">Contra su P/E</button><button type="button" data-y="pot" aria-pressed="false">Contra el fair value' + (st.socio ? '' : ' ' + LOCK) + '</button></div></div>' +
@@ -542,7 +542,7 @@
   });
   box.addEventListener('submit', function (e) {
     e.preventDefault(); if (!st.socio) { pagar(); return; }
-    var v = q$('.mz-warren input').value, hit = NL.filter(function (n) { return n[0].test(v); })[0], L = hit && LENS.filter(function (l) { return l.id === hit[1]; })[0];
+    var v = q$('.mz-warren input').value || 'calidad barata contra su historia', hit = NL.filter(function (n) { return n[0].test(v); })[0], L = hit && LENS.filter(function (l) { return l.id === hit[1]; })[0];
     if (L) { st.lens = L.id; st.f = JSON.parse(JSON.stringify(L.f)); st.u = L.u || 'all'; if (L.f.pot != null) { st.sort = 'pot'; st.dir = -1; } pintar(); }
   });
   box.addEventListener('change', function (e) { var k = e.target.dataset && e.target.dataset.ck; if (!k) return; if (e.target.checked) st.f[k] = +box.querySelector('[data-rk="' + k + '"]').value; else delete st.f[k]; st.lens = null; pintar(); });
@@ -573,6 +573,7 @@
   });
   box.addEventListener('focusin', function (e) { if (e.target.matches && e.target.matches('.mz-search input') && e.target.value.trim()) { st.sug = sugerir(e.target.value); pintarSug(); } });
   document.addEventListener('click', function (e) { if (st.sug.length && !e.target.closest('.mz-search')) { st.sug = []; st.sugI = -1; pintarSug(); } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && st.det) { st.det = false; vistaDet(); } });
   box.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches && e.target.matches('tr[data-t],g.mz-b')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
 
   /* ---------- cartel de "próximamente" (sitio real) ---------- */
