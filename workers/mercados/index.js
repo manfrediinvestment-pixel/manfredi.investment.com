@@ -588,7 +588,10 @@ const INDICES_MUNDO = [
   ['SHANGHAI',  'Shanghai Composite',   'Asia',            '000001.SS', 'cn'],
   ['NIFTY',     'Nifty 50',             'Asia',            '^NSEI',     'in'],
 ];
-const INDICES_YAHOO = Object.fromEntries(INDICES_MUNDO.map(r => [r[0], r[3]]));
+// MSCI Merval: Yahoo lo publica como ^768692-ARS-STRD (mismo valor que BYMA, con 5
+// años de historia). El MSCI BYMA General (^768693-ARS-STRD) todavía no tiene historia.
+// MERVAL queda como alias para páginas viejas en caché que todavía piden ese símbolo.
+const INDICES_YAHOO = { ...Object.fromEntries(INDICES_MUNDO.map(r => [r[0], r[3]])), MMSCI: '^768692-ARS-STRD', MERVAL: '^768692-ARS-STRD' };
 const flagUrl = (cc) => `https://flagcdn.com/w80/${cc}.png`;
 
 async function fetchIndices(bymaIdx) {
@@ -1076,8 +1079,8 @@ async function fetchSerie(category, symbol, tf) {
   if (category === 'cripto') return serieKraken(symbol, tf);
   // índices (para los carteles de arriba de Mercados)
   if (category === 'indices') {
-    if (symbol === 'MMSCI' || symbol === 'GMSCI') throw new Error('Todavía no hay histórico público de los índices MSCI de BYMA');
-    const y = { MERVAL: '^MERV', ...INDICES_YAHOO }[symbol];
+    if (symbol === 'GMSCI') throw new Error('Todavía no hay histórico público del MSCI BYMA General');
+    const y = INDICES_YAHOO[symbol];
     if (!y) throw new Error('Índice desconocido');
     return serieYahoo(y, tf);
   }

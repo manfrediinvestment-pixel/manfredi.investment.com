@@ -12064,7 +12064,7 @@
   let mktSparksPedidas = false;
   const MKT_SPARK_SERIES = [
     ['dolares', 'BOLSA'], ['dolares', 'CONTADOCONLIQUI'], ['dolares', 'BLUE'], ['dolares', 'OFICIAL'],
-    ['indices', 'MERVAL'], ['indices', 'SP500'], ['riesgo', 'RP'],
+    ['indices', 'MMSCI'], ['indices', 'SP500'], ['riesgo', 'RP'],
   ];
   function mktPedirSparks() {
     if (mktSparksPedidas) return;
@@ -12133,14 +12133,14 @@
       const { arr, c } = dolarSerie(sym);
       return `<div class="mt-dl"><span class="mt-dl-l">${label}</span><b>${ars(dol[sym] && dol[sym].price)}</b><span class="mt-dl-p">${pill(c) || '&nbsp;'}</span>${mktSpark(arr, c)}</div>`;
     };
-    const merv = MKT_SPARKS['indices:MERVAL'], spx = MKT_SPARKS['indices:SP500'], rp = MKT_SPARKS['riesgo:RP'];
+    const merv = MKT_SPARKS['indices:MMSCI'], spx = MKT_SPARKS['indices:SP500'], rp = MKT_SPARKS['riesgo:RP'];
     const rpVal = rp ? rp[rp.length - 1] : null, rpChg = rp && rp.length > 1 ? rp[rp.length - 1] - rp[rp.length - 2] : null;
     el.innerHTML =
       `<a class="mt-card mt-card--dolar mt-card--btn" href="/dolar-hoy" aria-label="Dólar hoy: cotizaciones y brechas"><div class="mt-c-top"><span>Dólar</span></div><div class="mt-dls">${dolar('BOLSA', 'MEP')}${dolar('CONTADOCONLIQUI', 'CCL')}${dolar('BLUE', 'Blue')}${dolar('OFICIAL', 'Oficial')}</div></a>` +
       // Merval: si el dato en vivo no llega, el último cierre de su serie; si tampoco hay serie, el cuadro no se muestra (nunca un "—")
       (fe.merval && fe.merval.price != null
-        ? card('', 'MSCI Merval', Math.round(fe.merval.price).toLocaleString('es-AR'), fe.merval.change, mktSpark(merv, fe.merval.change))
-        : (merv && merv.length ? card('', 'Merval', Math.round(merv[merv.length - 1]).toLocaleString('es-AR'), mktVarSerie(merv), mktSpark(merv, mktVarSerie(merv))) : '')) +
+        ? card('', 'MSCI Merval', Math.round(fe.merval.price).toLocaleString('es-AR'), fe.merval.change, mktSpark(merv, fe.merval.change), '', 'indices:MMSCI')
+        : (merv && merv.length ? card('', 'MSCI Merval', Math.round(merv[merv.length - 1]).toLocaleString('es-AR'), mktVarSerie(merv), mktSpark(merv, mktVarSerie(merv)), '', 'indices:MMSCI') : '')) +
       // el riesgo país baja = bueno: la línea y la píldora usan el signo invertido
       card('mt-card--rp', 'Riesgo país', rpVal != null ? Math.round(rpVal).toLocaleString('es-AR') + ' pb' : '—', rpChg == null ? null : -rpChg, mktSpark(rp && rp.map(v => -v), rpChg == null ? null : -rpChg), rpChg == null ? '' : (rpChg > 0 ? '+' : '−') + Math.abs(Math.round(rpChg)) + ' pb', rpVal != null ? 'riesgo:RP' : '') +
       card('', 'S&amp;P 500', spx ? Math.round(spx[spx.length - 1]).toLocaleString('es-AR') : '—', spx ? mktVarSerie(spx) : (fe.sp500 && fe.sp500.change), mktSpark(spx || (fe.sp500 && fe.sp500.spark), spx ? mktVarSerie(spx) : null), '', 'indices:SP500') +
