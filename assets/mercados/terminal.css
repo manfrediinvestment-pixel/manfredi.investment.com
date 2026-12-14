@@ -336,3 +336,17 @@ html.mtx-on, html.mtx-on body { overflow: hidden; }
 #mercados .mt-body .mkt-grp:first-child { padding-top: 10px; }
 #mercados .mkt-row[data-category="indices"] .mr-logo,
 #mercados .mt-d-h img.mr-logo[src*="flagcdn"] { padding: 0; object-fit: cover; background: #13243b; }
+
+/* Buscador arriba (al lado del título) y flechas para recorrer las pestañas */
+#mercados .mt-top-r .mt-search { flex: 0 1 280px; }
+#mercados .mt-bar { gap: 8px; }
+#mercados .mt-bar .mt-tabs.mt-corta-izq { -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px); mask-image: linear-gradient(90deg, transparent, #000 40px); }
+#mercados .mt-bar .mt-tabs.mt-corta.mt-corta-izq { -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 48px), transparent); }
+#mercados .mt-tabs-arr { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--mt-line2); background: var(--mt-p1); color: var(--mt-ink); cursor: pointer; transition: border-color .2s, color .2s; }
+#mercados .mt-tabs-arr[hidden] { display: none; }
+#mercados .mt-tabs-arr:hover { border-color: rgba(242,201,76,.55); color: var(--mt-gold2); }
+#mercados .mt-tabs-arr:focus-visible { outline: 2px solid var(--mt-gold); outline-offset: 2px; }
+@media (max-width: 1000px) {
+  #mercados .mt-top-r .mt-search { flex: 1 1 100%; }
+  #mercados .mt-bar { flex-wrap: nowrap; }
+}

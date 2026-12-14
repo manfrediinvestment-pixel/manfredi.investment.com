@@ -210,7 +210,11 @@
     // sin bajada: el título solo, y el contenido arriba (pedido del user, 27-nov)
     var html = '<div class="ml-ph-in"><h1 class="ml-ph-t">' + titulo + '</h1></div>' +
       (act === 'mercados' ? '<span class="ml-ph-live"><i></i>En vivo</span>' : act === 'datos' ? '<span class="ml-ph-live"><i></i>Fuente: ' + (/^datos-(alquiler|ahorro|uva|dolar)$/.test(h) ? 'BCRA' : 'INDEC') + '</span>' : '');
-    if (ph._h !== html) { ph._h = html; ph.innerHTML = html; }
+    // el buscador de Mercados vive en este encabezado (al lado de "En vivo"), así no
+    // tapa las pestañas; antes de reescribir el encabezado se lo devuelve a su lugar
+    var srch = document.querySelector('#mercados .mt-search'), casa = document.querySelector('#mercados .mt-top-r');
+    if (ph._h !== html) { if (srch && casa && ph.contains(srch)) casa.insertBefore(srch, casa.firstChild); ph._h = html; ph.innerHTML = html; }
+    if (act === 'mercados' && srch && srch.parentNode !== ph) ph.insertBefore(srch, ph.querySelector('.ml-ph-live'));
     if (act === 'mercados') {
       var bar = sec.querySelector('.mt-bar'), strip = sec.querySelector('.mt-strip');
       if (bar && strip && bar.nextElementSibling !== strip) strip.parentNode.insertBefore(bar, strip);
