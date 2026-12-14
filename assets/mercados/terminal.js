@@ -14,7 +14,7 @@
   var LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   var SERIE = (LOCAL ? 'http://127.0.0.1:8790' : 'https://manfredi-mercados.nachito2502.workers.dev') + '/serie';
   var TF = [['1D', '1 día'], ['1M', '1 mes'], ['YTD', 'en el año'], ['1A', '1 año'], ['5A', '5 años']];
-  var SIN_INTRADIARIO = { arg_bonds: 1, dolares: 1 };
+  var SIN_INTRADIARIO = { arg_bonds: 1, dolares: 1, riesgo: 1 };
   var MM = [[20, '#8ab4f8'], [50, '#c9a0ff'], [200, '#f4f7fb']];
   var COLORES = ['#f2c94c', '#f4f7fb', '#4fc48c', '#ee7369', '#8ab4f8'];
   var CACHE = {};

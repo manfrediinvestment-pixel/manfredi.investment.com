@@ -63,7 +63,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
   <!-- Mercados · diseño Terminal: gráfico con TradingView Lightweight Charts (v5) -->
-  <link rel="stylesheet" href="assets/mercados/terminal.css?v=20261214b" />
+  <link rel="stylesheet" href="assets/mercados/terminal.css?v=20261214c" />
 <link rel="stylesheet" href="assets/pulso/pulso.css?v=20261206h" />
 <link rel="stylesheet" href="assets/comunidad/wa.css?v=20261206h" />
 <link rel="stylesheet" href="assets/home/lo-ultimo.css?v=20261206h" />
@@ -130,7 +130,7 @@
   <script defer src="assets/tema/tema.js?v=20261209g2"></script>
   <!-- Acabado: gráficos, letra y movimiento con la terminación de la bienvenida (assets/acabado) -->
   <script defer src="assets/acabado/acabado.js?v=20261127c"></script>
-  <script src="assets/mercados/terminal.js?v=20261214a"></script>
+  <script src="assets/mercados/terminal.js?v=20261214c"></script>
   <style>
     /* âââ RESET & BASE âââââââââââââââââââââââââââââââââââââââââââ */ 
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -3739,7 +3739,7 @@
        Las mismas hojas siguen al final del <body> para conservar el orden de la cascada. -->
   <link rel="stylesheet" href="assets/polish/polish.css?v=20261206h" />
   <link rel="stylesheet" href="assets/aurora/aurora.css?v=20261127c" />
-  <link rel="stylesheet" href="assets/menu-lateral/menu-lateral.css?v=20261214a" />
+  <link rel="stylesheet" href="assets/menu-lateral/menu-lateral.css?v=20261214b" />
   <link rel="stylesheet" href="assets/tema/tema.css?v=20261127a" />
   <link rel="stylesheet" href="assets/acabado/acabado.css?v=20261206h" />
   <link rel="stylesheet" href="assets/nivel/nivel.css?v=20261206h" />
@@ -12113,7 +12113,10 @@
     const ars = v => v == null ? '—' : '$' + Math.round(v).toLocaleString('es-AR');
     const pctTxt = c => (c >= 0 ? '+' : '−') + Math.abs(c).toFixed(2).replace('.', ',') + '%';
     const pill = (c, txt) => c == null ? '' : `<span class="mt-c-pill ${c >= 0 ? 'up' : 'dn'}">${txt || pctTxt(c)}</span>`;
-    const card = (cls, label, value, c, spark, txt) => `<div class="mt-card ${cls}"><div class="mt-c-top"><span>${label}</span>${pill(c, txt)}</div><b>${value}</b>${spark}</div>`;
+    // ab = 'categoría:símbolo' → tocar el cuadro abre su gráfico abajo, como una fila de la tabla
+    const card = (cls, label, value, c, spark, txt, ab) => ab
+      ? `<button type="button" class="mt-card mt-card--btn ${cls}" data-abre="${ab}" aria-label="Ver gráfico de ${label}"><div class="mt-c-top"><span>${label}</span>${pill(c, txt)}</div><b>${value}</b>${spark}</button>`
+      : `<div class="mt-card ${cls}"><div class="mt-c-top"><span>${label}</span>${pill(c, txt)}</div><b>${value}</b>${spark}</div>`;
     // Variación del dólar: precio de ahora (dolarapi) contra el último cierre anterior a hoy.
     // El histórico de ArgentinaDatos repite el último valor los fines de semana y en el día
     // de hoy, así que comparar sus dos últimos puntos daba siempre 0%.
@@ -12133,16 +12136,39 @@
     const merv = MKT_SPARKS['indices:MERVAL'], spx = MKT_SPARKS['indices:SP500'], rp = MKT_SPARKS['riesgo:RP'];
     const rpVal = rp ? rp[rp.length - 1] : null, rpChg = rp && rp.length > 1 ? rp[rp.length - 1] - rp[rp.length - 2] : null;
     el.innerHTML =
-      `<div class="mt-card mt-card--dolar"><div class="mt-c-top"><span>Dólar</span><a class="mt-c-src mt-c-link" href="/dolar-hoy">Dólar hoy y brechas</a></div><div class="mt-dls">${dolar('BOLSA', 'MEP')}${dolar('CONTADOCONLIQUI', 'CCL')}${dolar('BLUE', 'Blue')}${dolar('OFICIAL', 'Oficial')}</div></div>` +
+      `<a class="mt-card mt-card--dolar mt-card--btn" href="/dolar-hoy" aria-label="Dólar hoy: cotizaciones y brechas"><div class="mt-c-top"><span>Dólar</span></div><div class="mt-dls">${dolar('BOLSA', 'MEP')}${dolar('CONTADOCONLIQUI', 'CCL')}${dolar('BLUE', 'Blue')}${dolar('OFICIAL', 'Oficial')}</div></a>` +
       // Merval: si el dato en vivo no llega, el último cierre de su serie; si tampoco hay serie, el cuadro no se muestra (nunca un "—")
       (fe.merval && fe.merval.price != null
         ? card('', 'MSCI Merval', Math.round(fe.merval.price).toLocaleString('es-AR'), fe.merval.change, mktSpark(merv, fe.merval.change))
         : (merv && merv.length ? card('', 'Merval', Math.round(merv[merv.length - 1]).toLocaleString('es-AR'), mktVarSerie(merv), mktSpark(merv, mktVarSerie(merv))) : '')) +
       // el riesgo país baja = bueno: la línea y la píldora usan el signo invertido
-      card('mt-card--rp', 'Riesgo país', rpVal != null ? Math.round(rpVal).toLocaleString('es-AR') + ' pb' : '—', rpChg == null ? null : -rpChg, mktSpark(rp && rp.map(v => -v), rpChg == null ? null : -rpChg), rpChg == null ? '' : (rpChg > 0 ? '+' : '−') + Math.abs(Math.round(rpChg)) + ' pb') +
-      card('', 'S&amp;P 500', spx ? Math.round(spx[spx.length - 1]).toLocaleString('es-AR') : '—', spx ? mktVarSerie(spx) : (fe.sp500 && fe.sp500.change), mktSpark(spx || (fe.sp500 && fe.sp500.spark), spx ? mktVarSerie(spx) : null)) +
-      card('', 'Bitcoin', fe.btc && fe.btc.price != null ? 'US$ ' + Math.round(fe.btc.price).toLocaleString('es-AR') : '—', fe.btc && fe.btc.change, mktSpark(fe.btc && fe.btc.spark, fe.btc && fe.btc.change)) +
-      card('', 'Oro', fe.oro && fe.oro.price != null ? 'US$ ' + Math.round(fe.oro.price).toLocaleString('es-AR') : '—', fe.oro && fe.oro.change, mktSpark(fe.oro && fe.oro.spark, fe.oro && fe.oro.change));
+      card('mt-card--rp', 'Riesgo país', rpVal != null ? Math.round(rpVal).toLocaleString('es-AR') + ' pb' : '—', rpChg == null ? null : -rpChg, mktSpark(rp && rp.map(v => -v), rpChg == null ? null : -rpChg), rpChg == null ? '' : (rpChg > 0 ? '+' : '−') + Math.abs(Math.round(rpChg)) + ' pb', rpVal != null ? 'riesgo:RP' : '') +
+      card('', 'S&amp;P 500', spx ? Math.round(spx[spx.length - 1]).toLocaleString('es-AR') : '—', spx ? mktVarSerie(spx) : (fe.sp500 && fe.sp500.change), mktSpark(spx || (fe.sp500 && fe.sp500.spark), spx ? mktVarSerie(spx) : null), '', 'indices:SP500') +
+      card('', 'Bitcoin', fe.btc && fe.btc.price != null ? 'US$ ' + Math.round(fe.btc.price).toLocaleString('es-AR') : '—', fe.btc && fe.btc.change, mktSpark(fe.btc && fe.btc.spark, fe.btc && fe.btc.change), '', 'cripto:BTC') +
+      card('', 'Oro', fe.oro && fe.oro.price != null ? 'US$ ' + Math.round(fe.oro.price).toLocaleString('es-AR') : '—', fe.oro && fe.oro.change, mktSpark(fe.oro && fe.oro.spark, fe.oro && fe.oro.change), '', 'commodities:XAU');
+    if (!el._abre) {
+      el._abre = true;
+      el.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-abre]'); if (!b || !MERCADOS) return;
+        const [cat, sym] = b.getAttribute('data-abre').split(':');
+        let item, currency;
+        if (cat === 'riesgo') {
+          // el riesgo país no es una fila de la tabla: se arma el activo a mano (en puntos básicos)
+          const rp = MKT_SPARKS['riesgo:RP'];
+          const v = rp && rp.length ? rp[rp.length - 1] : null;
+          // sin % del día: en el riesgo país subir es malo y el verde/rojo de siempre confundiría
+          item = { symbol: 'RP', name: 'Riesgo país (pb)', price: v, change: null, volume: 0 };
+          currency = 'PTS';
+        } else {
+          const c = MERCADOS.categorias[cat];
+          item = c && c.items.find(i => i.symbol === sym);
+          currency = c && c.currency;
+          // S&P 500 todavía sin la categoría Índices (worker viejo): igual se puede graficar
+          if (!item && cat === 'indices' && sym === 'SP500') { item = { symbol: 'SP500', name: 'S&P 500', price: null, change: null, volume: 0 }; currency = 'PTS'; }
+        }
+        if (item) openAssetModal(item, cat, currency);
+      });
+    }
   }
 
   const MKT_CATEGORIES = [
@@ -12684,6 +12710,7 @@
   };
 
   function mktCategoryLabel(key) {
+    if (key === 'riesgo') return 'Argentina';
     const c = MKT_CATEGORIES.find(c => c.key === key);
     return c ? c.label : key;
   }
@@ -12694,7 +12721,7 @@
         item, category, currency,
         logoHTML: mktLogoHTML(item, 'mt-d-logo'),
         label: mktCategoryLabel(category),
-        priceHTML: mktFmtPrice(item.price, mktUnit(currency)),
+        priceHTML: category === 'riesgo' && item.price != null ? Math.round(item.price).toLocaleString('es-AR') + ' pb' : mktFmtPrice(item.price, mktUnit(currency)),
         change: item.change,
         volume: item.volume,
         traer: !openAssetModal._auto,
@@ -18607,7 +18634,7 @@ function miRenderTesis(ticker){
   <!-- Fondo Aurora de todo el sitio (al final para ganarle a los estilos de cada sección; el título lo anima assets/aurora/aurora.js, junto al h1) -->
   <link rel="stylesheet" href="assets/aurora/aurora.css?v=20261127c" />
   <!-- Menú lateral de todo el sitio (feat/menu-lateral): solo en pantallas anchas -->
-  <link rel="stylesheet" href="assets/menu-lateral/menu-lateral.css?v=20261214a" />
+  <link rel="stylesheet" href="assets/menu-lateral/menu-lateral.css?v=20261214b" />
   <!-- Modo claro / oscuro + barra de la cuenta en azul oscuro (feat/modo-claro) -->
   <link rel="stylesheet" href="assets/tema/tema.css?v=20261127a" />
   <link rel="stylesheet" href="assets/university/university.css?v=20261206h" />
