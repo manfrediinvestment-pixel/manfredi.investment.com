@@ -10,6 +10,8 @@ const CORS_HEADERS = {
 
 export default {
     async fetch(request, env, ctx) {
+          // Worker de prueba (manfredi-memberships-test): sin planilla de socios real.
+          if (!env.LOGUSER) env.LOGUSER = { fetch: () => Promise.resolve() };
           const url = new URL(request.url);
           const path = url.pathname;
 
