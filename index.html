@@ -4266,11 +4266,11 @@
               <p class="pl__note">Una consulta es una pregunta con su respuesta. Alcanza para analizar 2 o 3 empresas por mes.</p>
             </div>
           </article>
-          <article class="pl pl--max" data-mb-precios="19990">
+          <article class="pl pl--max" data-mb-precios="10000">
             <svg class="pl-ico" width="76" height="76" viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="52" x2="50" y2="52"/><line x1="14" y1="28" x2="14" y2="51"/><rect x="10" y="34" width="8" height="12" rx="1.5"/><line x1="28" y1="20" x2="28" y2="43"/><rect x="24" y="26" width="8" height="12" rx="1.5"/><line x1="42" y1="12" x2="42" y2="35"/><rect x="38" y="18" width="8" height="12" rx="1.5"/><polyline points="14,23 28,15 42,7"/><circle cx="14" cy="23" r="2.6"/><circle cx="28" cy="15" r="2.6"/><circle cx="42" cy="7" r="2.6" class="pl-ico__on"/></svg>
             <h3 class="pl__nm">Pro Max</h3>
             <p class="pl__sub">Para tener un analista todos los días</p>
-            <div class="pl__pr"><b>$<span data-mb-amt>19.990</span></b><span>$ / mes<br><span data-mb-fine>facturado mensualmente</span></span></div>
+            <div class="pl__pr"><b>$<span data-mb-amt>10.000</span></b><span>$ / mes<br><span data-mb-fine>facturado mensualmente</span></span></div>
             <div class="pl__ctas"><button type="button" class="pl-btn" data-mb-plan="promax">Suscribirme</button>
 <p class="pl__cap">Sin compromiso · Cancelás cuando quieras</p>
 <button type="button" class="mi-muestra-b pl-ms" data-muestra="warren"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></i>Cómo funciona</button></div>
@@ -4295,7 +4295,7 @@
     </div>
 
   </section>
-  <script src="assets/membresia/membresia.js?v=20261215g" defer></script>
+  <script src="assets/membresia/membresia.js?v=20261215h" defer></script>
   <script src="assets/muestra/muestra.js?v=20261210cf" defer></script>
   <script src="assets/promo/wall.js?v=20261206h" defer></script>
   <!-- ayuda: preguntas frecuentes + consulta al equipo (assets/ayuda/ayuda.js, Shadow DOM) -->
@@ -17588,18 +17588,16 @@ document.querySelectorAll('.course-modal-overlay').forEach(function(el){el.addEv
       if (!priceEl) return;
       errEl.textContent = '';
       var codigo = (document.getElementById('payDiscountCode').value || '').trim().toUpperCase();
-      var listaUsd = 15 * miDiscountPlanMeses;
-      var baseUsd = window.MI_PROMO.usd * miDiscountPlanMeses;
+      // Plan Pro prepago en pesos ($5.000 por mes). El worker recalcula el monto real.
+      var $ = function (n) { return '$' + Math.round(n).toLocaleString('es-AR'); };
+      var lista = 5000 * miDiscountPlanMeses;
       if (codigo && MI_DISCOUNT_CODES_PREVIEW.hasOwnProperty(codigo)) {
-        // Mismo criterio que el worker: el código no se suma a la promo, se cobra lo menor.
-        var finalUsd = Math.min(baseUsd, Math.round(listaUsd * (1 - MI_DISCOUNT_CODES_PREVIEW[codigo]) * 100) / 100);
-        priceEl.innerHTML = '<span class="pdp-before">USD ' + listaUsd + '</span><strong>USD ' + window.MI_PROMO.fmt(finalUsd) + '</strong> &middot; pago único';
-      } else if (window.MI_PROMO.on) {
-        priceEl.innerHTML = '<span class="pdp-before">USD ' + listaUsd + '</span><strong>USD ' + window.MI_PROMO.fmt(baseUsd) + '</strong> &middot; pago único';
+        var final = Math.round(lista * (1 - MI_DISCOUNT_CODES_PREVIEW[codigo]));
+        priceEl.innerHTML = '<span class="pdp-before">' + $(lista) + '</span><strong>' + $(final) + '</strong> &middot; pago único';
       } else if (codigo) {
-        priceEl.innerHTML = 'USD ' + baseUsd + ' &middot; el código se valida al confirmar el pago';
+        priceEl.innerHTML = $(lista) + ' &middot; el código se valida al confirmar el pago';
       } else {
-        priceEl.innerHTML = 'USD ' + baseUsd + ' &middot; pago único';
+        priceEl.innerHTML = $(lista) + ' &middot; pago único';
       }
     }
 
@@ -17777,11 +17775,11 @@ document.querySelectorAll('.course-modal-overlay').forEach(function(el){el.addEv
             <p class="pl__note">Una consulta es una pregunta con su respuesta. Alcanza para analizar 2 o 3 empresas por mes.</p>
           </div>
         </article>
-        <article class="pl pl--max" data-mb-precios="19990">
+        <article class="pl pl--max" data-mb-precios="10000">
           <svg class="pl-ico" width="76" height="76" viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="52" x2="50" y2="52"/><line x1="14" y1="28" x2="14" y2="51"/><rect x="10" y="34" width="8" height="12" rx="1.5"/><line x1="28" y1="20" x2="28" y2="43"/><rect x="24" y="26" width="8" height="12" rx="1.5"/><line x1="42" y1="12" x2="42" y2="35"/><rect x="38" y="18" width="8" height="12" rx="1.5"/><polyline points="14,23 28,15 42,7"/><circle cx="14" cy="23" r="2.6"/><circle cx="28" cy="15" r="2.6"/><circle cx="42" cy="7" r="2.6" class="pl-ico__on"/></svg>
           <h3 class="pl__nm">Pro Max</h3>
           <p class="pl__sub">Para tener un analista todos los días</p>
-          <div class="pl__pr"><b>$<span data-mb-amt>19.990</span></b><span>$ / mes<br><span data-mb-fine>facturado mensualmente</span></span></div>
+          <div class="pl__pr"><b>$<span data-mb-amt>10.000</span></b><span>$ / mes<br><span data-mb-fine>facturado mensualmente</span></span></div>
           <div class="pl__ctas"><button type="button" class="pl-btn" data-mb-plan="promax">Suscribirme</button>
 <p class="pl__cap">Sin compromiso · Cancelás cuando quieras</p>
 <button type="button" class="mi-muestra-b pl-ms" data-muestra="warren"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></i>Cómo funciona</button></div>
@@ -17805,10 +17803,10 @@ document.querySelectorAll('.course-modal-overlay').forEach(function(el){el.addEv
       <div class="pay-discount-panel hidden" id="payDiscountPanel">
         <div class="pay-plan-label">Elegí cuántos meses pagar de una vez</div>
         <div class="pay-plan-grid" id="payPlanGrid">
-          <div class="pay-plan-pill" data-meses="1" onclick="selectDiscountPlan(1)"><span class="pp-meses">1 mes</span><span class="pp-usd" data-mi-precio="x1">USD 15</span></div>
-          <div class="pay-plan-pill" data-meses="3" onclick="selectDiscountPlan(3)"><span class="pp-meses">3 meses</span><span class="pp-usd" data-mi-precio="x3">USD 45</span></div>
-          <div class="pay-plan-pill" data-meses="6" onclick="selectDiscountPlan(6)"><span class="pp-meses">6 meses</span><span class="pp-usd" data-mi-precio="x6">USD 90</span></div>
-          <div class="pay-plan-pill" data-meses="12" onclick="selectDiscountPlan(12)"><span class="pp-meses">12 meses</span><span class="pp-usd" data-mi-precio="x12">USD 180</span></div>
+          <div class="pay-plan-pill" data-meses="1" onclick="selectDiscountPlan(1)"><span class="pp-meses">1 mes</span><span class="pp-usd" data-mi-precio="x1">$5.000</span></div>
+          <div class="pay-plan-pill" data-meses="3" onclick="selectDiscountPlan(3)"><span class="pp-meses">3 meses</span><span class="pp-usd" data-mi-precio="x3">$15.000</span></div>
+          <div class="pay-plan-pill" data-meses="6" onclick="selectDiscountPlan(6)"><span class="pp-meses">6 meses</span><span class="pp-usd" data-mi-precio="x6">$30.000</span></div>
+          <div class="pay-plan-pill" data-meses="12" onclick="selectDiscountPlan(12)"><span class="pp-meses">12 meses</span><span class="pp-usd" data-mi-precio="x12">$60.000</span></div>
         </div>
         <div class="pay-discount-row">
           <input type="text" id="payDiscountCode" placeholder="Código de descuento" maxlength="30" oninput="updateDiscountPriceDisplay()">

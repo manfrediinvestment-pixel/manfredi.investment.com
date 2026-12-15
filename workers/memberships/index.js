@@ -145,7 +145,7 @@ const PLANES_MESES_VALIDOS = [1, 3, 6, 12];
 // Siempre en UN pago por período (sin cuotas), con renovación automática.
 const PLANES = {
     pro:    { nombre: 'Plan Pro', precio: 5000,  consultas: 10 },
-    promax: { nombre: 'Pro Max',  precio: 19990, consultas: 100 },
+    promax: { nombre: 'Pro Max',  precio: 10000, consultas: 100 },
 };
 const PERIODOS = { 1: 1, 6: 5, 12: 8 };
 const NOMBRE_PERIODO = { 1: 'mensual', 6: 'semestral', 12: 'anual' };
@@ -291,25 +291,9 @@ async function crearPreferencia(request, env) {
           descuento = CODIGOS_DESCUENTO[codigo];
     }
 
-  // El codigo se aplica sobre el precio de lista y no se suma a la promo: se cobra lo menor.
-  const precioUsdBase = PRECIO_USD_LISTA * meses;
-    const precioUsdFinal = Math.min(precioUsdMensual() * meses, Math.round(precioUsdBase * (1 - descuento) * 100) / 100);
-
-  // 1. Obtener cotización del dólar blue desde DolarAPI
-  let precioPesos;
-    try {
-          const dolarResp = await fetch('https://dolarapi.com/v1/dolares/blue');
-          if (!dolarResp.ok) throw new Error('Error al consultar DolarAPI');
-          const dolarData = await dolarResp.json();
-          const cotizacionVenta = dolarData.venta;
-      precioPesos = Math.round(precioUsdFinal * cotizacionVenta);
-    } catch (err) {
-          console.error('DolarAPI error:', err);
-          return new Response(
-                  JSON.stringify({ error: 'No se pudo obtener la cotización del dólar blue' }),
-            { status: 502, headers: CORS_HEADERS }
-                );
-    }
+  // Plan Pro prepago en pesos fijos ($5.000 por mes), sin dólar de por medio (15-dic-2026).
+  const precioPesos = Math.round(PLANES.pro.precio * meses * (1 - descuento));
+  const precioUsdFinal = null;
 
   const tituloMeses = meses === 1 ? '1 mes' : `${meses} meses`;
 
@@ -327,7 +311,7 @@ async function crearPreferencia(request, env) {
           }
               ],
         payer: { email },
-        metadata: { email: email.toLowerCase(), meses, codigo: codigo || null },
+        metadata: { email: email.toLowerCase(), meses, codigo: codigo || null, plan: 'pro' },
         back_urls: {
                 success: `${SITE_URL}?pago=exitoso`,
                 failure: `${SITE_URL}?pago=fallido`,
@@ -374,10 +358,8 @@ async function crearPreferencia(request, env) {
         JSON.stringify({
                 init_point: mpData.init_point,
                 precio_pesos: precioPesos,
-                precio_usd: precioUsdFinal,
                 meses,
                 descuento_aplicado: descuento,
-                cotizacion_blue: Math.round(precioPesos / precioUsdFinal),
         }),
     { status: 200, headers: CORS_HEADERS }
       );
@@ -407,23 +389,15 @@ async function crearSuscripcion(request, env) {
         return new Response(JSON.stringify({ error: 'Email requerido -- hay que iniciar sesión antes de suscribirse' }), { status: 400, headers: CORS_HEADERS });
     }
 
-    let precioPesos;
-    try {
-        const dolarResp = await fetch('https://dolarapi.com/v1/dolares/blue');
-        if (!dolarResp.ok) throw new Error('Error al consultar DolarAPI');
-        const dolarData = await dolarResp.json();
-        precioPesos = Math.round(precioUsdMensual() * dolarData.venta);
-    } catch (err) {
-        console.error('DolarAPI error:', err);
-        return new Response(JSON.stringify({ error: 'No se pudo obtener la cotización del dólar blue' }), { status: 502, headers: CORS_HEADERS });
-    }
+    // Plan Pro mensual en pesos fijos (15-dic-2026): sin dólar blue.
+    const precioPesos = PLANES.pro.precio;
 
     // Mercado Pago rechaza un email en external_reference (15-dic-2026): id opaco + email en KV.
     const rid = crypto.randomUUID().replace(/-/g, '').slice(0, 20);
     await env.MEMBERS.put('ref:' + rid, email.toLowerCase());
     const preapproval = {
         reason: 'Membresía Manfredi Investment',
-        external_reference: rid,
+        external_reference: `pro:1:${rid}`,
         payer_email: email,
         back_url: `${SITE_URL}/?suscripcion=exitosa`,
         status: 'pending',
@@ -460,7 +434,6 @@ async function crearSuscripcion(request, env) {
             init_point: mpData.init_point,
             precio_pesos: precioPesos,
             preapproval_id: mpData.id,
-            cotizacion_blue: Math.round(precioPesos / precioUsdMensual()),
         }),
         { status: 200, headers: CORS_HEADERS }
     );
@@ -685,7 +658,7 @@ async function procesarWebhook(request, env) {
 
   const meses = pagoData.metadata?.meses || 1;
     const yaEraMiembro = (await env.MEMBERS.get(email.toLowerCase())) === 'true';
-    await activarMembresia(email, env, { esNueva: !yaEraMiembro, monto: pagoData.transaction_amount, meses });
+    await activarMembresia(email, env, { esNueva: !yaEraMiembro, monto: pagoData.transaction_amount, meses, plan: PLANES[pagoData.metadata?.plan] ? pagoData.metadata.plan : null });
 
   return new Response(
         JSON.stringify({ ok: true, email: email.toLowerCase() }),
