@@ -175,11 +175,15 @@ async function suscribirPlan(request, env) {
     const email = user.email;
     const monto = totalPlan(plan, meses);
 
+    // Mercado Pago rechaza un email dentro de external_reference ("invalid or
+    // disallowed content", probado 15-dic-2026): va un id opaco y el email queda en KV.
+    const rid = crypto.randomUUID().replace(/-/g, '').slice(0, 20);
+    await env.MEMBERS.put('ref:' + rid, email);
     const preapproval = {
         reason: `Manfredi Investment - ${PLANES[plan].nombre} ${NOMBRE_PERIODO[meses]}`,
-        external_reference: `${plan}:${meses}:${email}`,
+        external_reference: `${plan}:${meses}:${rid}`,
         payer_email: cardToken && body.payer_email ? String(body.payer_email) : email,
-        back_url: `${env.SITE_URL}?suscripcion=exitosa`,
+        back_url: `${env.SITE_URL}/?suscripcion=exitosa`,
         auto_recurring: {
             frequency: meses,
             frequency_type: 'months',
@@ -414,11 +418,14 @@ async function crearSuscripcion(request, env) {
         return new Response(JSON.stringify({ error: 'No se pudo obtener la cotización del dólar blue' }), { status: 502, headers: CORS_HEADERS });
     }
 
+    // Mercado Pago rechaza un email en external_reference (15-dic-2026): id opaco + email en KV.
+    const rid = crypto.randomUUID().replace(/-/g, '').slice(0, 20);
+    await env.MEMBERS.put('ref:' + rid, email.toLowerCase());
     const preapproval = {
         reason: 'Membresía Manfredi Investment',
-        external_reference: email.toLowerCase(),
+        external_reference: rid,
         payer_email: email,
-        back_url: `${SITE_URL}?suscripcion=exitosa`,
+        back_url: `${SITE_URL}/?suscripcion=exitosa`,
         status: 'pending',
         auto_recurring: {
             frequency: 1,
@@ -709,10 +716,13 @@ async function procesarNotifPreapproval(preapprovalId, env) {
     // real. external_reference es propio nuestro (lo seteamos en
     // crearSuscripcion como el email en minúsculas) y sí sobrevive, así que
     // es la fuente confiable.
-    // external_reference: "email" (suscripción vieja) o "plan:meses:email" (planes nuevos)
+    // external_reference: "email" (suscripción vieja) o "plan:meses:id" (planes nuevos; el id apunta al email en KV "ref:<id>")
     const refRaw = String(preData.external_reference || '');
-    const refM = /^(pro|promax):(\d+):(.+)$/.exec(refRaw);
-    const email = (refM ? refM[3] : refRaw) || preData.payer_email || preData.payerEmail;
+    const refM = /^(pro|promax):(\d+):(\w+)$/.exec(refRaw);
+    const ridSolo = /^[0-9a-f]{20}$/.test(refRaw) ? refRaw : null;
+    const email = (refM ? await env.MEMBERS.get('ref:' + refM[3])
+                 : ridSolo ? await env.MEMBERS.get('ref:' + ridSolo)
+                 : refRaw) || preData.payer_email || preData.payerEmail;
     const planRef = refM && PLANES[refM[1]] ? refM[1] : null;
     const mesesRef = refM && PERIODOS[refM[2]] ? +refM[2] : 1;
     if (!email) {
