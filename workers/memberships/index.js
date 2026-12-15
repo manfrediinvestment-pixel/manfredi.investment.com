@@ -163,7 +163,7 @@ const totalPlan = (plan, meses) => PLANES[plan].precio * PERIODOS[meses];
 // - Sin card_token_id: devuelve init_point para pagar con la cuenta de Mercado Pago.
 async function suscribirPlan(request, env) {
     if (!env.MP_ACCESS_TOKEN) return json({ error: 'MP_ACCESS_TOKEN no configurado' }, 500);
-    const user = await usuarioDelToken(request);
+    const user = usuarioDev(request, env) || await usuarioDelToken(request);
     if (!user) return json({ error: 'login_required', message: 'Iniciá sesión para suscribirte.' }, 401);
     let body = {};
     try { body = await request.json(); } catch (e) { /* body vacío */ }
@@ -176,8 +176,8 @@ async function suscribirPlan(request, env) {
     const monto = totalPlan(plan, meses);
 
     const preapproval = {
-        reason: `${PLANES[plan].nombre} · ${NOMBRE_PERIODO[meses]} · Manfredi Investment`,
-        external_reference: `${email}|${plan}|${meses}`,
+        reason: `Manfredi Investment - ${PLANES[plan].nombre} ${NOMBRE_PERIODO[meses]}`,
+        external_reference: `${plan}:${meses}:${email}`,
         payer_email: cardToken && body.payer_email ? String(body.payer_email) : email,
         back_url: `${env.SITE_URL}?suscripcion=exitosa`,
         auto_recurring: {
@@ -216,6 +216,14 @@ async function suscribirPlan(request, env) {
         return json({ ok: true, activo: true, plan, meses, monto });
     }
     return json({ ok: true, init_point: mpData.init_point, plan, meses, monto });
+}
+
+// DEV_TOKEN solo existe en el worker de PRUEBA cuando se sube con --var (nunca en
+// producción): "Dev <token> <email>" simula un usuario logueado para probar el cobro.
+function usuarioDev(request, env) {
+    if (!env.DEV_TOKEN) return null;
+    const m = /^Dev (\S+) (\S+@\S+)$/.exec(request.headers.get('Authorization') || '');
+    return m && m[1] === env.DEV_TOKEN ? { email: m[2].toLowerCase(), nombre: 'Prueba' } : null;
 }
 
 function mensajeRechazo(mpData) {
@@ -701,11 +709,12 @@ async function procesarNotifPreapproval(preapprovalId, env) {
     // real. external_reference es propio nuestro (lo seteamos en
     // crearSuscripcion como el email en minúsculas) y sí sobrevive, así que
     // es la fuente confiable.
-    // external_reference: "email" (suscripción vieja) o "email|plan|meses" (planes nuevos)
-    const ref = String(preData.external_reference || '').split('|');
-    const email = ref[0] || preData.payer_email || preData.payerEmail;
-    const planRef = PLANES[ref[1]] ? ref[1] : null;
-    const mesesRef = PERIODOS[ref[2]] ? +ref[2] : 1;
+    // external_reference: "email" (suscripción vieja) o "plan:meses:email" (planes nuevos)
+    const refRaw = String(preData.external_reference || '');
+    const refM = /^(pro|promax):(\d+):(.+)$/.exec(refRaw);
+    const email = (refM ? refM[3] : refRaw) || preData.payer_email || preData.payerEmail;
+    const planRef = refM && PLANES[refM[1]] ? refM[1] : null;
+    const mesesRef = refM && PERIODOS[refM[2]] ? +refM[2] : 1;
     if (!email) {
         console.error('Preapproval sin email resoluble (ni external_reference ni payer_email):', preapprovalId);
         return new Response(JSON.stringify({ ok: true }), { status: 200, headers: CORS_HEADERS });
