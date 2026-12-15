@@ -23,6 +23,10 @@ export default {
                         return await crearPreferencia(request, env);
               }
 
+            if (path === '/suscribir' && request.method === 'POST') {
+                      return await suscribirPlan(request, env);
+            }
+
             if (path === '/crear-suscripcion' && request.method === 'POST') {
                       return await crearSuscripcion(request, env);
             }
@@ -73,24 +77,25 @@ export default {
                 }
                 const key = email + ':consultas';
                 const resetKey = email + ':reset';
+                const limite = limiteConsultas(await env.MEMBERS.get(email.toLowerCase() + ':plan'));
                 const ahora = new Date();
                 const mesActual = ahora.getFullYear() + '-' + String(ahora.getMonth() + 1).padStart(2, '0');
                 const mesGuardado = await env.MEMBERS.get(resetKey);
                 let consultas;
                 if (mesGuardado !== mesActual) {
                     // Reset automático de mes
-                    consultas = 100;
-                    await env.MEMBERS.put(key, '100');
+                    consultas = limite;
+                    await env.MEMBERS.put(key, String(limite));
                     await env.MEMBERS.put(resetKey, mesActual);
                 } else {
                     const val = await env.MEMBERS.get(key);
-                    consultas = val !== null ? parseInt(val) : 100;
+                    consultas = val !== null ? Math.min(parseInt(val), limite) : limite;
                     if (val === null) {
-                        await env.MEMBERS.put(key, '100');
+                        await env.MEMBERS.put(key, String(limite));
                         await env.MEMBERS.put(resetKey, mesActual);
                     }
                 }
-                return new Response(JSON.stringify({ consultas, reset: mesActual }), { status: 200, headers: CORS_HEADERS });
+                return new Response(JSON.stringify({ consultas, limite, reset: mesActual }), { status: 200, headers: CORS_HEADERS });
             }
 
             // POST /restar-consulta — resta 1 consulta al usuario
@@ -130,6 +135,94 @@ return new Response(
 // total del plan). Todo pago único -- sin recurrencia -- así que el
 // descuento nunca se "arrastra" a un cobro futuro.
 const PLANES_MESES_VALIDOS = [1, 3, 6, 12];
+
+// ─── Planes nuevos (dic-2026): precios fijos en pesos ─────────────────────────
+// Plan Pro: informes + Matriz + 10 consultas de Warren por mes.
+// Pro Max: todo lo anterior + 100 consultas de Warren por mes.
+// Plazos: mensual; semestral = pagás 5 y usás 6; anual = pagás 8 y usás 12.
+// Siempre en UN pago por período (sin cuotas), con renovación automática.
+const PLANES = {
+    pro:    { nombre: 'Plan Pro', precio: 9900,  consultas: 10 },
+    promax: { nombre: 'Pro Max',  precio: 19990, consultas: 100 },
+};
+const PERIODOS = { 1: 1, 6: 5, 12: 8 };
+const NOMBRE_PERIODO = { 1: 'mensual', 6: 'semestral', 12: 'anual' };
+// Socios de antes de los planes (sin ":plan" guardado) mantienen sus 100 consultas.
+const limiteConsultas = plan => (PLANES[plan] ? PLANES[plan].consultas : 100);
+const totalPlan = (plan, meses) => PLANES[plan].precio * PERIODOS[meses];
+
+// ─── POST /suscribir ──────────────────────────────────────────────────────────
+// Body: { plan: 'pro'|'promax', meses: 1|6|12, card_token_id? }
+// Header: Authorization: Bearer <ID token de Firebase> -- el email sale del
+// token, nunca del body.
+// - Con card_token_id (formulario de tarjeta en la página): la suscripción se
+//   crea ya autorizada con esa tarjeta y el cobro sale en el momento. No hace
+//   falta cuenta de Mercado Pago.
+// - Sin card_token_id: devuelve init_point para pagar con la cuenta de Mercado Pago.
+async function suscribirPlan(request, env) {
+    if (!env.MP_ACCESS_TOKEN) return json({ error: 'MP_ACCESS_TOKEN no configurado' }, 500);
+    const user = await usuarioDelToken(request);
+    if (!user) return json({ error: 'login_required', message: 'Iniciá sesión para suscribirte.' }, 401);
+    let body = {};
+    try { body = await request.json(); } catch (e) { /* body vacío */ }
+    const plan = String(body.plan || '');
+    const meses = parseInt(body.meses, 10) || 1;
+    if (!PLANES[plan]) return json({ error: 'Plan inválido' }, 400);
+    if (!PERIODOS[meses]) return json({ error: 'Plazo inválido' }, 400);
+    const cardToken = body.card_token_id ? String(body.card_token_id) : '';
+    const email = user.email;
+    const monto = totalPlan(plan, meses);
+
+    const preapproval = {
+        reason: `${PLANES[plan].nombre} · ${NOMBRE_PERIODO[meses]} · Manfredi Investment`,
+        external_reference: `${email}|${plan}|${meses}`,
+        payer_email: cardToken && body.payer_email ? String(body.payer_email) : email,
+        back_url: `${env.SITE_URL}?suscripcion=exitosa`,
+        auto_recurring: {
+            frequency: meses,
+            frequency_type: 'months',
+            transaction_amount: monto,
+            currency_id: 'ARS',
+        },
+    };
+    if (cardToken) { preapproval.card_token_id = cardToken; preapproval.status = 'authorized'; }
+    else preapproval.status = 'pending';
+
+    let mpResp;
+    try {
+        mpResp = await fetch('https://api.mercadopago.com/preapproval', {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${env.MP_ACCESS_TOKEN}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify(preapproval),
+        });
+    } catch (err) {
+        console.error('MercadoPago fetch error (suscribir):', err);
+        return json({ error: 'No pudimos conectar con Mercado Pago. Probá de nuevo.' }, 502);
+    }
+    const mpData = await mpResp.json().catch(() => ({}));
+    if (!mpResp.ok) {
+        console.error('MercadoPago API error (suscribir):', mpResp.status, JSON.stringify(mpData));
+        return json({ error: 'pago_rechazado', message: mensajeRechazo(mpData), detalle: mpData.message || '' }, 402);
+    }
+
+    if (cardToken) {
+        if (mpData.status !== 'authorized') {
+            return json({ error: 'pago_rechazado', message: 'La tarjeta no fue aprobada. Probá con otra o pagá con tu cuenta de Mercado Pago.', estado: mpData.status }, 402);
+        }
+        const yaEraMiembro = (await env.MEMBERS.get(email)) === 'true';
+        await activarMembresia(email, env, { esNueva: !yaEraMiembro, monto, preapprovalId: mpData.id, meses, plan });
+        return json({ ok: true, activo: true, plan, meses, monto });
+    }
+    return json({ ok: true, init_point: mpData.init_point, plan, meses, monto });
+}
+
+function mensajeRechazo(mpData) {
+    const m = String((mpData && (mpData.message || mpData.error)) || '').toLowerCase();
+    if (m.includes('card') && m.includes('token')) return 'Los datos de la tarjeta vencieron. Cargalos de nuevo.';
+    if (m.includes('insufficient') || m.includes('fondos')) return 'La tarjeta no tiene fondos suficientes.';
+    if (m.includes('payer') && m.includes('email')) return 'El email no coincide con el de la tarjeta. Revisalo.';
+    return 'La tarjeta no fue aprobada. Probá con otra o pagá con tu cuenta de Mercado Pago.';
+}
 
 // Precio mensual en USD. Promo homenaje a Warren Buffett: 50% OFF, USD 7,50
 // hasta el 25-dic-2026 inclusive (hora Argentina); despues vuelve solo a USD 15.
@@ -423,8 +516,17 @@ async function miSuscripcion(request, env) {
 // los cobros mensuales sigan aprobándose el acceso nunca llega a vencer).
 // esNueva=true dispara el mail de bienvenida completo; en una renovación
 // mensual normal no lo mandamos de nuevo para no ser spam.
-async function activarMembresia(email, env, { esNueva, monto, preapprovalId, meses } = {}) {
+async function activarMembresia(email, env, { esNueva, monto, preapprovalId, meses, plan } = {}) {
     email = email.toLowerCase();
+    if (plan && PLANES[plan]) {
+        // El plan define el cupo de Warren. Si cambia (ej. Pro -> Pro Max), el cupo del mes arranca de nuevo.
+        const antes = await env.MEMBERS.get(email + ':plan');
+        await env.MEMBERS.put(email + ':plan', plan, { expirationTtl: (31 * (meses || 1) + 5) * 86400 });
+        if (antes !== plan) {
+            await env.MEMBERS.put(email + ':consultas', String(PLANES[plan].consultas));
+            await env.MEMBERS.put(email + ':reset', new Date().getFullYear() + '-' + String(new Date().getMonth() + 1).padStart(2, '0'));
+        }
+    }
     // 31 días por mes pagado -- un prepago de 6 meses, por ejemplo, extiende
     // el TTL a 186 días en vez de los 31 días de una renovación mensual.
     const ttlDias = 31 * (meses && meses > 0 ? meses : 1);
@@ -597,7 +699,11 @@ async function procesarNotifPreapproval(preapprovalId, env) {
     // real. external_reference es propio nuestro (lo seteamos en
     // crearSuscripcion como el email en minúsculas) y sí sobrevive, así que
     // es la fuente confiable.
-    const email = preData.external_reference || preData.payer_email || preData.payerEmail;
+    // external_reference: "email" (suscripción vieja) o "email|plan|meses" (planes nuevos)
+    const ref = String(preData.external_reference || '').split('|');
+    const email = ref[0] || preData.payer_email || preData.payerEmail;
+    const planRef = PLANES[ref[1]] ? ref[1] : null;
+    const mesesRef = PERIODOS[ref[2]] ? +ref[2] : 1;
     if (!email) {
         console.error('Preapproval sin email resoluble (ni external_reference ni payer_email):', preapprovalId);
         return new Response(JSON.stringify({ ok: true }), { status: 200, headers: CORS_HEADERS });
@@ -611,7 +717,9 @@ async function procesarNotifPreapproval(preapprovalId, env) {
         await activarMembresia(email, env, {
             esNueva: !yaEraMiembro,
             monto: preData.auto_recurring?.transaction_amount,
-            preapprovalId
+            preapprovalId,
+            meses: mesesRef,
+            plan: planRef
         });
     } else if (preData.status === 'cancelled') {
         // Cancelación voluntaria (o disparada por cancelarSuscripcion): dejamos

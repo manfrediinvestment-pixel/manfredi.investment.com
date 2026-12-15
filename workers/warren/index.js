@@ -680,7 +680,7 @@ async function handleChat(request, env, ctxWait) {
     if (!isMember) {
         let usada = null;
         try { usada = await env.WARREN_KV.get(gratisKey); } catch (e) { usada = 'error'; }
-        if (usada) return json({ error: 'members_only', gratis_usada: true, message: 'Ya usaste tu consulta gratis. Con Manfredi Pro tenés 100 consultas por mes.' }, 403);
+        if (usada) return json({ error: 'members_only', gratis_usada: true, message: 'Ya usaste tu consulta gratis. Con el Plan Pro tenés 10 consultas por mes y con Pro Max, 100.' }, 403);
         esGratis = true;
     }
     if (!env.ANTHROPIC_API_KEY) return json({ error: 'config', message: 'API key no configurada.' }, 500);
@@ -699,7 +699,7 @@ async function handleChat(request, env, ctxWait) {
     } else if (!isAdmin) {
         try {
             const q = await (await env.MEMBERSHIPS.fetch(`${MEMBERSHIPS_BASE}/consultas?email=${encodeURIComponent(email)}`)).json();
-            if (q.consultas === 0) return json({ error: 'quota', message: 'Agotaste tus 100 consultas del mes. Se renuevan el 1 del próximo mes.' }, 429);
+            if (q.consultas === 0) return json({ error: 'quota', limite: q.limite || 100, message: 'Agotaste tus ' + (q.limite || 100) + ' consultas del mes. Se renuevan el 1 del próximo mes.' + ((q.limite || 100) < 100 ? ' Con Pro Max tenés 100 por mes.' : '') }, 429);
         } catch (e) { console.error('[warren] chequeo de consultas fallo, dejamos pasar:', e && e.message); }
     }
 

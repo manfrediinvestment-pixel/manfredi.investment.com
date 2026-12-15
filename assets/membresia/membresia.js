@@ -82,11 +82,147 @@
     if (!plan) return;
     e.preventDefault();
     if (esSocio()) { if (window.closePaymentModal) window.closePaymentModal(); location.hash = 'pro'; return; }
-    // Vista previa: el cobro de los planes nuevos todavía no está conectado al worker de Mercado Pago.
-    var box = plan.parentNode, n = box.querySelector('.mb-plan__soon');
-    if (!n) { n = document.createElement('p'); n.className = 'mb-plan__soon'; box.appendChild(n); }
-    n.textContent = 'Vista previa: el pago de este plan se conecta cuando lo aprobemos.';
+    if (!logueado()) {
+      if (window.closePaymentModal) window.closePaymentModal();
+      if (window.showLoginOverlay) window.showLoginOverlay({ motivo: 'pago' });
+      return;
+    }
+    abrirCheckout(plan.getAttribute('data-mb-plan'), per);
   });
+
+  // ===== Checkout de los planes: tarjeta en la página (Mercado Pago) o cuenta de Mercado Pago =====
+  // Siempre un pago por período, sin cuotas; la suscripción se renueva sola y se cancela desde el perfil.
+  // En manfredinvestment.com usa el worker y la clave reales; en cualquier otro host (vista previa,
+  // local) usa el worker de prueba y la clave de prueba, así nunca se cobra plata real probando.
+  var PROD = /(^|\.)manfredinvestment\.com$/.test(location.hostname);
+  var MB_API = window.MI_MB_API || (PROD ? 'https://manfredi-memberships.nachito2502.workers.dev'
+                                         : 'https://manfredi-memberships-test.nachito2502.workers.dev');
+  var MP_KEY = window.MI_MP_KEY || (PROD ? '' /* MP_PUBLIC_KEY_PROD */ : '' /* MP_PUBLIC_KEY_TEST */);
+  var PLAN_INFO = { pro: { nombre: 'Plan Pro', mes: 9900 }, promax: { nombre: 'Pro Max', mes: 19990 } };
+  var PER_TXT = { 1: ['Mensual', 'por mes'], 6: ['Semestral', 'cada 6 meses'], 12: ['Anual', 'por año'] };
+  var sdk = null, brick = null, ck = null, actual = null;
+
+  function cargarSdk() {
+    if (window.MercadoPago) return Promise.resolve();
+    if (sdk) return sdk;
+    sdk = new Promise(function (ok, mal) {
+      var s = document.createElement('script');
+      s.src = 'https://sdk.mercadopago.com/js/v2'; s.onload = ok; s.onerror = mal;
+      document.head.appendChild(s);
+    });
+    return sdk;
+  }
+  function token() {
+    var u = window._currentUser;
+    return u && u.getIdToken ? u.getIdToken() : Promise.reject(new Error('sin sesión'));
+  }
+  function suscribir(extra) {
+    return token().then(function (t) {
+      return fetch(MB_API + '/suscribir', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + t },
+        body: JSON.stringify(Object.assign({ plan: actual.plan, meses: actual.per }, extra || {}))
+      });
+    }).then(function (r) { return r.json().then(function (d) { d._ok = r.ok; return d; }); });
+  }
+  function crearCheckout() {
+    ck = document.createElement('div');
+    ck.className = 'mbx'; ck.id = 'mbCheckout'; ck.hidden = true;
+    ck.innerHTML =
+      '<div class="mbx__box" role="dialog" aria-modal="true" aria-labelledby="mbxT">' +
+        '<button type="button" class="mbx__x" data-mbx-close aria-label="Cerrar">&times;</button>' +
+        '<div data-mbx-paso="pago">' +
+          '<p class="mbx__k" data-mbx-k></p>' +
+          '<h3 class="mbx__t" id="mbxT"><b data-mbx-amt></b> <span data-mbx-per></span></h3>' +
+          '<p class="mbx__sub">Un solo pago, sin cuotas. Se renueva solo y lo cancelás cuando quieras desde tu perfil.</p>' +
+          '<div class="mbx__card" id="mbxCard"></div>' +
+          '<p class="mbx__err" role="alert" data-mbx-err></p>' +
+          '<div class="mbx__or"><span>o</span></div>' +
+          '<button type="button" class="mbx__mp" data-mbx-mp>Pagar con mi cuenta de Mercado Pago</button>' +
+          '<p class="mbx__fine">Pago procesado por Mercado Pago. Manfredi Investment no ve ni guarda los datos de tu tarjeta.</p>' +
+        '</div>' +
+        '<div data-mbx-paso="listo" hidden>' +
+          '<p class="mbx__k">Pago aprobado</p>' +
+          '<h3 class="mbx__t">Ya sos <b data-mbx-nm></b>.</h3>' +
+          '<p class="mbx__sub">Te mandamos la confirmación por mail. Ya podés abrir todos los informes, la Matriz y Warren IA.</p>' +
+          '<button type="button" class="mbx__ok" data-mbx-listo>Empezar</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(ck);
+    ck.addEventListener('click', function (e) {
+      if (e.target === ck || e.target.closest('[data-mbx-close]')) return cerrarCheckout();
+      if (e.target.closest('[data-mbx-listo]')) { cerrarCheckout(); location.hash = 'pro'; location.reload(); return; }
+      var mp = e.target.closest('[data-mbx-mp]');
+      if (mp) {
+        mp.disabled = true; error('');
+        suscribir().then(function (d) {
+          if (d.init_point) location.href = d.init_point;
+          else { mp.disabled = false; error(d.message || d.error || 'No pudimos abrir Mercado Pago. Probá de nuevo.'); }
+        }).catch(function () { mp.disabled = false; error('Error de conexión. Probá de nuevo.'); });
+      }
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ck && !ck.hidden) cerrarCheckout(); });
+  }
+  function error(t) { var el = ck.querySelector('[data-mbx-err]'); el.textContent = t; el.hidden = !t; }
+  function paso(n) { ck.querySelectorAll('[data-mbx-paso]').forEach(function (p) { p.hidden = p.getAttribute('data-mbx-paso') !== n; }); }
+  function cerrarCheckout() {
+    if (!ck) return;
+    ck.hidden = true; document.documentElement.classList.remove('mbx-on');
+    if (brick) { try { brick.unmount(); } catch (e) {} brick = null; }
+  }
+  function abrirCheckout(plan, p) {
+    if (!PLAN_INFO[plan]) return;
+    if (!ck) crearCheckout();
+    actual = { plan: plan, per: p };
+    var total = PLAN_INFO[plan].mes * PAGA[p];
+    ck.querySelector('[data-mbx-k]').textContent = PLAN_INFO[plan].nombre + ' · ' + PER_TXT[p][0];
+    ck.querySelector('[data-mbx-amt]').textContent = '$' + pesos(total);
+    ck.querySelector('[data-mbx-per]').textContent = PER_TXT[p][1];
+    ck.querySelector('[data-mbx-nm]').textContent = PLAN_INFO[plan].nombre;
+    ck.querySelector('[data-mbx-mp]').disabled = false;
+    error(''); paso('pago');
+    ck.hidden = false; document.documentElement.classList.add('mbx-on');
+    var cont = ck.querySelector('#mbxCard');
+    cont.innerHTML = '';
+    if (!MP_KEY) { cont.hidden = true; ck.querySelector('.mbx__or').hidden = true; return; }
+    cont.hidden = false; ck.querySelector('.mbx__or').hidden = false;
+    cont.innerHTML = '<p class="mbx__load">Cargando el formulario de la tarjeta…</p>';
+    cargarSdk().then(function () {
+      var mp = new window.MercadoPago(MP_KEY, { locale: 'es-AR' });
+      var claro = document.documentElement.getAttribute('data-tema') === 'claro';
+      return mp.bricks().create('cardPayment', 'mbxCard', {
+        initialization: { amount: total, payer: { email: (window._currentUser && window._currentUser.email) || '' } },
+        customization: {
+          paymentMethods: { maxInstallments: 1, minInstallments: 1 },
+          visual: {
+            hideFormTitle: true,
+            texts: { formSubmit: 'Suscribirme' },
+            style: { theme: claro ? 'default' : 'dark', customVariables: {
+              baseColor: claro ? '#141413' : '#f3f2ee', borderRadiusMedium: '10px', borderRadiusLarge: '12px',
+              formBackgroundColor: claro ? '#ffffff' : '#1f1e1d', fontSizeMedium: '15px' } }
+          }
+        },
+        callbacks: {
+          onReady: function () { var l = cont.querySelector('.mbx__load'); if (l) l.remove(); },
+          onSubmit: function (f) {
+            error('');
+            return suscribir({ card_token_id: f.token, payer_email: f.payer && f.payer.email }).then(function (d) {
+              if (d._ok && d.activo) { window._isMiembro = true; paso('listo'); return; }
+              error(d.message || 'La tarjeta no fue aprobada. Probá con otra.');
+              throw new Error('rechazado');
+            }).catch(function (e) {
+              if (e && e.message !== 'rechazado') error('Error de conexión. Probá de nuevo.');
+              throw e;
+            });
+          },
+          onError: function (e) { console.error('[membresia] brick', e); }
+        }
+      });
+    }).then(function (b) { brick = b; }).catch(function () {
+      cont.innerHTML = ''; cont.hidden = true;
+      error('No pudimos cargar el formulario de tarjeta. Podés pagar con tu cuenta de Mercado Pago.');
+    });
+  }
   precios();
 
   document.addEventListener('mi:auth', sync);
