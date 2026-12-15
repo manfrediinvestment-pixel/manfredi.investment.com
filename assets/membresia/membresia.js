@@ -139,7 +139,7 @@
           '<div class="mbx__card" id="mbxCard"></div>' +
           '<p class="mbx__err" role="alert" data-mbx-err></p>' +
           '<div class="mbx__or"><span>o</span></div>' +
-          '<button type="button" class="mbx__mp" data-mbx-mp>Pagar con mi cuenta de Mercado Pago</button>' +
+          '<button type="button" class="mbx__mp" data-mbx-mp><span class="mbx__mpl" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#mpLogo"/></svg></span>Pagar con mi cuenta de Mercado Pago</button>' +
           '<p class="mbx__fine">Pago procesado por Mercado Pago. Manfredi Investment no ve ni guarda los datos de tu tarjeta.</p>' +
         '</div>' +
         '<div data-mbx-paso="listo" hidden>' +
