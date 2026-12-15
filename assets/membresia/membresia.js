@@ -11,7 +11,7 @@
     var socio = esSocio(), user = logueado();
     document.querySelectorAll('[data-mb-free]').forEach(function (b) {
       b.classList.remove('is-current'); b.disabled = false;
-      if (socio) { b.textContent = 'Incluido en Manfredi Pro'; b.disabled = true; b.classList.add('is-current'); }
+      if (socio) { b.textContent = 'Incluido en tu plan'; b.disabled = true; b.classList.add('is-current'); }
       else if (user) { b.textContent = 'Tu plan actual'; b.disabled = true; b.classList.add('is-current'); }
       else { b.textContent = 'Crear cuenta gratis'; }
     });
@@ -19,7 +19,7 @@
       b.innerHTML = (socio ? 'Ir a Manfredi Pro' : (b.getAttribute('data-mb-pro') || 'Suscribirme')) + ' ' + ARROW;
     });
     document.querySelectorAll('[data-mb-plan]').forEach(function (b) {
-      b.innerHTML = (socio ? 'Ir a Manfredi Pro' : 'Suscribirme') + ' ' + ARROW;
+      b.textContent = socio ? 'Ir a Manfredi Pro' : 'Suscribirme';
     });
     document.querySelectorAll('[data-mb-tag]').forEach(function (t) {
       t.textContent = socio ? 'Tu plan' : t.getAttribute('data-mb-tag');
@@ -59,7 +59,7 @@
 
   // Plazo: mensual · semestral (pagás 5, usás 6) · anual (pagás 8, usás 12). Precios en pesos.
   var PAGA = { 1: 1, 6: 5, 12: 8 };
-  var NOMBRE = { 6: 'cada 6 meses', 12: 'por año' };
+  var NOMBRE = { 6: 'facturado cada 6 meses', 12: 'facturado anualmente' };
   var per = 1;
   function pesos(n) { return Math.round(n).toLocaleString('es-AR'); }
   function precios() {
@@ -70,9 +70,9 @@
     document.querySelectorAll('[data-mb-precios]').forEach(function (c) {
       var mes = +c.getAttribute('data-mb-precios'), total = mes * PAGA[per];
       c.querySelector('[data-mb-amt]').textContent = pesos(total / per);
-      c.querySelector('[data-mb-fine]').innerHTML = per === 1
-        ? 'Con Mercado Pago. Cancelás cuando quieras.'
-        : 'Pagás <b>$' + pesos(total) + '</b> ' + NOMBRE[per] + '. Ahorrás $' + pesos(mes * per - total) + '.';
+      c.querySelector('[data-mb-fine]').textContent = per === 1
+        ? 'facturado mensualmente'
+        : '$' + pesos(total) + ' ' + NOMBRE[per];
     });
   }
   document.addEventListener('click', function (e) {
