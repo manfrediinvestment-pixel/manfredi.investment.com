@@ -144,7 +144,7 @@ const PLANES_MESES_VALIDOS = [1, 3, 6, 12];
 // Plazos: mensual; semestral = pagás 5 y usás 6; anual = pagás 8 y usás 12.
 // Siempre en UN pago por período (sin cuotas), con renovación automática.
 const PLANES = {
-    pro:    { nombre: 'Plan Pro', precio: 9900,  consultas: 10 },
+    pro:    { nombre: 'Plan Pro', precio: 5000,  consultas: 10 },
     promax: { nombre: 'Pro Max',  precio: 19990, consultas: 100 },
 };
 const PERIODOS = { 1: 1, 6: 5, 12: 8 };
@@ -245,7 +245,7 @@ function mensajeRechazo(mpData) {
 const PRECIO_USD_LISTA = 15;
 const PRECIO_USD_PROMO = 7.5;
 const PROMO_FIN = Date.parse('2026-12-26T03:00:00Z');
-const precioUsdMensual = () => (Date.now() < PROMO_FIN ? PRECIO_USD_PROMO : PRECIO_USD_LISTA);
+const precioUsdMensual = () => PRECIO_USD_LISTA; // promo terminada el 15-dic-2026 (planes en pesos)
 const CODIGOS_DESCUENTO = {
     'MANFREDI30': 0.30,
 };

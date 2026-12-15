@@ -44,7 +44,7 @@
   function fechaLarga(iso) { return new Date(iso + 'T12:00:00-03:00').toLocaleDateString('es-AR', { day: 'numeric', month: 'long' }); }
   function hora(ms) { return new Date(ms).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Argentina/Buenos_Aires' }); }
   function promo() { var p = window.MI_PROMO; return p && p.on ? p : null; }
-  function precioTxt() { var p = window.MI_PROMO; return 'USD ' + (p ? p.usdTxt : '15'); }
+  function precioTxt() { return 'Desde $5.000'; }
 
   var IC = {
     play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>',

@@ -84,7 +84,7 @@
 <link rel="stylesheet" href="assets/warren/warren.css?v=20261206h" />
 <link rel="stylesheet" href="assets/warren/chat.css?v=20261206h" />
 <link rel="stylesheet" href="assets/warren/homenaje.css?v=20261210a" />
-<link rel="stylesheet" href="assets/membresia/membresia.css?v=20261215f" />
+<link rel="stylesheet" href="assets/membresia/membresia.css?v=20261215g" />
 <link rel="stylesheet" href="assets/muestra/muestra.css?v=20261210cf" />
 <script>
   // Promo vigente (una sola fuente de verdad para todo el sitio). Homenaje a
@@ -93,7 +93,7 @@
   // La misma fecha y el mismo precio estan en workers/memberships e informes/_preview-gate.js.
   window.MI_PROMO = (function () {
     var FIN = Date.parse('2026-12-26T03:00:00Z');
-    var on = Date.now() < FIN;
+    var on = false; // promo homenaje terminada: 15-dic-2026 entran los planes en pesos
     var dias = Math.max(1, Math.ceil((FIN - Date.now()) / 864e5));
     var fmt = function (n) { n = Math.round(n * 100) / 100; return n.toLocaleString('es-AR', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
     return { on: on, usd: on ? 7.5 : 15, antes: 15, off: 50, dias: dias, fin: FIN, hasta: '25 de diciembre',
@@ -4248,11 +4248,11 @@
               </ul>
             </div>
           </article>
-          <article class="pl" data-mb-precios="9900">
+          <article class="pl" data-mb-precios="5000">
             <svg class="pl-ico" width="64" height="64" viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="52" x2="50" y2="52"/><line x1="21" y1="28" x2="21" y2="51"/><rect x="17" y="34" width="8" height="12" rx="1.5"/><line x1="35" y1="20" x2="35" y2="43"/><rect x="31" y="26" width="8" height="12" rx="1.5"/><polyline points="21,23 35,15"/><circle cx="21" cy="23" r="2.6"/><circle cx="35" cy="15" r="2.6"/></svg>
             <h3 class="pl__nm">Plan Pro</h3>
             <p class="pl__sub">Para analizar empresas</p>
-            <div class="pl__pr"><b>$<span data-mb-amt>9.900</span></b><span>$ / mes<br><span data-mb-fine>facturado mensualmente</span></span></div>
+            <div class="pl__pr"><b>$<span data-mb-amt>5.000</span></b><span>$ / mes<br><span data-mb-fine>facturado mensualmente</span></span></div>
             <div class="pl__ctas"><button type="button" class="pl-btn" data-mb-plan="pro">Suscribirme</button>
 <p class="pl__cap">Sin compromiso · Cancelás cuando quieras</p>
 <button type="button" class="mi-muestra-b pl-ms" data-muestra="informes"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></i>Cómo funciona</button></div>
@@ -4295,7 +4295,7 @@
     </div>
 
   </section>
-  <script src="assets/membresia/membresia.js?v=20261215f" defer></script>
+  <script src="assets/membresia/membresia.js?v=20261215g" defer></script>
   <script src="assets/muestra/muestra.js?v=20261210cf" defer></script>
   <script src="assets/promo/wall.js?v=20261206h" defer></script>
   <!-- ayuda: preguntas frecuentes + consulta al equipo (assets/ayuda/ayuda.js, Shadow DOM) -->
@@ -4319,8 +4319,8 @@
   <script src="assets/comunidad/wa.js?v=20261208a" defer></script>
   <script src="assets/home/lo-ultimo.js?v=20261123b" defer></script>
   <script src="assets/comunidad/chat.js?v=20261123b" defer></script>
-  <script src="assets/pro/pro.js?v=20261210cf" defer></script>
-  <script src="assets/pro/portada.js?v=20261210on" defer></script>
+  <script src="assets/pro/pro.js?v=20261215a" defer></script>
+  <script src="assets/pro/portada.js?v=20261215a" defer></script>
   <script src="assets/pro/matriz.js?v=20261214c" defer></script>
   <script src="assets/promo/homenaje.js?v=20261209a" defer></script>
   <script src="assets/asesoria/asesoria.js?v=20261212w" defer></script>
@@ -5583,7 +5583,7 @@
       if (!member) {
         action.innerHTML =
           '<button type="button" class="pi-cta pi-cta-full" id="piJoin">Hacerme socio y pedir mi informe</button>' +
-          '<p class="pi-price" style="margin-top:10px">' + (window.MI_PROMO.on ? '<span class="mi-off sm" style="margin-right:8px"><b>' + window.MI_PROMO.off + '%</b> OFF</span><s class="mi-was">USD 15</s><b>USD ' + window.MI_PROMO.usdTxt + '/mes</b> hasta el ' + window.MI_PROMO.hasta : '<b>USD 15/mes</b>') + ' · incluye Warren IA, todos los informes y Portfolio' +
+          '<p class="pi-price" style="margin-top:10px">' + (window.MI_PROMO.on ? '<span class="mi-off sm" style="margin-right:8px"><b>' + window.MI_PROMO.off + '%</b> OFF</span><s class="mi-was">USD 15</s><b>USD ' + window.MI_PROMO.usdTxt + '/mes</b> hasta el ' + window.MI_PROMO.hasta : '<b>Desde $5.000/mes</b>') + ' · incluye Warren IA, todos los informes y Portfolio' +
           (user ? '' : '<br>¿Ya sos socio? <a id="piLogin">Ingresá a tu cuenta</a>') + '</p>';
         document.getElementById('piJoin').onclick = function(){ miClosePedirInforme(); if (window.openPaymentModal) window.openPaymentModal(); };
         var lg = document.getElementById('piLogin');
@@ -11314,7 +11314,7 @@
       <button type="button" class="report-banner-close" id="featureBannerClose" aria-label="Cerrar">&times;</button>
     </div>
     <div class="report-banner-title">Warren ahora te arma informes completos. Y la membresía tiene 33% OFF</div>
-    <div class="report-banner-abstract">Valuación, escenarios y fuentes en cada análisis. <s>USD 15</s> USD 10 por mes hasta el 31 de octubre.</div>
+    <div class="report-banner-abstract">Valuación, escenarios y fuentes en cada análisis. Desde $5.000 por mes.</div>
     <div class="report-banner-footer">
       <span class="report-banner-meta">Hasta el 31 de octubre</span>
       <button type="button" class="report-banner-cta" id="featureBannerCta">Hacerme socio</button>
@@ -17109,7 +17109,7 @@ document.querySelectorAll('.course-modal-overlay').forEach(function(el){el.addEv
   }
   function warrenPriceTxt() {
     const P = window.MI_PROMO || {};
-    return P.on ? 'USD ' + P.usdTxt + ' por mes (antes USD 15) · ' + P.off + '% OFF hasta el ' + P.hasta : 'USD 15 por mes · cancelás cuando quieras';
+    return P.on ? 'USD ' + P.usdTxt + ' por mes (antes USD 15) · ' + P.off + '% OFF hasta el ' + P.hasta : 'Desde $5.000 por mes · cancelás cuando quieras';
   }
   function warrenGiftHTML(recien) {
     return '<div class="wv-gift"><h4>' + (recien ? 'Esa fue tu consulta gratis' : 'Ya usaste tu consulta gratis') + '</h4>'
@@ -17658,7 +17658,7 @@ document.querySelectorAll('.course-modal-overlay').forEach(function(el){el.addEv
                           + '<svg aria-hidden="true" style="width:48px;height:48px;display:block;margin:0 auto 16px;"><use href="#miMark"/></svg>'
                 + '<h3 style="margin:0 0 8px;font-size:1.2rem;font-weight:700;color:var(--white);">Contenido para miembros</h3>'
                 + '<p style="margin:0 0 20px;font-size:0.9rem;color:rgb(255,255,255);line-height:1.5;">Accedé a todos los análisis, picks y posiciones con membresía activa.</p>'
-                + '<div style="margin-bottom:6px;">' + (window.MI_PROMO.on ? '<span class="mi-off" style="margin-right:10px"><b>' + window.MI_PROMO.off + '%</b> OFF</span><span class="mi-was" style="font-size:1.1rem;color:rgb(255,255,255);">$15</span>' : '') + '<span style="font-size:2rem;font-weight:800;color:var(--gold,#F2C94C);">$' + window.MI_PROMO.usdTxt + '</span><span style="font-size:1rem;color:rgb(255,255,255);margin-left:4px;">USD</span></div>'
+                + '<div style="margin-bottom:6px;">' + (window.MI_PROMO.on ? '<span class="mi-off" style="margin-right:10px"><b>' + window.MI_PROMO.off + '%</b> OFF</span><span class="mi-was" style="font-size:1.1rem;color:rgb(255,255,255);">$15</span>' : '') + '<span style="font-size:2rem;font-weight:800;color:var(--gold,#F2C94C);">$5.000</span><span style="font-size:1rem;color:rgb(255,255,255);margin-left:4px;">/ mes</span></div>'
                 + '<p style="margin:0 0 20px;font-size:0.78rem;color:rgb(255,255,255);">' + (window.MI_PROMO.on ? 'por mes hasta el ' + window.MI_PROMO.hasta + ' · ' + window.MI_PROMO.motivo : 'por mes · cancelá cuando quieras') + '</p>'
                 + '<a href="#" onclick="event.preventDefault();openPaymentModal();" style="display:block;background:var(--gold,#F2C94C);color:var(--primary,#0A0F1E);font-weight:700;font-size:1rem;padding:12px 0;border-radius:8px;text-decoration:none;margin-bottom:12px;">Suscribirse ahora</a>'
                 + '<p style="margin:0;font-size:0.8rem;color:rgb(255,255,255);">¿Ya tenés membresía? <a href="#" onclick="event.preventDefault();window.showLoginOverlay && window.showLoginOverlay();" style="color:var(--gold,#F2C94C);text-decoration:underline;">Iniciá sesión</a></p>'
@@ -17759,11 +17759,11 @@ document.querySelectorAll('.course-modal-overlay').forEach(function(el){el.addEv
             </ul>
           </div>
         </article>
-        <article class="pl" data-mb-precios="9900">
+        <article class="pl" data-mb-precios="5000">
           <svg class="pl-ico" width="64" height="64" viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="52" x2="50" y2="52"/><line x1="21" y1="28" x2="21" y2="51"/><rect x="17" y="34" width="8" height="12" rx="1.5"/><line x1="35" y1="20" x2="35" y2="43"/><rect x="31" y="26" width="8" height="12" rx="1.5"/><polyline points="21,23 35,15"/><circle cx="21" cy="23" r="2.6"/><circle cx="35" cy="15" r="2.6"/></svg>
           <h3 class="pl__nm">Plan Pro</h3>
           <p class="pl__sub">Para analizar empresas</p>
-          <div class="pl__pr"><b>$<span data-mb-amt>9.900</span></b><span>$ / mes<br><span data-mb-fine>facturado mensualmente</span></span></div>
+          <div class="pl__pr"><b>$<span data-mb-amt>5.000</span></b><span>$ / mes<br><span data-mb-fine>facturado mensualmente</span></span></div>
           <div class="pl__ctas"><button type="button" class="pl-btn" data-mb-plan="pro">Suscribirme</button>
 <p class="pl__cap">Sin compromiso · Cancelás cuando quieras</p>
 <button type="button" class="mi-muestra-b pl-ms" data-muestra="informes"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></i>Cómo funciona</button></div>
@@ -17888,7 +17888,7 @@ document.querySelectorAll('.course-modal-overlay').forEach(function(el){el.addEv
     <div class="mi-ap-logo"><svg aria-hidden="true" class="mi-mark"><use href="#miMark"/></svg></div>
     <h3>Contenido para miembros</h3>
     <p>Accedé a todos los análisis, picks y posiciones con membresía activa.</p>
-    <div class="mi-ap-price" data-mi-precio="ap"><span>$15</span> USD</div>
+    <div class="mi-ap-price" data-mi-precio="ap"><span>$5.000</span></div>
     <p class="mi-ap-sub" data-mi-precio="ap-sub">por mes &middot; cancelá cuando quieras</p>
     <a href="#" class="mi-ap-btn" onclick="event.preventDefault();miCloseAnalysisPaywall();openPaymentModal();">Suscribirse ahora</a>
     <p class="mi-ap-login">&iquest;Ya tenés membresía? <a href="#" onclick="event.preventDefault();miCloseAnalysisPaywall();window.showLoginOverlay &amp;&amp; window.showLoginOverlay();">Iniciá sesión</a></p>

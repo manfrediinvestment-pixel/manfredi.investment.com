@@ -99,7 +99,7 @@
                                          : 'https://manfredi-memberships-test.nachito2502.workers.dev');
   // Claves PÚBLICAS de Mercado Pago (no son secretas: solo sirven para cifrar la tarjeta en el navegador).
   var MP_KEY = window.MI_MP_KEY || (PROD ? 'APP_USR-e177e3ca-d634-4a6d-853d-de4448f3bc38' : 'APP_USR-73383902-54d9-4407-ae6f-c7404d25fe46');
-  var PLAN_INFO = { pro: { nombre: 'Plan Pro', mes: 9900 }, promax: { nombre: 'Pro Max', mes: 19990 } };
+  var PLAN_INFO = { pro: { nombre: 'Plan Pro', mes: 5000 }, promax: { nombre: 'Pro Max', mes: 19990 } };
   var PER_TXT = { 1: ['Mensual', 'por mes'], 6: ['Semestral', 'cada 6 meses'], 12: ['Anual', 'por año'] };
   var sdk = null, brick = null, ck = null, actual = null;
 
