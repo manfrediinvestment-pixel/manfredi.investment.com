@@ -59,6 +59,10 @@
 
   // Plazo: mensual · semestral (pagás 5, usás 6) · anual (pagás 8, usás 12). Precios en pesos.
   var PAGA = { 1: 1, 6: 5, 12: 8 };
+  // data-mb-precios = precio de LISTA por mes (Pro 10.000, Pro Max 20.000). El mensual va con 50% OFF;
+  // semestral y anual se calculan sobre la lista (pagás 5 de 6 / 8 de 12). Igual que el worker memberships.
+  function totalPer(lista, p) { return p === 1 ? lista / 2 : lista * PAGA[p]; }
+  var OFF = { 1: '50% OFF', 6: '1 mes gratis', 12: '4 meses gratis' };
   var NOMBRE = { 6: 'facturado cada 6 meses', 12: 'facturado anualmente' };
   var per = 1;
   function pesos(n) { return Math.round(n).toLocaleString('es-AR'); }
@@ -68,8 +72,10 @@
       b.classList.toggle('is-on', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
     });
     document.querySelectorAll('[data-mb-precios]').forEach(function (c) {
-      var mes = +c.getAttribute('data-mb-precios'), total = mes * PAGA[per];
+      var mes = +c.getAttribute('data-mb-precios'), total = totalPer(mes, per);
       c.querySelector('[data-mb-amt]').textContent = pesos(total / per);
+      var o = c.querySelector('[data-mb-orig]'); if (o) o.textContent = pesos(mes); // precio de lista tachado
+      var f = c.querySelector('.pl__off'); if (f) f.textContent = OFF[per];
       c.querySelector('[data-mb-fine]').textContent = per === 1
         ? 'facturado mensualmente'
         : '$' + pesos(total) + ' ' + NOMBRE[per];
@@ -99,7 +105,7 @@
                                          : 'https://manfredi-memberships-test.nachito2502.workers.dev');
   // Claves PÚBLICAS de Mercado Pago (no son secretas: solo sirven para cifrar la tarjeta en el navegador).
   var MP_KEY = window.MI_MP_KEY || (PROD ? 'APP_USR-e177e3ca-d634-4a6d-853d-de4448f3bc38' : 'APP_USR-73383902-54d9-4407-ae6f-c7404d25fe46');
-  var PLAN_INFO = { pro: { nombre: 'Plan Pro', mes: 5000 }, promax: { nombre: 'Pro Max', mes: 10000 } };
+  var PLAN_INFO = { pro: { nombre: 'Plan Pro', mes: 10000 }, promax: { nombre: 'Pro Max', mes: 20000 } };
   var PER_TXT = { 1: ['Mensual', 'por mes'], 6: ['Semestral', 'cada 6 meses'], 12: ['Anual', 'por año'] };
   var sdk = null, brick = null, ck = null, actual = null;
 
@@ -175,7 +181,7 @@
     if (!PLAN_INFO[plan]) return;
     if (!ck) crearCheckout();
     actual = { plan: plan, per: p };
-    var total = PLAN_INFO[plan].mes * PAGA[p];
+    var total = totalPer(PLAN_INFO[plan].mes, p);
     ck.querySelector('[data-mbx-k]').textContent = PLAN_INFO[plan].nombre + ' · ' + PER_TXT[p][0];
     ck.querySelector('[data-mbx-amt]').textContent = '$' + pesos(total);
     ck.querySelector('[data-mbx-per]').textContent = PER_TXT[p][1];

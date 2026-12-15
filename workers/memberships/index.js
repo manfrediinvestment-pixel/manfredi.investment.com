@@ -144,14 +144,17 @@ const PLANES_MESES_VALIDOS = [1, 3, 6, 12];
 // Plazos: mensual; semestral = pagás 5 y usás 6; anual = pagás 8 y usás 12.
 // Siempre en UN pago por período (sin cuotas), con renovación automática.
 const PLANES = {
-    pro:    { nombre: 'Plan Pro', precio: 5000,  consultas: 10 },
-    promax: { nombre: 'Pro Max',  precio: 10000, consultas: 100 },
+    pro:    { nombre: 'Plan Pro', precio: 10000, consultas: 10 },   // precio de lista por mes
+    promax: { nombre: 'Pro Max',  precio: 20000, consultas: 100 },
 };
+// El MENSUAL va con 50% OFF sobre la lista (Pro $5.000, Pro Max $10.000).
+// Semestral y anual se calculan sobre la lista: pagás 5 de 6 / 8 de 12.
+const precioMensual = plan => PLANES[plan].precio / 2;
 const PERIODOS = { 1: 1, 6: 5, 12: 8 };
 const NOMBRE_PERIODO = { 1: 'mensual', 6: 'semestral', 12: 'anual' };
 // Socios de antes de los planes (sin ":plan" guardado) mantienen sus 100 consultas.
 const limiteConsultas = plan => (PLANES[plan] ? PLANES[plan].consultas : 100);
-const totalPlan = (plan, meses) => PLANES[plan].precio * PERIODOS[meses];
+const totalPlan = (plan, meses) => meses === 1 ? precioMensual(plan) : PLANES[plan].precio * PERIODOS[meses];
 
 // ─── POST /suscribir ──────────────────────────────────────────────────────────
 // Body: { plan: 'pro'|'promax', meses: 1|6|12, card_token_id? }
@@ -292,7 +295,7 @@ async function crearPreferencia(request, env) {
     }
 
   // Plan Pro prepago en pesos fijos ($5.000 por mes), sin dólar de por medio (15-dic-2026).
-  const precioPesos = Math.round(PLANES.pro.precio * meses * (1 - descuento));
+  const precioPesos = Math.round(precioMensual('pro') * meses * (1 - descuento));
   const precioUsdFinal = null;
 
   const tituloMeses = meses === 1 ? '1 mes' : `${meses} meses`;
@@ -390,7 +393,7 @@ async function crearSuscripcion(request, env) {
     }
 
     // Plan Pro mensual en pesos fijos (15-dic-2026): sin dólar blue.
-    const precioPesos = PLANES.pro.precio;
+    const precioPesos = precioMensual('pro');
 
     // Mercado Pago rechaza un email en external_reference (15-dic-2026): id opaco + email en KV.
     const rid = crypto.randomUUID().replace(/-/g, '').slice(0, 20);
