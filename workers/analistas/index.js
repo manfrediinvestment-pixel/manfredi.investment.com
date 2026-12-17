@@ -433,29 +433,39 @@ function publicacion(e) {
   else p.cuerpo = e.cuerpo; // los textos se leen en la página (#nota-<id>)
   return p;
 }
+// los PDF muy pesados no se miden (el worker tiene poco CPU por pedido): el sitio les da un largo típico
+const MAX_MEDIR = 8 * 1024 * 1024;
 async function medirPdf(env, id) {
   try {
     const o = await env.ANALISTAS.get('envios/' + id + '/analisis.pdf');
-    return o ? await contarPaginas(await o.arrayBuffer()) : 0;
+    if (!o || o.size > MAX_MEDIR) return 0;
+    return await contarPaginas(await o.arrayBuffer());
   } catch (x) { console.error('[analistas] medir', id, x && x.message); return 0; }
 }
-// completa páginas (PDF) y hora de publicación en lo ya publicado; se puede correr las veces que haga falta
+// completa páginas (PDF) y hora de publicación en lo ya publicado, de a 3 PDF por pedido (poco CPU por pedido):
+// se llama hasta que "pendientes" dé 0. Se puede correr las veces que haga falta.
 async function creadorMedir(request, env) {
   if (!(await creador(request, env))) return err('Solo el creador', 403);
   const d = await leer(env, 'meta/publicados.json', { autores: [], publicaciones: [] }), datos = {};
+  let medidos = 0;
   for (const p of d.publicaciones) {
+    if (p.hora && (p.paginas || !p.pdf)) continue; // ya completo
     const e = await leer(env, 'envios/' + p.id + '/envio.json', null);
     if (!e) continue;
-    let cambio = false;
-    if (e.formato === 'pdf' && !e.paginas) { e.paginas = await medirPdf(env, e.id); cambio = !!e.paginas; }
-    if (cambio) await guardarEnvio(env, e);
+    if (e.formato === 'pdf' && !e.paginas && !e.paginasMedidas) {
+      if (medidos >= 3) continue;
+      medidos++;
+      e.paginas = await medirPdf(env, e.id); e.paginasMedidas = true; // aunque dé 0, no se vuelve a intentar
+      await guardarEnvio(env, e);
+    }
     datos[p.id] = { paginas: e.paginas || 0, hora: e.publicado || '' };
   }
   const nuevo = await actualizar(env, 'meta/publicados.json', { autores: [], publicaciones: [] }, x => {
     x.publicaciones.forEach(p => { const k = datos[p.id]; if (!k) return; if (k.paginas) p.paginas = k.paginas; if (k.hora) p.hora = k.hora; });
     return x;
   });
-  return json({ ok: true, medidas: nuevo.publicaciones.map(p => ({ id: p.id, paginas: p.paginas || null, hora: p.hora || null })) });
+  const pendientes = nuevo.publicaciones.filter(p => !p.hora || (p.pdf && !p.paginas && !(datos[p.id] && datos[p.id].hora))).length;
+  return json({ ok: true, pendientes, medidas: nuevo.publicaciones.map(p => ({ id: p.id, paginas: p.paginas || null, hora: p.hora || null })) });
 }
 function conAutores(d, hab) {
   const usados = new Set(d.publicaciones.map(x => x.autor));

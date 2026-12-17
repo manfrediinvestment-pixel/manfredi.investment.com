@@ -6,15 +6,17 @@
 // Devuelve 0 si no pudo saberlo.
 const TD = new TextDecoder('latin1');
 
-function buscar(txt) {
+function buscar(txt, conHojas) {
+  // solo se mira alrededor de cada "/Type /Pages" (el diccionario cabe en ±600 caracteres): barato en CPU
   let max = 0, m;
-  // /Count puede ir antes o después de /Type dentro del mismo diccionario: se mira el diccionario entero
-  const dic = /<<((?:[^<>]|<(?!<)|>(?!>)|<<(?:[^<>]|<(?!<)|>(?!>))*>>)*)>>/g;
-  while ((m = dic.exec(txt))) {
-    const d = m[1];
-    if (/\/Type\s*\/Pages\b/.test(d)) { const c = /\/Count\s+(\d+)/.exec(d); if (c) max = Math.max(max, +c[1]); }
+  const re = /\/Type\s*\/Pages\b/g;
+  while ((m = re.exec(txt))) {
+    const ini = Math.max(0, txt.lastIndexOf('<<', m.index)), fin = txt.indexOf('>>', m.index);
+    const d = txt.slice(Math.max(ini, m.index - 600), fin < 0 ? m.index + 600 : Math.min(fin, m.index + 600));
+    const c = /\/Count\s+(\d+)/.exec(d);
+    if (c) max = Math.max(max, +c[1]);
   }
-  const hojas = (txt.match(/\/Type\s*\/Page(?![s\w])/g) || []).length;
+  const hojas = !max && conHojas ? (txt.match(/\/Type\s*\/Page(?![s\w])/g) || []).length : 0;
   return { max, hojas };
 }
 
@@ -31,7 +33,7 @@ async function inflar(bytes) {
 export async function contarPaginas(buf) {
   const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
   const txt = TD.decode(bytes);
-  let { max, hojas } = buscar(txt);
+  let { max, hojas } = buscar(txt, true);
   if (max) return max;
   // object streams: /Type /ObjStm ... stream ... endstream
   const re = /\/Type\s*\/ObjStm[^]*?stream\r?\n/g;
@@ -42,7 +44,7 @@ export async function contarPaginas(buf) {
     if (fin < 0) break;
     const out = await inflar(bytes.subarray(ini, fin));
     if (!out) continue;
-    const r = buscar(TD.decode(out));
+    const r = buscar(TD.decode(out), true);
     if (r.max > max) max = r.max;
     hojas += r.hojas;
   }
