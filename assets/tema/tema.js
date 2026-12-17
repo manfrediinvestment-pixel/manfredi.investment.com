@@ -10,10 +10,10 @@
    La hoja generada se guarda en localStorage y el <head> la aplica antes de pintar (sin parpadeo). */
 (function () {
   'use strict';
-  var KEY = 'mi_tema', KCSS = 'mi_tema_css', VER = 'v13', root = document.documentElement;
+  var KEY = 'mi_tema', KCSS = 'mi_tema_css', VER = 'v14', root = document.documentElement;
   var CLARO = 'html[data-tema="claro"]';
-  // ilustraciones que se ven igual en los dos modos (tapas y lomos de los informes)
-  var FIJO = /\.(bk3|est-cover|spn|lec__light)(?![\w-])|\.(mi-ms|mi-muestra-b)/, FIJO_SEL = '.bk3, .est-cover, .spn, .mi-ms, .mi-ms-in, [data-tema-fijo]';
+  // ilustraciones que se ven igual en los dos modos (tapas y lomos de los informes; el mural de Noticias: texto blanco sobre fotos)
+  var FIJO = /\.(bk3|est-cover|spn|lec__light)(?![\w-])|\.(mi-ms|mi-muestra-b)|\.(nt-mural|nm)(?:-\w+)?(?![\w-])/, FIJO_SEL = '.bk3, .est-cover, .spn, .mi-ms, .mi-ms-in, .nt-mural, [data-tema-fijo]';
 
   /* ---------- color: parseo y OKLab ---------- */
   var NOMBRES = { white: [255, 255, 255, 1], black: [0, 0, 0, 1] };
