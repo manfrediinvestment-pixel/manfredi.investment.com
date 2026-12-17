@@ -357,6 +357,41 @@
         '<a class="na-link" href="#analisis">Ver todos ' + FL + '</a></div>';
     box.hidden = false;
   }
+  /* ------------- franja finita arriba de "Última hora" + caras para el menú lateral ------------- */
+  // los autores invitados ordenados por su último análisis (el más reciente primero)
+  function autoresRecientes() {
+    var pubs = st.pubs.filter(function (p) { return p.autor !== 'manfredi'; }), vistos = {};
+    return pubs.map(function (p) { return p.autor; }).filter(function (s) { if (vistos[s]) return false; vistos[s] = 1; return true; });
+  }
+  function publicarAutores() {
+    window.AnAutores = autoresRecientes().map(function (s) {
+      var a = st.autores[s]; return { slug: s, nombre: a.nombre, foto: a.foto || a.logo || '', color: a.color, ini: iniciales(a.nombre) };
+    });
+    window.dispatchEvent(new Event('an:listo'));
+  }
+  function pintarFranja() {
+    var box = $('ntAnFranja');
+    if (!box) return;
+    var pubs = st.pubs.filter(function (p) { return p.autor !== 'manfredi'; });
+    if (!pubs.length) { box.hidden = true; return; }
+    var f = pubs[0], a = st.autores[f.autor], autores = autoresRecientes();
+    var semana = Date.now() - 7 * 864e5, nuevos = pubs.filter(function (p) { return p._t && p._t >= semana; }).length;
+    box.innerHTML =
+      '<span class="na-stack">' + autores.slice(0, 4).map(function (s) { return naAv(st.autores[s]); }).join('') + '</span>' +
+      '<a class="naf-txt" href="#analisis" data-id="' + esc(f.id) + '">' +
+        '<span class="naf-k"><b>' + (nuevos > 1 ? nuevos + ' análisis nuevos esta semana' : 'Último análisis') + '</b><i></i>' + esc(a.nombre) + '</span>' +
+        '<span class="naf-t">' + esc(f.titulo) + '</span></a>' +
+      '<a class="naf-ver" href="#analisis">Ver todos <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>';
+    box.hidden = false;
+  }
+  if ($('ntAnFranja')) $('ntAnFranja').addEventListener('click', function (e) {
+    var it = e.target.closest('[data-id]');
+    if (!it) return;
+    var p = st.pubs.filter(function (x) { return x.id === it.dataset.id; })[0];
+    if (!p) return;
+    e.preventDefault();
+    abrir(p);
+  });
   if ($('ntAnalisis')) $('ntAnalisis').addEventListener('click', function (e) {
     var it = e.target.closest('[data-id]');
     if (!it) return;
@@ -370,5 +405,5 @@
   window.addEventListener('hashchange', mostrar);
 
   mostrar();
-  cargar().then(function () { marcarSub(); pintarBarra(); pintarGrilla(); pintarRail(); pintarCartel(); mostrar(); });
+  cargar().then(function () { marcarSub(); pintarBarra(); pintarGrilla(); pintarRail(); pintarCartel(); pintarFranja(); publicarAutores(); mostrar(); });
 })();

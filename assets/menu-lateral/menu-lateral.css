@@ -331,3 +331,50 @@ html.ml-movil #mercados .ml-ph .mt-search { order: 3; flex: 1 1 100%; width: 100
 /* pestañas + flechas en un solo renglón también en celular */
 html.ml-movil #mercados .mt-bar { flex-wrap: nowrap; align-items: center; }
 html.ml-movil #mercados .mt-bar .mt-tabs { width: auto; flex: 1 1 auto; min-width: 0; }
+
+/* Manfredi Pro: tarjeta destacada, de la familia de Asesoría y del botón de arriba (.pp-top):
+   borde dorado fino con una luz que gira lento, fondo apenas cálido, sello dorado con la corona.
+   El texto queda blanco (nada de letras doradas: pedido del user, 15-dic). */
+@property --ml-ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes mlGira { to { --ml-ang: 360deg; } }
+@keyframes mlBarrido { 0%, 60% { transform: translateX(-130%); } 90%, 100% { transform: translateX(130%); } }
+html.ml-on .ml-side .ml-g--pro { margin: 4px 0 2px; }
+html.ml-on .ml-side .ml-g--pro > .ml-gh {
+  isolation: isolate; overflow: hidden; border-radius: 12px !important;
+  background: linear-gradient(180deg, rgba(230,203,138,.10), rgba(230,203,138,.025)) !important;
+  box-shadow: inset 0 0 0 1px rgba(230,203,138,.34), 0 12px 30px -18px rgba(230,203,138,.55);
+  transition: box-shadow .4s var(--ml-ease), transform .4s var(--ml-ease);
+}
+html.ml-on .ml-side .ml-g--pro > .ml-gh::before {
+  content: "" !important; display: block !important; position: absolute; inset: 0; left: 0; top: 0; bottom: 0; width: auto;
+  border-radius: 12px; padding: 1px; z-index: -1; box-shadow: none; background: conic-gradient(from var(--ml-ang), transparent 0 72%, rgba(246,226,174,.9) 87%, transparent);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: mlGira 6s linear infinite;
+}
+html.ml-on .ml-side .ml-g--pro > .ml-gh::after {
+  content: ""; position: absolute; inset: 0; border-radius: 12px; pointer-events: none; overflow: hidden;
+  background: linear-gradient(100deg, transparent 35%, rgba(255,240,205,.07) 50%, transparent 65%);
+  animation: mlBarrido 7s var(--ml-ease) infinite;
+}
+html.ml-on .ml-side .ml-g--pro > .ml-gh .ml-gl { color: #fff !important; font-weight: 500 !important; padding-top: 9px; padding-bottom: 9px; gap: 12px; }
+html.ml-on .ml-side .ml-g--pro > .ml-gh .ml-chev { color: #fff !important; }
+html.ml-on .ml-side .ml-g--pro.act > .ml-gh { box-shadow: inset 0 0 0 1px rgba(230,203,138,.6), 0 14px 34px -16px rgba(230,203,138,.75); }
+@media (hover: hover) { html.ml-on .ml-side .ml-g--pro > .ml-gh:hover { transform: translateY(-1px); box-shadow: inset 0 0 0 1px rgba(230,203,138,.6), 0 14px 34px -16px rgba(230,203,138,.75); } }
+.ml-sello { position: relative; overflow: hidden; flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin: -2px -2px -2px -3px; border-radius: 7px;
+  background: linear-gradient(150deg, #f3dda0, #c9a24f); box-shadow: 0 6px 16px -8px rgba(230,203,138,.9), inset 0 1px 0 rgba(255,255,255,.5); }
+.ml-sello svg { width: 13px; height: 13px; fill: #14100a !important; stroke: none !important; color: #14100a !important; }
+.ml-sello::after { content: ""; position: absolute; inset: 0; transform: translateX(-130%); background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.7) 50%, transparent 70%); animation: mlBarrido 5s var(--ml-ease) infinite; }
+html.ml-mini .ml-side .ml-g--pro > .ml-gh .ml-gl { padding: 10px 0; }
+html.ml-mini .ml-sello { margin: 0; }
+@media (prefers-reduced-motion: reduce) { html.ml-on .ml-side .ml-g--pro > .ml-gh::before, html.ml-on .ml-side .ml-g--pro > .ml-gh::after, .ml-sello::after { animation: none; } }
+
+/* Analistas: entrada propia con las caras de los autores (las 3 últimas que publicaron) */
+.ml-caras { display: inline-flex; align-items: center; margin-left: auto; padding-left: 8px; flex: none; }
+.ml-caras i { position: relative; display: inline-grid; place-items: center; width: 22px; height: 22px; margin-left: -7px; border-radius: 50%; overflow: hidden;
+  font: 600 8.5px/1 var(--ml-ui); font-style: normal; color: #fff; background: color-mix(in srgb, var(--c) 30%, #0b1018);
+  box-shadow: 0 0 0 2px var(--ml-bg, #0a0d14); transition: transform .3s var(--ml-ease); }
+.ml-caras i:first-child { margin-left: 0; }
+.ml-caras i img { width: 100%; height: 100%; object-fit: cover; }
+.ml-caras b { margin-left: 6px; font: 500 11px/1 var(--ml-ui); color: #fff; }
+@media (hover: hover) { .ml-gl:hover .ml-caras i { transform: translateX(var(--dx, 0)); } .ml-gl:hover .ml-caras i:nth-child(2) { --dx: 2px; } .ml-gl:hover .ml-caras i:nth-child(3) { --dx: 4px; } }
+html.ml-mini .ml-caras { display: none; }

@@ -77,12 +77,15 @@
         { h: 'Actividad' }, { n: 'Actividad y PBI', hash: 'datos-actividad' }, { n: 'Empleo', hash: 'datos-empleo' },
         { h: 'Sector externo' }, { n: 'Comercio exterior', hash: 'datos-comex' },
         { h: 'Herramientas' }, { n: 'Explorador de series', hash: 'datos-explorador' }, { n: 'Calendario INDEC', hash: 'datos-calendario' }] },
-      { id: 'noticias', n: 'Noticias', ic: 'noticias', hash: 'reportes', items: [
-        { n: 'Noticias', hash: 'reportes', sub: 'noticias' }, { n: 'Análisis e informes', hash: 'analisis' }] },
+      { id: 'noticias', n: 'Noticias', ic: 'noticias', hash: 'reportes' },
+      // Análisis e informes de los analistas invitados: entrada propia (antes escondida dentro de Noticias),
+      // con las caras de los autores al costado (las pasa assets/analistas/analistas.js en window.AnAutores)
+      { id: 'analisis', n: 'Analistas', titulo: 'Análisis e informes', ic: 'nota', hash: 'analisis', an: true },
       { id: 'calendario', n: 'Calendario', ic: 'calendario', tab: 'calendario', hash: 'calendario', src: '#calTabs button' }
     ],
     [
       { id: 'portfolio', n: 'Portfolio', ic: 'portfolio', tab: 'portfolio', hash: 'portfolio', src: '#pfSecNav .pf-sec-tab' },
+      // Manfredi Pro: tarjeta destacada (como Asesoría) con el sello dorado de la corona, igual al botón de arriba
       { id: 'pro', n: 'Manfredi Pro', ic: 'pro', hash: 'pro', pro: true, src: '#proNav [data-pro-tab]' }
     ],
     [
@@ -109,7 +112,8 @@
     var h = hashActual();
     if (!h) return 'inicio';
     if (h === 'datos' || h.indexOf('datos-') === 0) return 'datos';
-    if (h === 'reportes' || h === 'analisis' || h.indexOf('analista-') === 0 || h.indexOf('nota-') === 0 || h === 'autor') return 'noticias';
+    if (h === 'analisis' || h.indexOf('analista-') === 0 || h.indexOf('nota-') === 0 || h === 'autor') return 'analisis';
+    if (h === 'reportes' || h === 'informes') return 'noticias';
     if (h === 'pro' || /^pro-/.test(h) || h === 'inversiones') return 'pro';
     if (h === 'asesoria' || h.indexOf('asesoria-') === 0) return 'asesoria';
     if (h === 'finanzas' || h === 'herramientas' || h === 'university') return 'herramientas';
@@ -146,6 +150,16 @@
     }).filter(Boolean);
   }
 
+  // caras de los analistas (las 3 últimas que publicaron) para la entrada "Analistas"
+  function caras() {
+    var as = window.AnAutores || []; if (!as.length) return '';
+    var esc = function (x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    return '<span class="ml-caras" aria-hidden="true">' + as.slice(0, 3).map(function (a) {
+      return '<i style="--c:' + esc(a.color || '#8aa') + '">' + (a.foto ? '<img src="' + esc(a.foto) + '" alt="" loading="lazy">' : esc(a.ini)) + '</i>';
+    }).join('') + (as.length > 3 ? '<b>+' + (as.length - 3) + '</b>' : '') + '</span>';
+  }
+  window.addEventListener('an:listo', function () { pedirDibujo(); });
+
   function dibujar() {
     pend = 0;
     if (!lista) return;
@@ -156,9 +170,10 @@
       bl.forEach(function (g) {
         var esAct = act === g.id, tiene = !!(g.src || g.items), ab = tiene && !(mini && MQ.matches) && (abiertos[g.id] != null ? abiertos[g.id] : esAct);
         if (esAct && tiene && !(mini && MQ.matches) && abiertos[g.id] == null) ab = true;
-        h += '<div class="ml-g' + (g.ase ? ' ml-g--ase' : '') + (esAct ? ' act' : '') + (ab ? ' open' : '') + '">' +
-          '<div class="ml-gh"><button type="button" class="ml-gl" data-ml-go="' + g.id + '" title="' + g.n + '"' + (esAct ? ' aria-current="page"' : '') + '>' + svg(g.ic) +
-          '<span class="ml-t">' + g.n + (g.pro ? '<b class="ml-pro">PRO</b>' : '') + '</span></button>' +
+        h += '<div class="ml-g' + (g.ase ? ' ml-g--ase' : '') + (g.pro ? ' ml-g--pro' : '') + (esAct ? ' act' : '') + (ab ? ' open' : '') + '">' +
+          '<div class="ml-gh"><button type="button" class="ml-gl" data-ml-go="' + g.id + '" title="' + g.n + '"' + (esAct ? ' aria-current="page"' : '') + '>' +
+          (g.pro ? '<span class="ml-sello" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg></span>' : svg(g.ic)) +
+          '<span class="ml-t">' + g.n + '</span>' + (g.an ? caras() : '') + '</button>' +
           (tiene ? '<button type="button" class="ml-chev" data-ml-tg="' + g.id + '" aria-label="' + (ab ? 'Cerrar ' : 'Abrir ') + g.n + '" aria-expanded="' + ab + '">' + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>' : '') +
           '</div>';
         if (ab) {
@@ -191,7 +206,8 @@
   // ---------- Encabezado parejo para todas las secciones: mismo lugar, misma letra, sin movimiento ----------
   var DESC = {
     datos: 'Los números oficiales de la economía argentina, directo del INDEC.',
-    noticias: 'Lo que mueve a los mercados hoy y el análisis de nuestros invitados.',
+    noticias: 'Lo que mueve a los mercados hoy.',
+    analisis: 'Análisis e informes firmados por nuestros analistas invitados.',
     calendario: 'Los datos económicos, resultados y dividendos de la semana.',
     portfolio: 'Tus inversiones, cuánto rinden y cuánto riesgo tienen, en un solo lugar.',
     pro: 'Informes de research, el chat de socios y Warren IA.',
@@ -203,7 +219,7 @@
     var act = grupoActivo(); if (act === 'inicio') return;
     var d0 = document.documentElement, h = hashActual(), sec = d0.classList.contains('tabs-listos') ? document.querySelector('section[data-tab]:not(.tab-hidden)') : document.querySelector('section[data-tab="' + (d0.getAttribute('data-tab-ini') || 'inicio') + '"]');
     if (!sec || sec.getAttribute('data-tab') === 'inicio' || sec.getAttribute('data-tab') === 'asesoria') return;
-    var g = grupo(act), titulo = g ? g.n : '', d = DESC[act] || '';
+    var g = grupo(act), titulo = g ? (g.titulo || g.n) : '', d = DESC[act] || '';
     if (sec.getAttribute('data-tab') === 'university') { titulo = 'University'; d = DESC.university; }
     var ph = sec.querySelector(':scope > .ml-ph');
     if (!ph) { ph = document.createElement('header'); ph.className = 'ml-ph'; sec.insertBefore(ph, sec.firstChild); }
