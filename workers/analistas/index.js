@@ -18,6 +18,7 @@
 // y "reemplazado" cuando el autor manda la versión corregida (o se aprueba la que reemplaza a una publicada).
 
 import { mailBienvenida } from './mail-bienvenida.js';
+import { contarPaginas } from './paginas.js';
 
 const CREADORES = ['nachito2502@gmail.com'];
 const FIREBASE_PROJECT = 'manfrediinvestment-989c8';
@@ -67,6 +68,7 @@ export default {
       if (m === 'GET' && r) return creadorArchivo(request, env, r[1], r[2]);
       if (m === 'POST' && p === '/creador/revision') return creadorRevision(request, env);
       if (m === 'POST' && p === '/creador/decision') return creadorDecision(request, env, ctx);
+      if (m === 'POST' && p === '/creador/medir') return creadorMedir(request, env);
       if (m === 'GET' && p === '/creador/autores') return creadorAutores(request, env);
       if (m === 'POST' && p === '/creador/habilitar') return creadorHabilitar(request, env, ctx);
       if (m === 'POST' && p === '/creador/deshabilitar') return creadorDeshabilitar(request, env);
@@ -384,6 +386,7 @@ async function creadorDecision(request, env, ctx) {
     if (!['recibido', 'cambios'].includes(e.estado)) return err('Este envío no está pendiente');
     e.estado = 'publicado'; e.publicado = ahora; e.decision = { accion: 'aprobar', fecha: ahora };
     if (e.formato === 'pdf') e.conTapa = !!(await env.ANALISTAS.head('envios/' + e.id + '/tapa.jpg'));
+    if (e.formato === 'pdf') e.paginas = await medirPdf(env, e.id); // el largo pesa en el orden de "Todo" del sitio
     await guardarEnvio(env, e);
     // si reemplaza a una versión anterior del MISMO autor, sale la vieja
     const viejo = e.reemplaza ? await leer(env, 'envios/' + e.reemplaza + '/envio.json', null) : null;
@@ -423,11 +426,36 @@ async function creadorDecision(request, env, ctx) {
 // la publicación tal como la lee el sitio (assets/analistas/analistas.js)
 // rutas relativas al worker: el sitio les antepone la URL del worker
 function publicacion(e) {
-  const p = { id: e.id, autor: e.autor, categoria: e.categoria, titulo: e.titulo, resumen: e.resumen, fecha: e.publicado.slice(0, 10) };
+  const p = { id: e.id, autor: e.autor, categoria: e.categoria, titulo: e.titulo, resumen: e.resumen, fecha: e.publicado.slice(0, 10), hora: e.publicado };
+  if (e.paginas) p.paginas = e.paginas;
   if (e.posiciones) p.posiciones = e.posiciones; // la declaración del autor se publica junto con la pieza
   if (e.formato === 'pdf') { p.pdf = '/pub/' + e.id + '.pdf'; if (e.conTapa !== false) p.tapa = '/pub/' + e.id + '.jpg'; }
   else p.cuerpo = e.cuerpo; // los textos se leen en la página (#nota-<id>)
   return p;
+}
+async function medirPdf(env, id) {
+  try {
+    const o = await env.ANALISTAS.get('envios/' + id + '/analisis.pdf');
+    return o ? await contarPaginas(await o.arrayBuffer()) : 0;
+  } catch (x) { console.error('[analistas] medir', id, x && x.message); return 0; }
+}
+// completa páginas (PDF) y hora de publicación en lo ya publicado; se puede correr las veces que haga falta
+async function creadorMedir(request, env) {
+  if (!(await creador(request, env))) return err('Solo el creador', 403);
+  const d = await leer(env, 'meta/publicados.json', { autores: [], publicaciones: [] }), datos = {};
+  for (const p of d.publicaciones) {
+    const e = await leer(env, 'envios/' + p.id + '/envio.json', null);
+    if (!e) continue;
+    let cambio = false;
+    if (e.formato === 'pdf' && !e.paginas) { e.paginas = await medirPdf(env, e.id); cambio = !!e.paginas; }
+    if (cambio) await guardarEnvio(env, e);
+    datos[p.id] = { paginas: e.paginas || 0, hora: e.publicado || '' };
+  }
+  const nuevo = await actualizar(env, 'meta/publicados.json', { autores: [], publicaciones: [] }, x => {
+    x.publicaciones.forEach(p => { const k = datos[p.id]; if (!k) return; if (k.paginas) p.paginas = k.paginas; if (k.hora) p.hora = k.hora; });
+    return x;
+  });
+  return json({ ok: true, medidas: nuevo.publicaciones.map(p => ({ id: p.id, paginas: p.paginas || null, hora: p.hora || null })) });
 }
 function conAutores(d, hab) {
   const usados = new Set(d.publicaciones.map(x => x.autor));

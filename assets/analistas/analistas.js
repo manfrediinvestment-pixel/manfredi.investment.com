@@ -79,7 +79,10 @@
       .then(function (ds) {
         ds.forEach(sumar);
         // sin fecha exacta (semanales viejos) se ordenan por la fecha escrita
-        st.pubs.forEach(function (p) { p._t = p.fecha ? Date.parse(p.fecha) : Date.parse(fechaDeTexto(p.fechaTexto)) || 0; });
+        st.pubs.forEach(function (p) {
+          p._t = p.fecha ? Date.parse(p.fecha) : Date.parse(fechaDeTexto(p.fechaTexto)) || 0;
+          p._h = p.hora ? Date.parse(p.hora) || p._t : p._t; // momento exacto de publicación (worker: campo hora)
+        });
         st.pubs.sort(function (a, b) { return b._t - a._t; });
         st.listo = true;
       });
@@ -136,8 +139,54 @@
   }
 
   /* ------------------------------ lista ------------------------------ */
+  /* ------------- orden de "Todo": destacados -------------
+     puntaje = recencia × largo × constancia del autor
+     - recencia: pierde la mitad cada 3 semanas (lo nuevo sigue arriba, pero no tapa todo)
+     - largo: páginas del PDF (el worker las cuenta al aprobar) o palabras/350 en los textos;
+       crece con el logaritmo: 4 págs ×1,5 · 8 págs ×1,8 · 13 págs ×2,1
+     - constancia: cuántos análisis publicó el autor en los últimos 60 días, +20% por cada uno extra (tope ×2)
+     y reparto entre autores (ver abajo). */
+  var DIA = 864e5;
+  function paginas(p) {
+    if (p.paginas) return p.paginas;
+    if (esTexto(p)) return Math.max(1, String(p.cuerpo).split(/\s+/).length / 350);
+    return p.autor === 'manfredi' ? 8 : 6; // sin dato: un largo típico
+  }
+  function destacados(lista) {
+    var ahora = Date.now(), n60 = {};
+    lista.forEach(function (p) { if (p._t && ahora - p._t < 60 * DIA) n60[p.autor] = (n60[p.autor] || 0) + 1; });
+    var con = lista.map(function (p) {
+      var dias = Math.max(0, (ahora - (p._h || p._t || 0)) / DIA);
+      var rec = Math.pow(0.5, dias / 21), lar = 1 + 0.5 * Math.log2(1 + paginas(p) / 4);
+      var cons = p.autor === 'manfredi' ? 1 : 1 + 0.2 * Math.min(Math.max((n60[p.autor] || 1) - 1, 0), 5);
+      return { p: p, s: rec * lar * cons };
+    }).sort(function (a, b) { return b.s - a.s; });
+    // reparto: cada análisis que el autor ya tiene más arriba le resta 30% al siguiente suyo,
+    // y nunca van dos seguidos del mismo autor si hay otro para intercalar
+    var out = [], ult = '', ya = {};
+    while (con.length) {
+      var mejor = -1, ms = -1;
+      con.forEach(function (x, i) {
+        if (x.p.autor === ult && con.some(function (y) { return y.p.autor !== ult; })) return;
+        var v = x.s * Math.pow(0.7, ya[x.p.autor] || 0);
+        if (v > ms) { ms = v; mejor = i; }
+      });
+      var x = con.splice(mejor, 1)[0]; out.push(x.p); ult = x.p.autor; ya[ult] = (ya[ult] || 0) + 1;
+    }
+    return out;
+  }
   function filtradas() {
-    return st.pubs.filter(function (p) { return st.cat === 'todo' || p.categoria === st.cat; });
+    if (st.cat === 'todo') return destacados(st.pubs);
+    if (st.cat === 'ultima') return st.pubs.slice().sort(function (a, b) { return (b._h || 0) - (a._h || 0); });
+    return st.pubs.filter(function (p) { return p.categoria === st.cat; });
+  }
+  // en "Última hora" la fecha lleva la hora: "hoy 14:32", "ayer 09:10", "16 dic · 14:32"
+  function cuandoHora(p) {
+    if (!p.hora || p.hora.indexOf('T') < 0) return cuando(p);
+    var d = new Date(p.hora), hh = d.toLocaleTimeString('es-AR', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false });
+    var dia = function (x) { return x.toLocaleDateString('en-CA', { timeZone: TZ }); };
+    var hoy = dia(new Date()), ayer = dia(new Date(Date.now() - DIA)), el = dia(d);
+    return (el === hoy ? 'hoy ' : el === ayer ? 'ayer ' : cuando(p) + ' · ') + hh;
   }
   // una fila: autor (foto + nombre) · tapa chica · título y resumen · fecha
   function fila(p, sinAutor) {
@@ -146,7 +195,7 @@
     return '<div class="an-row' + (sinAutor ? ' an-row--solo' : '') + '" role="link" tabindex="0" data-id="' + esc(p.id) + '">' +
       (sinAutor ? '' : '<span class="an-row__a">' + av(a) + '<span><b>' + esc(a.nombre) + (a.verificado ? TILDE : '') + '</b><small>' + esc(a.corto || '') + '</small>' + registro(a, true) + '</span></span>') +
       tapa(p) +
-      '<span class="an-row__b"><span class="an-row__k">' + (nuevo ? '<em>Nuevo</em>' : '') + esc(etiqueta(p)) + '<i></i>' + cuando(p) + (esTexto(p) ? '<i></i>' + minutos(p) + ' min' : '') + '</span>' +
+      '<span class="an-row__b"><span class="an-row__k">' + (nuevo ? '<em>Nuevo</em>' : '') + esc(etiqueta(p)) + '<i></i>' + (st.cat === 'ultima' && !sinAutor ? cuandoHora(p) : cuando(p)) + (esTexto(p) ? '<i></i>' + minutos(p) + ' min' : '') + '</span>' +
       '<span class="an-row__t">' + esc(p.titulo) + '</span>' +
       (p.resumen ? '<span class="an-row__s">' + esc(p.resumen) + '</span>' : '') + posiciones(p) + social(p.id) + '</span>' +
       FLECHA + '</div>';
@@ -164,7 +213,7 @@
   // índice de categorías: solo las que tienen publicaciones, con una línea champagne que se desliza
   function pintarBarra() {
     var hay = function (c) { return st.pubs.some(function (p) { return p.categoria === c; }); };
-    $('anChips').innerHTML = [['todo', 'Todo']].concat(CATS.filter(function (c) { return hay(c[0]); })).map(function (c) {
+    $('anChips').innerHTML = [['todo', 'Todo'], ['ultima', 'Última hora']].concat(CATS.filter(function (c) { return hay(c[0]); })).map(function (c) {
       var on = st.cat === c[0];
       return '<button type="button" class="an-cat' + (on ? ' on' : '') + '" data-cat="' + c[0] + '" aria-pressed="' + on + '"><span>' + c[1] + '</span></button>';
     }).join('') + '<i class="an-cats__ind" aria-hidden="true"></i>';
@@ -319,45 +368,13 @@
     var c = e.target.closest('[data-cat]');
     if (c && c.dataset.cat !== st.cat) elegirCat(c.dataset.cat);
   });
-  /* ------------- cartel "Análisis" en la columna de Noticias (debajo de Cotizaciones) ------------- */
-  // el último análisis de un invitado destacado (con la página 1 del PDF) y los tres siguientes
+  // abre un análisis: los textos en la página (#nota-<id>), los PDF en el lector del sitio
   function abrir(p) {
     if (esTexto(p)) { location.hash = 'nota-' + p.id; return; }
     if (typeof window.openPdf === 'function') window.openPdf(p.pdf, p.titulo, { fecha: cuando(p, true), tapa: p.tapa, etiqueta: p.autor === 'manfredi' ? etiqueta(p) : st.autores[p.autor].nombre });
     else window.open(p.pdf, '_blank', 'noopener');
   }
-  function naAv(a, s) {
-    return '<span class="na-av" style="--c:' + esc(a.color) + (s ? ';--s:' + s + 'px' : '') + '">' +
-      (a.foto || a.logo ? '<img src="' + esc(a.foto || a.logo) + '" alt="" loading="lazy">' : esc(iniciales(a.nombre))) + '</span>';
-  }
-  function naCat(p) { var c = CAT[p.categoria]; return '<span class="na-cat" style="--cc:' + c.c + '">' + esc(p.etiqueta || c.n) + '</span>'; }
-  function pintarCartel() {
-    var box = $('ntAnalisis');
-    if (!box) return;
-    var pubs = st.pubs.filter(function (p) { return p.autor !== 'manfredi'; });
-    if (!pubs.length) { box.hidden = true; return; }
-    var f = pubs[0], a = st.autores[f.autor];
-    var hoja = !esTexto(f) && f.tapa ? '<span class="na-sheet"><img src="' + esc(f.tapa) + '" alt="" loading="lazy"></span>'
-      : '<span class="na-sheet na-sheet--txt"><img src="assets/img/logo-mark-512.png" alt=""><small>Análisis</small></span>';
-    var autores = st.orden.filter(function (s) { return s !== 'manfredi' && pubs.some(function (p) { return p.autor === s; }); });
-    var FL = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
-    box.innerHTML = '<h3 class="nt-card__h">Análisis<span class="na__n">De nuestros analistas</span></h3>' +
-      '<span class="na__k">Firmados por estudiantes y profesionales invitados.</span>' +
-      '<a class="na-feat" href="#analisis" data-id="' + esc(f.id) + '">' + hoja +
-        '<span><span class="na-feat__top">' + naCat(f) + '<span class="na-when">' + cuando(f) + '</span></span>' +
-        '<span class="na-feat__t">' + esc(f.titulo) + '</span>' +
-        '<span class="na-by">' + naAv(a, 26) + '<span><b>' + esc(a.nombre) + '</b><small>' + esc(a.corto || a.rol || '') + '</small></span></span></span></a>' +
-      (pubs.length > 1 ? '<ul class="na-list">' + pubs.slice(1, 4).map(function (p) {
-        var x = st.autores[p.autor];
-        return '<li><a class="na-row" href="#analisis" data-id="' + esc(p.id) + '">' + naAv(x) +
-          '<span><span class="na-row__t">' + esc(p.titulo) + '</span><span class="na-row__m">' + esc(x.nombre) + '<i></i>' + naCat(p) + '<i></i>' + cuando(p) + '</span></span></a></li>';
-      }).join('') + '</ul>' : '') +
-      '<div class="na-foot"><span class="na-stack">' + autores.slice(0, 5).map(function (s) { return naAv(st.autores[s]); }).join('') +
-        '<span>' + autores.length + (autores.length === 1 ? ' analista' : ' analistas') + '</span></span>' +
-        '<a class="na-link" href="#analisis">Ver todos ' + FL + '</a></div>';
-    box.hidden = false;
-  }
-  /* ------------- franja finita arriba de "Última hora" + caras para el menú lateral ------------- */
+  /* ------------- caras de los analistas para el menú lateral (assets/menu-lateral) ------------- */
   // los autores invitados ordenados por su último análisis (el más reciente primero)
   function autoresRecientes() {
     var pubs = st.pubs.filter(function (p) { return p.autor !== 'manfredi'; }), vistos = {};
@@ -369,41 +386,10 @@
     });
     window.dispatchEvent(new Event('an:listo'));
   }
-  function pintarFranja() {
-    var box = $('ntAnFranja');
-    if (!box) return;
-    var pubs = st.pubs.filter(function (p) { return p.autor !== 'manfredi'; });
-    if (!pubs.length) { box.hidden = true; return; }
-    var f = pubs[0], a = st.autores[f.autor], autores = autoresRecientes();
-    var semana = Date.now() - 7 * 864e5, nuevos = pubs.filter(function (p) { return p._t && p._t >= semana; }).length;
-    box.innerHTML =
-      '<span class="na-stack">' + autores.slice(0, 4).map(function (s) { return naAv(st.autores[s]); }).join('') + '</span>' +
-      '<a class="naf-txt" href="#analisis" data-id="' + esc(f.id) + '">' +
-        '<span class="naf-k"><b>' + (nuevos > 1 ? nuevos + ' análisis nuevos esta semana' : 'Último análisis') + '</b><i></i>' + esc(a.nombre) + '</span>' +
-        '<span class="naf-t">' + esc(f.titulo) + '</span></a>' +
-      '<a class="naf-ver" href="#analisis">Ver todos <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>';
-    box.hidden = false;
-  }
-  if ($('ntAnFranja')) $('ntAnFranja').addEventListener('click', function (e) {
-    var it = e.target.closest('[data-id]');
-    if (!it) return;
-    var p = st.pubs.filter(function (x) { return x.id === it.dataset.id; })[0];
-    if (!p) return;
-    e.preventDefault();
-    abrir(p);
-  });
-  if ($('ntAnalisis')) $('ntAnalisis').addEventListener('click', function (e) {
-    var it = e.target.closest('[data-id]');
-    if (!it) return;
-    var p = st.pubs.filter(function (x) { return x.id === it.dataset.id; })[0];
-    if (!p) return;
-    e.preventDefault();
-    abrir(p);
-  });
   window.addEventListener('resize', function () { marcarSub(); marcarCat(); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { marcarSub(); marcarCat(); });
   window.addEventListener('hashchange', mostrar);
 
   mostrar();
-  cargar().then(function () { marcarSub(); pintarBarra(); pintarGrilla(); pintarRail(); pintarCartel(); pintarFranja(); publicarAutores(); mostrar(); });
+  cargar().then(function () { marcarSub(); pintarBarra(); pintarGrilla(); pintarRail(); publicarAutores(); mostrar(); });
 })();
