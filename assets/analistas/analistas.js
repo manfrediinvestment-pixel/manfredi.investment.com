@@ -186,7 +186,7 @@
     var d = new Date(p.hora), hh = d.toLocaleTimeString('es-AR', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false });
     var dia = function (x) { return x.toLocaleDateString('en-CA', { timeZone: TZ }); };
     var hoy = dia(new Date()), ayer = dia(new Date(Date.now() - DIA)), el = dia(d);
-    return (el === hoy ? 'hoy ' : el === ayer ? 'ayer ' : cuando(p) + ' · ') + hh;
+    return (el === hoy ? 'hoy ' : el === ayer ? 'ayer ' : fecha(el) + ' · ') + hh; // el día también en hora argentina
   }
   // una fila: autor (foto + nombre) · tapa chica · título y resumen · fecha
   function fila(p, sinAutor) {
