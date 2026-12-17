@@ -255,4 +255,6 @@
   if (document.readyState === 'complete') iniciar(); else window.addEventListener('load', iniciar);
   // si al terminar de cargar la sección todavía no se veía, arranca cuando el sitio la muestra
   window.addEventListener('mi:tab', function () { setTimeout(function () { iniciar(); marcarChip(); }, 30); });
+  // abierta en una pestaña de fondo (Ctrl+clic): arranca cuando se la mira
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) iniciar(); });
 })();
