@@ -24,7 +24,7 @@ export function mailBienvenidaSocio({ plan = 'pro', meses = 1, monto, consultas,
 
     const paso = (n, titulo, texto, href) => `
 <tr><td style="padding:0 0 12px;">
-  <a href="${href}" style="text-decoration:none;color:${W};display:block;">
+  <a target="_blank" rel="noopener" href="${href}" style="text-decoration:none;color:${W};display:block;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="${VIDRIO}${BORDE}border-radius:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.10);">
     <tr>
       <td width="64" valign="middle" align="center" style="padding:18px 0 18px 18px;">
@@ -107,7 +107,7 @@ export function mailBienvenidaSocio({ plan = 'pro', meses = 1, monto, consultas,
         <tr><td align="center" class="px" style="padding:22px 40px 44px;">
           <table role="presentation" cellpadding="0" cellspacing="0"><tr>
             <td bgcolor="#f4f7fc" style="border-radius:12px;background:#f4f7fc;background-image:linear-gradient(180deg,#ffffff 0%,#eef3fb 48%,#dce5f3 100%);box-shadow:inset 0 1px 0 #ffffff,inset 0 -1px 0 rgba(0,0,0,.08),0 10px 30px rgba(120,170,255,.28),0 0 0 1px rgba(255,255,255,.35);">
-              <a href="${SITIO}" style="display:inline-block;padding:17px 40px;font:600 15px/1 ${F};color:#06090f;text-decoration:none;letter-spacing:.01em;">Entrar a Manfredi&nbsp;&nbsp;&rarr;</a>
+              <a target="_blank" rel="noopener" href="${SITIO}" style="display:inline-block;padding:17px 40px;font:600 15px/1 ${F};color:#06090f;text-decoration:none;letter-spacing:.01em;">Entrar a Manfredi&nbsp;&nbsp;&rarr;</a>
             </td>
           </tr></table>
         </td></tr>
@@ -135,7 +135,7 @@ export function mailBienvenidaSocio({ plan = 'pro', meses = 1, monto, consultas,
     <tr><td align="center" style="padding:28px 20px 0;">${brillo(1, .35)}</td></tr>
 
     <tr><td align="center" style="padding:20px 20px 0;font:400 12px/20px ${F};color:${W};">
-      Podés darte de baja cuando quieras desde tu perfil en <a href="${SITIO}" style="color:${W};">manfredinvestment.com</a><br>
+      Podés darte de baja cuando quieras desde tu perfil en <a target="_blank" rel="noopener" href="${SITIO}" style="color:${W};">manfredinvestment.com</a><br>
       Manfredi Investment &middot; Buenos Aires
     </td></tr>
 
