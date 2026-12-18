@@ -97,9 +97,9 @@ export function mailBienvenidaSocio({ plan = 'pro', meses = 1, monto, consultas,
 
         <tr><td class="pxs" style="padding:30px 40px 8px;">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-            ${paso(1, 'Informes', 'Más de 50 empresas analizadas a fondo, con su valor justo.', SITIO + '/#informes')}
-            ${paso(2, 'Matriz de activos', 'Encontrá los activos baratos en segundos.', SITIO + '/#herramientas')}
-            ${paso(3, 'Warren IA', `Preguntale lo que quieras. Tenés ${warren} consultas por mes.`, SITIO + '/#inicio')}
+            ${paso(1, 'Informes', 'Más de 60 empresas analizadas a fondo, con su valor justo.', SITIO + '/#inversiones')}
+            ${paso(2, 'Matriz de activos', 'Encontrá los activos baratos en segundos.', SITIO + '/#pro-matriz')}
+            ${paso(3, 'Warren IA', `Preguntale lo que quieras. Tenés ${warren} consultas por mes.`, SITIO + '/#pro-warren')}
           </table>
         </td></tr>
 
