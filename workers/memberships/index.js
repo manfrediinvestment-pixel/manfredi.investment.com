@@ -65,6 +65,9 @@ export default {
             if (path === '/creador/resumen' && request.method === 'GET') {
                       return await creadorResumen(request, env);
             }
+            if (path === '/creador/reenviar-bienvenida' && request.method === 'POST') {
+                      return await creadorReenviarBienvenida(request, env);
+            }
             if (path === '/creador/excluir' && request.method === 'POST') {
                       return await creadorExcluir(request, env);
             }
@@ -553,21 +556,27 @@ async function activarMembresia(email, env, { esNueva, monto, preapprovalId, mes
       })
     }).catch(err => console.error('Error enviando email:', err));
 
-      // Email al pagador con confirmación de membresía (fire-and-forget)
-      fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${env.RESEND_API_KEY}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          from: 'Manfredi Investment <hola@manfredinvestment.com>',
-          to: email,
-          subject: `Bienvenido a Manfredi · Tu ${PLANES[plan] ? PLANES[plan].nombre : 'Plan Pro'} ya está activo`,
-          html: mailBienvenidaSocio({ plan: PLANES[plan] ? plan : 'pro', meses: meses || 1, monto, consultas: limiteConsultas(plan) })
-        })
-      }).catch(err => console.error('Error enviando email membresía:', err));
+    // Email al socio con la bienvenida de su plan (fire-and-forget)
+    enviarBienvenida(email, env, { plan, meses, monto }).catch(err => console.error('Error enviando email membresía:', err));
     console.log(`Membresía activada para: ${email}`);
+}
+
+// Mail de bienvenida al socio: varía según el plan, el plazo y lo que pagó.
+async function enviarBienvenida(email, env, { plan, meses, monto } = {}) {
+    const p = PLANES[plan] ? plan : 'pro';
+    const r = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            from: 'Manfredi Investment <hola@manfredinvestment.com>',
+            to: email,
+            reply_to: 'nachito2502@gmail.com',
+            subject: `Bienvenido a Manfredi · Tu ${PLANES[p].nombre} ya está activo`,
+            html: mailBienvenidaSocio({ plan: p, meses: meses || 1, monto, consultas: limiteConsultas(plan) })
+        })
+    });
+    if (!r.ok) throw new Error('Resend ' + r.status + ' ' + (await r.text()).slice(0, 200));
+    return r.json();
 }
 
 // ─── RUTA 2: POST /webhook ────────────────────────────────────────────────────
@@ -1034,6 +1043,25 @@ async function leerExcluidos(env) {
 }
 
 // POST /creador/excluir { email, excluir: true|false }
+// Reenvía el mail de bienvenida a un socio activo. Body: { email, meses?, monto? }
+// El plan sale del KV; si no se pasa el monto, se usa el precio de su plan y plazo.
+async function creadorReenviarBienvenida(request, env) {
+    const u = await usuarioDelToken(request);
+    if (!u) return json({ error: 'No autenticado' }, 401);
+    if (!esCreador(u.email)) return json({ error: 'Solo para creadores' }, 403);
+    const b = await request.json().catch(() => ({}));
+    const email = String(b.email || '').trim().toLowerCase();
+    if (!email || !email.includes('@')) return json({ error: 'Email requerido' }, 400);
+    if ((await env.MEMBERS.get(email)) !== 'true') return json({ error: 'No es socio activo' }, 404);
+    const plan = await env.MEMBERS.get(email + ':plan');
+    const meses = [1, 6, 12].includes(+b.meses) ? +b.meses : 1;
+    const monto = +b.monto > 0 ? +b.monto : (PLANES[plan] ? totalPlan(plan, meses) : undefined);
+    try {
+        const r = await enviarBienvenida(email, env, { plan, meses, monto });
+        return json({ ok: true, plan: plan || null, meses, monto: monto || null, id: r.id });
+    } catch (e) { return json({ error: String(e.message || e) }, 502); }
+}
+
 async function creadorExcluir(request, env) {
     const u = await usuarioDelToken(request);
     if (!u) return json({ error: 'No autenticado' }, 401);
