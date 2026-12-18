@@ -570,7 +570,7 @@ async function enviarBienvenida(email, env, { plan, meses, monto } = {}) {
         body: JSON.stringify({
             from: 'Manfredi Investment <hola@manfredinvestment.com>',
             to: email,
-            reply_to: 'nachito2502@gmail.com',
+            reply_to: 'manfredi.investment@gmail.com',
             subject: `Bienvenido a Manfredi · Tu ${PLANES[p].nombre} ya está activo`,
             html: mailBienvenidaSocio({ plan: p, meses: meses || 1, monto, consultas: limiteConsultas(plan) })
         })
