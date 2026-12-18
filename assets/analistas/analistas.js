@@ -384,6 +384,15 @@
     window.AnAutores = autoresRecientes().map(function (s) {
       var a = st.autores[s]; return { slug: s, nombre: a.nombre, foto: a.foto || a.logo || '', color: a.color, ini: iniciales(a.nombre) };
     });
+    // el último análisis de un invitado con hora exacta, para el aviso del menú (assets/aviso-analista)
+    var ult = st.pubs.filter(function (p) { return p.autor !== 'manfredi' && p.hora && p._h; })
+      .sort(function (x, y) { return y._h - x._h; })[0];
+    if (ult) {
+      var au = st.autores[ult.autor];
+      window.AnUltimo = { id: ult.id, titulo: ult.titulo, tapa: ult.tapa || au.foto || au.logo || '', t: ult._h,
+        autor: { nombre: au.nombre, rol: au.rol || au.corto || '', foto: au.foto || au.logo || '', color: au.color, ini: iniciales(au.nombre) } };
+    }
+    window.AnAbrir = function (id) { var p = st.pubs.filter(function (x) { return x.id === id; })[0]; if (p) abrir(p); else location.hash = 'analisis'; };
     window.dispatchEvent(new Event('an:listo'));
   }
   window.addEventListener('resize', function () { marcarSub(); marcarCat(); });
